@@ -1,0 +1,273 @@
+//! The pump: runs the core in portions until there is nothing to do or the
+//! time is used up. The state is never held during a call of the host, so a
+//! call that comes back into the plugin finds it free; a pump that starts
+//! while another runs only leaves its event in the queue.
+
+use std::cell::RefCell;
+
+use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
+
+use super::host::{self, HostBase, Level, PlayerFacts};
+use super::state::{State, with};
+
+/// Work of one run of the tick task.
+pub const TICK_BUDGET_US: u32 = 2_000;
+/// Work of one run from an event handler, without asking other plugins.
+pub const HANDLER_BUDGET_US: u32 = 500;
+
+/// The task that Pumpkin calls once per tick.
+pub fn tick(state: &RefCell<State>, host: &mut impl HostBase) {
+    let now = host.now_us();
+    let Some(run) = with(state, host, |s| s.clock.tick(now)) else { return };
+    if let Some(line) = run.report {
+        host.log(Level::Debug, &line);
+    }
+    if !run.go {
+        return;
+    }
+    pump(state, host, TICK_BUDGET_US, true);
+    if run.check_roster {
+        check_roster(state, host);
+    }
+    let end = host.now_us();
+    with(state, host, |s| s.clock.last_run_end_us = Some(end));
+}
+
+/// An event from a handler of the server: queued, then a short run.
+pub fn event(state: &RefCell<State>, host: &mut impl HostBase, event: PlayerEvent) {
+    if with(state, host, |s| s.queue.push_back(event)).is_some() {
+        pump(state, host, HANDLER_BUDGET_US, false);
+    }
+}
+
+/// Runs the core until it is idle and the queue is empty, or `budget_us` is
+/// spent. `from_tick` is false in a run from a handler.
+pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, from_tick: bool) {
+    if with(state, host, |s| std::mem::replace(&mut s.running, true)) != Some(false) {
+        return;
+    }
+    let start = host.now_us();
+    loop {
+        let now = host.now_us();
+        let left = budget_us.saturating_sub(u32::try_from(now.saturating_sub(start)).unwrap_or(u32::MAX));
+        if left == 0 {
+            break;
+        }
+        let step = with(state, host, |s| {
+            if let Some(event) = s.queue.pop_front() {
+                s.core.event(event);
+            }
+            (s.core.step(now / 1_000, left, from_tick), s.queue.is_empty())
+        });
+        match step {
+            Some((Step::Idle, false)) => {}
+            _ => break,
+        }
+    }
+    with(state, host, |s| s.running = false);
+}
+
+/// Compares the roster with the players of the server and queues the joins
+/// and leaves the server never reported (a leave during a world change fires
+/// no event). Skipped while events still wait.
+fn check_roster(state: &RefCell<State>, host: &mut impl HostBase) {
+    let online = host.players();
+    with(state, host, |s| {
+        if !s.queue.is_empty() {
+            return;
+        }
+        let known: Vec<_> = s.core.roster().iter().map(|(_, p)| p.uuid).collect();
+        for uuid in known.iter().filter(|u| !online.iter().any(|f| f.uuid == **u)) {
+            s.queue.push_back(PlayerEvent::Leave(*uuid));
+        }
+        for facts in online.iter().filter(|f| !known.contains(&f.uuid)) {
+            s.queue.push_back(PlayerEvent::Join(player(facts)));
+        }
+    });
+}
+
+/// A player of the server as the core knows it.
+pub fn player(facts: &PlayerFacts) -> Player {
+    Player {
+        uuid: facts.uuid,
+        name: facts.name.clone(),
+        edition: match facts.edition {
+            host::Edition::Java => Edition::Java,
+            host::Edition::Bedrock => Edition::Bedrock,
+        },
+        world: facts.dimension.clone(),
+        game_mode: match facts.game_mode {
+            host::GameMode::Survival => GameMode::Survival,
+            host::GameMode::Creative => GameMode::Creative,
+            host::GameMode::Adventure => GameMode::Adventure,
+            host::GameMode::Spectator => GameMode::Spectator,
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::{Cell, RefCell};
+
+    use pumbo_common::id::Uuid;
+    use pumbo_tabasco_core::api::PlayerEvent;
+
+    use super::*;
+    use crate::driver::host::{HostBase, IpcReply, Level, PlayerFacts};
+    use crate::testing::FakeHost;
+
+    fn join(host: &FakeHost, name: &str) -> PlayerEvent {
+        let uuid = FakeHost::uuid_of(name);
+        let facts = host.players().into_iter().find(|p| p.uuid == uuid);
+        PlayerEvent::Join(player(&facts.unwrap_or_else(|| PlayerFacts {
+            uuid,
+            name: name.into(),
+            edition: crate::driver::host::Edition::Java,
+            dimension: "minecraft:overworld".into(),
+            world_name: "world".into(),
+            game_mode: crate::driver::host::GameMode::Survival,
+            chat_mode: crate::driver::host::ChatMode::Full,
+        })))
+    }
+
+    fn players(state: &RefCell<State>) -> usize {
+        state.borrow().core.roster().len()
+    }
+
+    /// A host whose clock moves on 100 µs with every look at it.
+    #[derive(Default)]
+    struct SlowHost {
+        now: Cell<u64>,
+        log: Vec<String>,
+    }
+
+    impl HostBase for SlowHost {
+        fn now_us(&self) -> u64 {
+            self.now.set(self.now.get() + 100);
+            self.now.get()
+        }
+        fn version(&self) -> String {
+            String::new()
+        }
+        fn players(&self) -> Vec<PlayerFacts> {
+            Vec::new()
+        }
+        fn ping(&self, _: Uuid) -> u32 {
+            0
+        }
+        fn has_permission(&mut self, _: Uuid, _: &str) -> bool {
+            false
+        }
+        fn ipc(&mut self, _: &str, _: &[u8]) -> IpcReply {
+            IpcReply::Missing
+        }
+        fn log(&mut self, _: Level, line: &str) {
+            self.log.push(line.into());
+        }
+    }
+
+    #[test]
+    fn pump_stops_when_the_budget_is_spent() {
+        let state = RefCell::new(State::default());
+        let host = FakeHost::new();
+        for i in 0..40 {
+            state.borrow_mut().queue.push_back(join(&host, &format!("P{i}")));
+        }
+        let mut slow = SlowHost::default();
+        pump(&state, &mut slow, TICK_BUDGET_US, true);
+        let first = players(&state);
+        assert!((1..40).contains(&first), "{first}");
+        assert_eq!(state.borrow().queue.len(), 40 - first);
+        pump(&state, &mut slow, TICK_BUDGET_US, true);
+        assert!(players(&state) > first);
+    }
+
+    #[test]
+    fn second_pump_only_queues_the_event() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        // A pump further up the stack is running: a handler only queues.
+        state.borrow_mut().running = true;
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        assert_eq!(players(&state), 0);
+        assert_eq!(state.borrow().queue.len(), 1);
+        state.borrow_mut().running = false;
+        pump(&state, &mut host, TICK_BUDGET_US, true);
+        assert_eq!(players(&state), 1);
+    }
+
+    #[test]
+    fn tick_run_right_after_a_tick_run_is_skipped() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        tick(&state, &mut host);
+        host.now_us = 10_000;
+        state.borrow_mut().queue.push_back(join(&host, "Alfa"));
+        tick(&state, &mut host);
+        assert_eq!(players(&state), 0);
+        host.now_us = 30_000;
+        tick(&state, &mut host);
+        assert_eq!(players(&state), 1);
+    }
+
+    #[test]
+    fn handler_runs_do_not_count_for_the_skip() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        tick(&state, &mut host);
+        host.now_us = 20_000;
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        assert_eq!(players(&state), 1);
+        host.now_us = 25_000;
+        state.borrow_mut().queue.push_back(join(&host, "Beta"));
+        host.now_us = 30_000;
+        tick(&state, &mut host);
+        assert_eq!(players(&state), 2);
+    }
+
+    #[test]
+    fn busy_state_refuses_instead_of_panicking() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        let busy = state.borrow_mut();
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        tick(&state, &mut host);
+        pump(&state, &mut host, TICK_BUDGET_US, true);
+        drop(busy);
+        assert!(host.log.iter().any(|(level, line)| *level == Level::Warn && line.contains("busy")), "{:?}", host.log);
+        assert_eq!(state.borrow().queue.len(), 0);
+        assert!(!state.borrow().running);
+    }
+
+    #[test]
+    fn missing_leave_is_found_within_5_s() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        let alfa = host.join("Alfa");
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        host.join("Beta");
+        host.leave_during_world_change(alfa);
+        while host.now_us < 5_100_000 {
+            host.now_us += 50_000;
+            tick(&state, &mut host);
+        }
+        let names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
+        assert_eq!(names, ["Beta"]);
+    }
+
+    #[test]
+    fn tick_gap_line_names_the_longest_gap() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        while host.now_us < 10_000_000 {
+            host.now_us += if host.now_us == 3_000_000 { 180_000 } else { 50_000 };
+            tick(&state, &mut host);
+        }
+        let lines: Vec<&str> = host.log.iter().filter(|(l, _)| *l == Level::Debug).map(|(_, s)| s.as_str()).collect();
+        assert_eq!(lines, ["tick gap max=180 ms"]);
+    }
+}
