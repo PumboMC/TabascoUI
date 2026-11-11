@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 
+use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, HostBase, Level, PlayerFacts};
@@ -40,6 +41,32 @@ pub fn event(state: &RefCell<State>, host: &mut impl HostBase, event: PlayerEven
     }
 }
 
+/// A player joined the server.
+pub fn joined(state: &RefCell<State>, host: &mut impl HostBase, facts: &PlayerFacts) {
+    host.log(Level::Debug, &format!("PumboTabasco: join {} {}", facts.name, facts.dimension));
+    event(state, host, PlayerEvent::Join(player(facts)));
+}
+
+/// A player left the server.
+pub fn left(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str) {
+    host.log(Level::Debug, &format!("PumboTabasco: leave {name}"));
+    event(state, host, PlayerEvent::Leave(uuid));
+}
+
+/// A player is in another world now (a teleport).
+pub fn changed_world(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str, to: &str) {
+    host.log(Level::Debug, &format!("PumboTabasco: world {name} {to}"));
+    event(state, host, PlayerEvent::World { uuid, world: to.into() });
+}
+
+/// A player respawned, in the same world or another one.
+pub fn respawned(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str, from: &str, to: &str) {
+    host.log(Level::Debug, &format!("PumboTabasco: respawn {name} {from} -> {to}"));
+    if from != to {
+        event(state, host, PlayerEvent::World { uuid, world: to.into() });
+    }
+}
+
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
 /// spent. `from_tick` is false in a run from a handler.
 pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, from_tick: bool) {
@@ -72,18 +99,25 @@ pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, fr
 /// no event). Skipped while events still wait.
 fn check_roster(state: &RefCell<State>, host: &mut impl HostBase) {
     let online = host.players();
-    with(state, host, |s| {
+    let found = with(state, host, |s| {
         if !s.queue.is_empty() {
-            return;
+            return Vec::new();
         }
-        let known: Vec<_> = s.core.roster().iter().map(|(_, p)| p.uuid).collect();
-        for uuid in known.iter().filter(|u| !online.iter().any(|f| f.uuid == **u)) {
+        let known: Vec<_> = s.core.roster().iter().map(|(_, p)| (p.uuid, p.name.clone())).collect();
+        let mut found = Vec::new();
+        for (uuid, name) in known.iter().filter(|(u, _)| !online.iter().any(|f| f.uuid == *u)) {
             s.queue.push_back(PlayerEvent::Leave(*uuid));
+            found.push(format!("{name} left"));
         }
-        for facts in online.iter().filter(|f| !known.contains(&f.uuid)) {
+        for facts in online.iter().filter(|f| !known.iter().any(|(u, _)| *u == f.uuid)) {
             s.queue.push_back(PlayerEvent::Join(player(facts)));
+            found.push(format!("{} joined", facts.name));
         }
+        found
     });
+    if let Some(found) = found.filter(|f| !f.is_empty()) {
+        host.log(Level::Debug, &format!("PumboTabasco: roster check, without an event: {}", found.join(", ")));
+    }
 }
 
 /// A player of the server as the core knows it.

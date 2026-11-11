@@ -1,0 +1,23 @@
+[package]
+name = "tabtest"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Measurement plugin of the PumboTabasco live tests T1-T10: one console command, tt <op>, logs every result with its time"
+
+# Its own workspace: built apart from the plugin, with its own lock file.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pumpkin-plugin-api = "=0.2.1+26.3-26.51"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
