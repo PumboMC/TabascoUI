@@ -17,7 +17,10 @@ use serde_json::Value;
 use super::host::Level;
 
 /// The files the plugin ships, with their templates.
-pub const SHIPPED: &[(&str, &str)] = &[("config.toml", include_str!("../../assets/config.toml"))];
+pub const SHIPPED: &[(&str, &str)] = &[
+    ("config.toml", include_str!("../../assets/config.toml")),
+    ("tablist.toml", include_str!("../../assets/tablist.toml")),
+];
 
 /// Copies of what the plugin wrote.
 const GENERATED: &str = ".generated";
@@ -191,6 +194,7 @@ mod tests {
     use pumbo_tabasco_core::config::schema;
     use pumbo_tabasco_core::config::types::Settings;
     use pumbo_tabasco_core::engine::Core;
+    use pumbo_tabasco_core::modules::tablist::TablistConfig;
     use serde_json::Value;
 
     use super::*;
@@ -250,6 +254,9 @@ mod tests {
             let pointer = format!("/{}", key.path.replace('.', "/"));
             assert!(tree.pointer(&pointer).is_some(), "{} is not in the shipped file", key.path);
         }
+        let (_, tablist) = super::SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").expect("shipped");
+        let (read, warnings) = read::<TablistConfig>("tablist.toml", tablist).expect("reads without an error");
+        assert_eq!((read, warnings), (TablistConfig::default(), Vec::new()));
     }
 
     #[test]
