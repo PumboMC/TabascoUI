@@ -1,7 +1,7 @@
 //! One step of the core: events in, the next piece of work out.
 
 use super::Core;
-use crate::api::{PlayerEvent, Step};
+use crate::api::Step;
 
 impl Core {
     /// Takes in the queued events, then gives the next piece of work that
@@ -9,24 +9,7 @@ impl Core {
     /// handler, which must not ask other plugins.
     pub fn step(&mut self, _now_ms: u64, _budget_us: u32, _ask_extensions: bool) -> Step {
         while let Some(event) = self.events.pop_front() {
-            match event {
-                PlayerEvent::Join(player) => {
-                    self.roster.join(player);
-                }
-                PlayerEvent::Leave(uuid) => {
-                    self.roster.leave(uuid);
-                }
-                PlayerEvent::World { uuid, world } => {
-                    if let Some(p) = self.roster.get_mut(uuid) {
-                        p.world = world;
-                    }
-                }
-                PlayerEvent::GameMode { uuid, game_mode } => {
-                    if let Some(p) = self.roster.get_mut(uuid) {
-                        p.game_mode = game_mode;
-                    }
-                }
-            }
+            self.take_in(event);
         }
         Step::Idle
     }
