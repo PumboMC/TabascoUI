@@ -1,0 +1,138 @@
+//! Templates: text of an admin with placeholders (`%namespace_key%`,
+//! `%namespace_key:arg%`), slots (`{name}`) and references to animations
+//! (`%animation:name%`), conditions (`%condition:name%`) and images
+//! (`<img:name>`). A template is compiled once ([`compile`]) and rendered in
+//! one pass whenever a value changes ([`Template::render`]).
+
+mod compile;
+mod render;
+
+pub use compile::{Compiled, compile};
+pub use pumbo_text::template::Placeholder;
+
+/// A compiled template.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Template {
+    parts: Vec<Part>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Part {
+    /// Text of the admin, codes already turned into tags.
+    Markup(String),
+    /// A value from outside: untrusted.
+    Value(Placeholder),
+    /// Filled by the module; shown literally.
+    Slot(String),
+    Animation(String),
+    Condition(String),
+    Image(String),
+}
+
+/// What a render asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask<'a> {
+    Value(&'a Placeholder),
+    /// The current frame of an animation, as markup.
+    Animation(&'a str),
+    /// The text a condition gives now, as markup.
+    Condition(&'a str),
+}
+
+impl Template {
+    /// The placeholders whose values the template shows.
+    pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
+        self.parts.iter().filter_map(|p| match p {
+            Part::Value(placeholder) => Some(placeholder),
+            _ => None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_text::{Color, HoverEvent, NamedColor};
+
+    use super::*;
+    use crate::api::Text;
+
+    fn render(source: &str, slots: &[(&str, &str)], value: Option<&str>) -> Text {
+        let compiled = compile(source).expect("compiles");
+        let markup = compiled.template.render(slots, true, |ask| match ask {
+            Ask::Value(_) => value.map(String::from),
+            _ => None,
+        });
+        Text::new(&markup).expect("a text")
+    }
+
+    fn no_events(c: &pumbo_text::Component) -> bool {
+        c.style.click_event.is_none()
+            && c.style.font.is_none()
+            && !matches!(c.style.hover_event, Some(HoverEvent::ShowText(_)))
+            && c.extra.iter().all(no_events)
+    }
+
+    #[test]
+    fn value_cannot_bring_a_click() {
+        let value = "<click:run_command:/op me><hover:show_text:'x'><font:uniform>Steve";
+        let t = render("Hi %player_name%!", &[], Some(value));
+        assert!(no_events(t.component()), "{:?}", t.component());
+        assert_eq!(t.plain(), format!("Hi {value}!"));
+    }
+
+    #[test]
+    fn value_colors_do_not_leak() {
+        let t = render("%pumboperms_prefix% after", &[], Some("&c[Admin]"));
+        let parts = &t.component().extra;
+        let after = parts.iter().find(|c| c.plain_text() == " after").expect("the text after the value");
+        assert_eq!(after.style.color, None);
+        let prefix = parts.iter().find(|c| c.plain_text() == "[Admin]").expect("the value");
+        assert_eq!(prefix.style.color, Some(Color::Rgb(0xFF5555)));
+        // A code of the admin before the placeholder colours the value.
+        let t = render("&6%server_online%", &[], Some("7"));
+        assert_eq!(t.component().style.color, Some(Color::Named(NamedColor::Gold)));
+    }
+
+    #[test]
+    fn slot_text_is_shown_literally() {
+        let t = render("{name}: hi", &[("name", "<red>Bob&c\\")], None);
+        assert_eq!(t.plain(), "<red>Bob&c\\: hi");
+        assert!(no_events(t.component()));
+        assert_eq!(t.component().style.color, None);
+    }
+
+    #[test]
+    fn context_is_refused_on_pumpkin() {
+        for source in ["%rank@survival%", "%server_online@global%", "%meta_rank:x@group=survivals%"] {
+            assert!(compile(source).is_err(), "{source}");
+        }
+        assert!(compile("%server_online%").is_ok());
+    }
+
+    #[test]
+    fn unresolved_placeholder_renders_as_written() {
+        let template = compile("a %x_y:1% b <red>%z_w%").expect("compiles").template;
+        assert_eq!(Text::new(&template.render(&[], true, |_| None)).expect("a text").plain(), "a %x_y:1% b %z_w%");
+        assert_eq!(Text::new(&template.render(&[], false, |_| None)).expect("a text").plain(), "a  b ");
+        assert_eq!(template.placeholders().map(Placeholder::written).collect::<Vec<_>>(), ["%x_y:1%", "%z_w%"]);
+    }
+
+    #[test]
+    fn argument_outside_the_pumpkinpie_set_warns() {
+        let compiled = compile("%pumboperms_meta:a!b% %server_online:lobby-1/x.y:z_%").expect("compiles");
+        assert_eq!(compiled.warnings.len(), 1, "{:?}", compiled.warnings);
+        assert!(compiled.warnings.iter().all(|w| w.contains("%pumboperms_meta:a!b%")));
+        assert!(compile("%pumboperms_meta:color%").expect("compiles").warnings.is_empty());
+    }
+
+    #[test]
+    fn references_are_kept_apart() {
+        let compiled = compile("%animation:welcome% %condition:slow% <img:coin> %x_y%").expect("compiles");
+        let markup = compiled.template.render(&[], true, |ask| match ask {
+            Ask::Animation(name) => Some(format!("<gold>{name}")),
+            Ask::Condition(name) => Some(name.to_uppercase()),
+            Ask::Value(_) => None,
+        });
+        assert_eq!(markup, "<gold>welcome SLOW  %x_y%");
+    }
+}
