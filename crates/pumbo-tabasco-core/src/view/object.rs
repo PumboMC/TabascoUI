@@ -13,36 +13,6 @@ pub struct Tag {
     pub color: NamedColor,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BarColor {
-    Pink,
-    Blue,
-    Red,
-    Green,
-    Yellow,
-    Purple,
-    White,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BarStyle {
-    Solid,
-    Notches6,
-    Notches10,
-    Notches12,
-    Notches20,
-}
-
-/// A boss bar.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Bar {
-    pub title: Text,
-    /// From 0 to 1.
-    pub progress: f32,
-    pub color: BarColor,
-    pub style: BarStyle,
-}
-
 /// Content a module puts on clients.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Object {
@@ -60,11 +30,6 @@ pub enum Object {
         title: Text,
         lines: Vec<Text>,
     },
-    /// Bars show in the order of `index`, the order of the config.
-    Bar {
-        index: u8,
-        bar: Bar,
-    },
     ActionBar(Text),
 }
 
@@ -76,7 +41,6 @@ pub enum ObjectKey {
     TabOrder,
     Nametag,
     Sidebar,
-    Bar(u8),
     ActionBar,
 }
 
@@ -88,7 +52,6 @@ impl Object {
             Object::TabOrder(_) => ObjectKey::TabOrder,
             Object::Nametag(_) => ObjectKey::Nametag,
             Object::Sidebar { .. } => ObjectKey::Sidebar,
-            Object::Bar { index, .. } => ObjectKey::Bar(*index),
             Object::ActionBar(_) => ObjectKey::ActionBar,
         }
     }
@@ -102,7 +65,6 @@ impl ObjectKey {
             ObjectKey::TabOrder => Kind::TabOrder,
             ObjectKey::Nametag => Kind::Nametag,
             ObjectKey::Sidebar => Kind::Sidebar,
-            ObjectKey::Bar(_) => Kind::Bar,
             ObjectKey::ActionBar => Kind::ActionBar,
         }
     }

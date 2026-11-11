@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use pumbo_tabasco_core::api::{
-    Bar, BarColor, BarStyle, Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, Tag, Text,
+    Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, Tag, Text,
 };
 use pumbo_text::NamedColor;
 
@@ -23,17 +23,6 @@ pub struct Probe {
 
 fn text(markup: &str) -> Option<Text> {
     Text::new(markup).ok()
-}
-
-fn bar(title: &str, progress: f32, color: BarColor) -> Option<Object> {
-    Some(Object::Bar {
-        index: match color {
-            BarColor::Green => 0,
-            BarColor::Red => 1,
-            _ => 2,
-        },
-        bar: Bar { title: text(title)?, progress: progress.min(1.0), color, style: BarStyle::Notches10 },
-    })
 }
 
 impl Module for Probe {
@@ -76,16 +65,15 @@ impl Probe {
         let mut put = vec![
             (Object::HeaderFooter { header, footer }, Scope::Global),
             (Object::Sidebar { title: text("<bold>Players")?, lines }, Scope::Global),
-            (bar(&format!("Online {n}"), n as f32 / 10.0, BarColor::Green)?, Scope::Global),
-            (bar(&format!("Overworld {overworld}"), overworld as f32 / 10.0, BarColor::Blue)?, Scope::Global),
-            (Object::ActionBar(text(&format!("Online {n}"))?), Scope::Global),
+            (Object::ActionBar(text(&format!("Online {n}, overworld {overworld}"))?), Scope::Global),
         ];
         for (id, (name, world)) in &self.players {
             let nether = world == NETHER;
+            // A player in the nether has an action bar of its own.
             if nether {
-                put.push((bar("Nether", 1.0, BarColor::Red)?, Scope::Viewer(*id)));
+                put.push((Object::ActionBar(text(&format!("Nether, online {n}"))?), Scope::Viewer(*id)));
             } else {
-                out.push(ModuleOut::Drop { key: ObjectKey::Bar(1), scope: Scope::Viewer(*id) });
+                out.push(ModuleOut::Drop { key: ObjectKey::ActionBar, scope: Scope::Viewer(*id) });
             }
             let prefix = text(if nether { "<red>[N] " } else { "<green>[O] " })?;
             let color = if nether { NamedColor::Red } else { NamedColor::Green };

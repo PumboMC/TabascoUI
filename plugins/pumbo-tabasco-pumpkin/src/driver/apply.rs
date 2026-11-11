@@ -1,20 +1,16 @@
 //! Operations of the core as calls of the server (`ARCHITEKTURA` §5.4).
 
-use std::cell::RefCell;
-
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{Tag, Text};
 use pumbo_tabasco_core::view::Op;
 use pumbo_text::NamedColor;
 
-use super::bars;
 use super::host::{Board, Host, TeamLook};
-use super::state::State;
 
 /// Carries out operations, each for the player of its UUID.
-pub fn run(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
+pub fn run(host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
     for (uuid, op) in calls {
-        one(state, host, uuid, op);
+        one(host, uuid, op);
     }
 }
 
@@ -27,7 +23,7 @@ fn line(line: u8) -> (String, String) {
     (format!("tb_l{line}"), format!("§{line:x}"))
 }
 
-fn one(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, op: Op) {
+fn one(host: &mut impl Host, uuid: Uuid, op: Op) {
     let board = Board::Player(uuid);
     match op {
         Op::HeaderFooter { header, footer, .. } => host.header_footer(uuid, &header, &footer),
@@ -79,11 +75,6 @@ fn one(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, op: Op) {
                 host.team_remove(&board, &line(n).0);
             }
         }
-        Op::BarShow { viewer, index, bar } => bars::show(state, host, viewer, uuid, index, &bar),
-        Op::BarSet { viewer, index, title, progress, look } => {
-            bars::set(state, host, viewer, index, title, progress, look);
-        }
-        Op::BarHide { viewer, index } => bars::hide(state, host, viewer, index),
         Op::ActionBar { text, .. } => host.action_bar(uuid, &text),
         Op::Message { text, .. } => host.system_message(uuid, &text),
     }

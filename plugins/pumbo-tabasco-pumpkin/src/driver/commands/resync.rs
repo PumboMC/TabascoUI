@@ -31,7 +31,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, name: &s
         Some(players::resolve(s.core.roster(), ops))
     });
     let Some(Some(calls)) = calls else { return not_found() };
-    apply::run(state, host, calls);
+    apply::run(host, calls);
     style::success(lang, "resync-done", &Args::new().arg(style::value(&nick)))
 }
 

@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, bars, players};
+use super::{apply, players};
 
 /// Work of one run of the tick task.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -42,17 +42,15 @@ pub fn event(state: &RefCell<State>, host: &mut impl Host, event: PlayerEvent) {
     }
 }
 
-/// A player joined the server: bars of its earlier connections go first.
+/// A player joined the server.
 pub fn joined(state: &RefCell<State>, host: &mut impl Host, facts: &PlayerFacts) {
     host.log(Level::Debug, &format!("PumboTabasco: join {} {}", facts.name, facts.dimension));
-    bars::drop_uuid(state, host, facts.uuid);
     event(state, host, PlayerEvent::Join(player(facts)));
 }
 
 /// A player left the server.
 pub fn left(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: leave {name}"));
-    bars::drop_uuid(state, host, uuid);
     event(state, host, PlayerEvent::Leave(uuid));
 }
 
@@ -94,7 +92,7 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
             }
         });
         match work {
-            Some(Some(calls)) => apply::run(state, host, calls),
+            Some(Some(calls)) => apply::run(host, calls),
             _ => break,
         }
     }

@@ -11,7 +11,6 @@ language = "en"               # en | pl  (files in lang/)
 tablist = true                # header, footer, names, order  (tablist.toml)
 nametags = true               # prefix and suffix above heads  (nametags.toml)
 sidebar = true                # sidebar.toml
-bossbar = false               # bossbar.toml
 actionbar = false             # actionbar.toml
 chat = false                  # chat format  (chat.toml)
 

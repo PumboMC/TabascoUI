@@ -20,9 +20,6 @@ fn player(op: &Op) -> PlayerId {
         | Op::SidebarLine { viewer, .. }
         | Op::SidebarResize { viewer, .. }
         | Op::SidebarClose { viewer, .. }
-        | Op::BarShow { viewer, .. }
-        | Op::BarSet { viewer, .. }
-        | Op::BarHide { viewer, .. }
         | Op::ActionBar { viewer, .. }
         | Op::Message { viewer, .. } => *viewer,
     }

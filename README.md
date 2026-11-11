@@ -1,6 +1,6 @@
 <h1 align="center">PumboTabasco</h1>
 
-<p align="center">Player list, name tags, sidebar, boss bars and chat for Pumpkin servers.</p>
+<p align="center">Player list, name tags, sidebar, action bar and chat for Pumpkin servers.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
