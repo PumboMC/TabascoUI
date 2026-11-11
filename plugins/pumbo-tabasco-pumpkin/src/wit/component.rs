@@ -41,7 +41,7 @@ fn build(plan: &Plan) -> TextComponent {
     c
 }
 
-fn named(n: NamedColor) -> ApiColor {
+pub(super) fn named(n: NamedColor) -> ApiColor {
     match n {
         NamedColor::Black => ApiColor::Black,
         NamedColor::DarkBlue => ApiColor::DarkBlue,
