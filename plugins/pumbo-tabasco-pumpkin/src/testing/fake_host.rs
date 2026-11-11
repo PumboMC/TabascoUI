@@ -10,6 +10,7 @@ use pumbo_tabasco_core::api::Text;
 use super::client_model::{ClientModel, Packet};
 use super::fake_bars::FakeBar;
 use super::fake_boards::FakeBoard;
+use super::fake_tab::FakeEntry;
 use crate::driver::host::{
     BarId, Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts,
 };
@@ -37,6 +38,7 @@ pub struct FakeHost {
     pub(super) boards: HashMap<Board, FakeBoard>,
     pub(super) bars: BTreeMap<BarId, FakeBar>,
     pub(super) next_bar: u32,
+    pub(super) tab: BTreeMap<Uuid, FakeEntry>,
     /// What the plugin wrote to the log.
     pub log: Vec<(Level, String)>,
     /// What Pumpkin itself wrote to its log about the calls of the plugin.
@@ -75,20 +77,25 @@ impl FakeHost {
             ping: 0,
             permissions: Vec::new(),
         });
+        self.tab_join(uuid);
         self.send_board(uuid, &Board::World(OVERWORLD.into()));
         uuid
     }
 
     /// The connection ends. Bars keep the UUID on their lists (T7).
     pub fn leave(&mut self, player: Uuid) {
+        let Some(world) = self.player(player).map(|p| p.facts.dimension.clone()) else { return };
         self.players.retain(|p| p.facts.uuid != player);
+        self.tab_leave(player, &world);
     }
 
     /// A teleport into another world. The traveller gets no board of the new
-    /// world (T2).
+    /// world (T2) and keeps the entries of the old one (T7).
     pub fn change_world(&mut self, player: Uuid, dimension: &str) {
-        if let Some(p) = self.player_mut(player) {
-            p.facts.dimension = dimension.to_string();
+        let Some(p) = self.player_mut(player) else { return };
+        let from = std::mem::replace(&mut p.facts.dimension, dimension.to_string());
+        if from != dimension {
+            self.tab_travel(player, &from);
         }
     }
 
