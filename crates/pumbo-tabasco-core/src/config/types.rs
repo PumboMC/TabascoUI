@@ -1,0 +1,150 @@
+//! The settings of `config.toml`. Each type has its defaults and a schema; the
+//! doc comment of a field is the description of its key, for editors and for
+//! the comments of the shipped file.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Settings {
+    /// The language of messages: `en` or `pl` (files in `lang/`).
+    pub language: String,
+    /// The features that run; each one has its own file next to this one.
+    pub features: Features,
+    /// Values of placeholders, from PumboPerms and PumpkinPIE.
+    pub placeholders: Placeholders,
+    /// Images in texts.
+    pub resource_pack: ResourcePack,
+    /// How much work one tick may take.
+    pub performance: Performance,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            language: "en".into(),
+            features: Features::default(),
+            placeholders: Placeholders::default(),
+            resource_pack: ResourcePack::default(),
+            performance: Performance::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Features {
+    /// Header, footer, names and order in the player list (`tablist.toml`).
+    pub tablist: bool,
+    /// Prefix and suffix above heads (`nametags.toml`).
+    pub nametags: bool,
+    /// The sidebar (`sidebar.toml`).
+    pub sidebar: bool,
+    /// Boss bars (`bossbar.toml`).
+    pub bossbar: bool,
+    /// The action bar (`actionbar.toml`).
+    pub actionbar: bool,
+    /// The format of chat lines (`chat.toml`).
+    pub chat: bool,
+}
+
+impl Default for Features {
+    fn default() -> Self {
+        Features { tablist: true, nametags: true, sidebar: true, bossbar: false, actionbar: false, chat: false }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Placeholders {
+    /// How often a value is asked again, in milliseconds.
+    pub refresh_ms: u32,
+    /// Placeholders with one value for all players.
+    pub global: Vec<String>,
+    /// A placeholder nobody answers: `keep` shows it as written, `hide` shows nothing.
+    pub unresolved: Unresolved,
+    /// How often single placeholders are asked again, in milliseconds.
+    pub refresh: BTreeMap<String, u32>,
+}
+
+impl Default for Placeholders {
+    fn default() -> Self {
+        // Ping and ranks change rarely; a new rank shows within 5 s.
+        let slow = ["player_ping", "pumboperms_prefix", "pumboperms_suffix", "pumboperms_weight"];
+        Placeholders {
+            refresh_ms: 1000,
+            global: Vec::new(),
+            unresolved: Unresolved::Keep,
+            refresh: slow.into_iter().map(|name| (name.to_string(), 5000)).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Unresolved {
+    #[default]
+    Keep,
+    Hide,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct ResourcePack {
+    /// Where you host `pack/pumbotabasco.zip`; empty turns images off.
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Performance {
+    /// Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick.
+    pub max_ms_per_tick: u32,
+}
+
+impl Default for Performance {
+    fn default() -> Self {
+        Performance { max_ms_per_tick: 2 }
+    }
+}
+
+/// A placeholder is asked at most once per tick.
+const MIN_REFRESH_MS: u32 = 50;
+
+impl Settings {
+    /// Values out of their range: the key and what it takes.
+    pub fn problems(&self) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        if !(1..=10).contains(&self.performance.max_ms_per_tick) {
+            out.push(("performance.max-ms-per-tick".into(), "a number from 1 to 10".into()));
+        }
+        let refresh = self.placeholders.refresh.iter().map(|(name, ms)| (format!("placeholders.refresh.{name}"), *ms));
+        for (key, ms) in
+            std::iter::once(("placeholders.refresh-ms".to_string(), self.placeholders.refresh_ms)).chain(refresh)
+        {
+            if ms < MIN_REFRESH_MS {
+                out.push((key, format!("at least {MIN_REFRESH_MS} ms")));
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_are_valid() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.problems(), Vec::<(String, String)>::new());
+        // The defaults stay the same through their own tree.
+        let tree = serde_json::to_value(&defaults).expect("a tree");
+        assert_eq!(serde_json::from_value::<Settings>(tree).expect("settings"), defaults);
+        let wrong = Settings { performance: Performance { max_ms_per_tick: 0 }, ..Settings::default() };
+        assert_eq!(wrong.problems().first().map(|(key, _)| key.as_str()), Some("performance.max-ms-per-tick"));
+    }
+}
