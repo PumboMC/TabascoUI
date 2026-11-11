@@ -1,0 +1,57 @@
+# Format, lints, tests, the dependency policy and the plugin build on every
+# pull request into main and every push to main. Branch protection can
+# require the job "check". RustSec advisories run in audit.yml.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Without debug info in test builds; with it the runner disk fills up.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal -c rustfmt,clippy -t wasm32-wasip2
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.2
+      - name: cargo-deny
+        run: cargo install cargo-deny --locked --version 0.20.2
+      - name: Format
+        run: cargo fmt --all --check
+      # All features: the fake host and the client model (feature `testing`)
+      # are checked with the tests that use them.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      # The plugin as build.sh makes it: Pumpkin 0.2.1 and 0.2.2 (API 0.2.1).
+      - name: Clippy for WebAssembly
+        run: cargo clippy -p pumbo-tabasco-pumpkin --target wasm32-wasip2 --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --all-features --locked
+      - name: Dependency policy
+        run: cargo deny --locked check bans licenses sources
+      - name: Build
+        run: for b in plugins/*/build.sh; do "$b"; done
+      - name: Keep the plugin file
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plugins
+          path: dist/*.wasm
+          retention-days: 14
