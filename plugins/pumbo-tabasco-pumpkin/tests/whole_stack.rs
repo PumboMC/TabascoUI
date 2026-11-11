@@ -1,0 +1,126 @@
+//! Random runs of joins, leaves, world changes and respawns through the core
+//! with the probe module, the driver and the fake host, read by a model of a
+//! vanilla client for every player.
+
+use proptest::prelude::*;
+use pumbo_tabasco_pumpkin::testing::client_model::ClientModel;
+use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
+use pumbo_tabasco_pumpkin::testing::scenario::Stack;
+use pumbo_tabasco_pumpkin::testing::scenario::players::{Act, NICKS};
+
+/// Runs of up to `len` acts.
+fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
+    let nick = 0..NICKS.len();
+    let act = prop_oneof![
+        3 => nick.clone().prop_map(Act::Join),
+        1 => nick.clone().prop_map(Act::Leave),
+        2 => nick.clone().prop_map(Act::Rejoin),
+        1 => nick.clone().prop_map(Act::LeaveSilently),
+        2 => nick.clone().prop_map(Act::World),
+        1 => nick.prop_map(Act::Respawn),
+        2 => (1..40_u8).prop_map(Act::Ticks),
+    ];
+    prop::collection::vec(act, 1..len)
+}
+
+fn broken(stack: &Stack) -> Vec<String> {
+    stack.host.clients().flat_map(|(_, client)| client.broken.clone()).collect()
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 128, failure_persistence: None, ..ProptestConfig::default() })]
+
+    #[test]
+    fn random_run_never_breaks_a_client(run in acts(60)) {
+        let mut stack = Stack::new();
+        for act in &run {
+            stack.act(act);
+            // A new connection gets a new client model: look before it can.
+            prop_assert_eq!(broken(&stack), Vec::<String>::new(), "after {:?}", act);
+        }
+        stack.calm();
+        prop_assert_eq!(broken(&stack), Vec::<String>::new());
+    }
+
+    #[test]
+    fn client_matches_the_wanted_state_when_calm(run in acts(40)) {
+        let mut stack = Stack::new();
+        for act in &run {
+            stack.act(act);
+        }
+        stack.calm();
+        let online: Vec<(String, String, pumbo_common::id::Uuid)> =
+            stack.host.online().map(|p| (p.facts.name.clone(), p.facts.dimension.clone(), p.facts.uuid)).collect();
+        for (name, world, uuid) in &online {
+            let client = stack.host.client(*uuid);
+            let wanted = wanted(&online, world);
+            prop_assert_eq!(seen(client, &online, world), wanted, "client of {}", name);
+        }
+    }
+}
+
+/// What the probe module shows to a player in `world`.
+fn wanted(online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> Vec<String> {
+    let mut names: Vec<&str> = online.iter().map(|(n, _, _)| n.as_str()).collect();
+    names.sort();
+    let n = online.len();
+    let overworld = online.iter().filter(|(_, w, _)| w != NETHER).count();
+    let mut out = vec![format!("header Online: {n}"), format!("footer {}", names.join(", "))];
+    out.extend(names.iter().take(15).enumerate().map(|(i, n)| format!("line {i} {n}")));
+    let mut bars = vec![format!("bar Online {n}"), format!("bar Overworld {overworld}")];
+    if world == NETHER {
+        bars.push("bar Nether".into());
+    }
+    bars.sort();
+    out.extend(bars);
+    out.push(format!("action bar Online {n}"));
+    for (other, other_world, _) in online {
+        let short = if other_world == NETHER { "N" } else { "O" };
+        out.push(format!("tag of {other} [{short}] "));
+        if other_world == world {
+            out.push(format!("order of {other} {}", i32::from(other_world == NETHER)));
+        }
+    }
+    out
+}
+
+/// The same, read from the client of a player in `world`. Entries of an old
+/// world stay with a traveller (T7) and are left out.
+fn seen(client: &ClientModel, online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> Vec<String> {
+    let mut out =
+        vec![format!("header {}", client.header.plain_text()), format!("footer {}", client.footer.plain_text())];
+    if client.sidebar.as_deref() == Some("tb_sb") {
+        for i in 0..15 {
+            let entry = format!("§{i:x}");
+            match client.team_look(&format!("tb_l{i}")) {
+                Some(look) if client.scores.contains_key(&(entry, "tb_sb".to_string())) => {
+                    out.push(format!("line {i} {}", look.prefix.plain_text()));
+                }
+                _ => break,
+            }
+        }
+    }
+    let mut bars: Vec<String> = client.bars.values().map(|(title, _)| format!("bar {}", title.plain_text())).collect();
+    bars.sort();
+    out.extend(bars);
+    out.push(format!("action bar {}", client.action_bar.as_ref().map(|c| c.plain_text()).unwrap_or_default()));
+    for (other, other_world, uuid) in online {
+        let prefix = client.team_of(other).and_then(|team| client.team_look(team)).map(|l| l.prefix.plain_text());
+        out.push(format!("tag of {other} {}", prefix.unwrap_or_default()));
+        if let Some(entry) = client.entries.get(uuid).filter(|_| other_world == world) {
+            out.push(format!("order of {other} {}", entry.order));
+        }
+    }
+    out
+}
+
+#[test]
+fn acts_cover_every_actor() {
+    let mut stack = Stack::new();
+    for act in [Act::Join(0), Act::Join(4), Act::World(0), Act::Respawn(0), Act::Rejoin(4), Act::LeaveSilently(4)] {
+        stack.act(&act);
+    }
+    stack.calm();
+    assert_eq!(broken(&stack), Vec::<String>::new());
+    assert_eq!(stack.host.online().count(), 1);
+}

@@ -8,5 +8,7 @@ pub mod fake_boards;
 pub mod fake_events;
 pub mod fake_host;
 pub mod fake_tab;
+pub mod probe_module;
+pub mod scenario;
 
 pub use fake_host::FakeHost;
