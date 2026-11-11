@@ -10,6 +10,7 @@ use pumbo_tabasco_core::api::Text;
 use super::client_model::{ClientModel, Packet};
 use super::fake_bars::FakeBar;
 use super::fake_boards::FakeBoard;
+use super::fake_events::{HostEvent, Listener};
 use super::fake_tab::FakeEntry;
 use crate::driver::host::{
     BarId, Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts,
@@ -39,6 +40,7 @@ pub struct FakeHost {
     pub(super) bars: BTreeMap<BarId, FakeBar>,
     pub(super) next_bar: u32,
     pub(super) tab: BTreeMap<Uuid, FakeEntry>,
+    pub(super) listener: Listener,
     /// What the plugin wrote to the log.
     pub log: Vec<(Level, String)>,
     /// What Pumpkin itself wrote to its log about the calls of the plugin.
@@ -58,7 +60,8 @@ impl FakeHost {
     }
 
     /// A player joins the overworld. Pumpkin gives the connection an empty
-    /// scoreboard of its own and sends the board of the world.
+    /// scoreboard of its own and sends the entries and the board of the world,
+    /// then fires the join.
     pub fn join(&mut self, name: &str) -> Uuid {
         let uuid = Self::uuid_of(name);
         self.leave(uuid);
@@ -79,24 +82,43 @@ impl FakeHost {
         });
         self.tab_join(uuid);
         self.send_board(uuid, &Board::World(OVERWORLD.into()));
+        self.fire(HostEvent::Join(uuid));
         uuid
     }
 
-    /// The connection ends. Bars keep the UUID on their lists (T7).
+    /// The connection ends: the entry goes, then the leave is fired. Bars keep
+    /// the UUID on their lists (T7).
     pub fn leave(&mut self, player: Uuid) {
-        let Some(world) = self.player(player).map(|p| p.facts.dimension.clone()) else { return };
+        if self.remove(player) {
+            self.fire(HostEvent::Leave(player));
+        }
+    }
+
+    /// Takes a player off the server, without an event.
+    pub(super) fn remove(&mut self, player: Uuid) -> bool {
+        let Some(world) = self.player(player).map(|p| p.facts.dimension.clone()) else { return false };
         self.players.retain(|p| p.facts.uuid != player);
         self.tab_leave(player, &world);
+        true
     }
 
     /// A teleport into another world. The traveller gets no board of the new
     /// world (T2) and keeps the entries of the old one (T7).
     pub fn change_world(&mut self, player: Uuid, dimension: &str) {
-        let Some(p) = self.player_mut(player) else { return };
-        let from = std::mem::replace(&mut p.facts.dimension, dimension.to_string());
-        if from != dimension {
-            self.tab_travel(player, &from);
+        if let Some(from) = self.move_to(player, dimension) {
+            self.fire(HostEvent::ChangedWorld { player, from, to: dimension.into() });
         }
+    }
+
+    /// Moves a player into a world, without an event; the old world when it
+    /// is another one.
+    pub(super) fn move_to(&mut self, player: Uuid, dimension: &str) -> Option<String> {
+        let p = self.player_mut(player)?;
+        let from = std::mem::replace(&mut p.facts.dimension, dimension.to_string());
+        (from != dimension).then(|| {
+            self.tab_travel(player, &from);
+            from
+        })
     }
 
     pub fn player(&self, player: Uuid) -> Option<&FakePlayer> {
