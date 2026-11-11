@@ -1,0 +1,113 @@
+//! The players online and their facts.
+
+use pumbo_common::id::Uuid;
+
+use crate::api::{Player, PlayerId};
+
+#[derive(Debug, Default)]
+pub struct Roster {
+    slots: Vec<Slot>,
+    free: Vec<u32>,
+}
+
+#[derive(Debug, Default)]
+struct Slot {
+    generation: u32,
+    player: Option<Player>,
+}
+
+impl Roster {
+    /// A player joins. A UUID already in the roster leaves first.
+    pub fn join(&mut self, player: Player) -> PlayerId {
+        self.leave(player.uuid);
+        let slot = match self.free.pop() {
+            Some(slot) => slot,
+            None => {
+                self.slots.push(Slot::default());
+                u32::try_from(self.slots.len() - 1).unwrap_or(u32::MAX)
+            }
+        };
+        let Some(place) = self.slots.get_mut(slot as usize) else { return PlayerId::new(u32::MAX, 0) };
+        place.generation = place.generation.wrapping_add(1);
+        place.player = Some(player);
+        PlayerId::new(slot, place.generation)
+    }
+
+    /// A player leaves; the id it had is no longer valid.
+    pub fn leave(&mut self, uuid: Uuid) -> Option<PlayerId> {
+        let id = self.id_of(uuid)?;
+        if let Some(place) = self.slots.get_mut(id.slot() as usize) {
+            place.player = None;
+            self.free.push(id.slot());
+        }
+        Some(id)
+    }
+
+    pub fn get(&self, id: PlayerId) -> Option<&Player> {
+        let place = self.slots.get(id.slot() as usize)?;
+        (PlayerId::new(id.slot(), place.generation) == id).then_some(place.player.as_ref()).flatten()
+    }
+
+    pub fn get_mut(&mut self, uuid: Uuid) -> Option<&mut Player> {
+        self.slots.iter_mut().filter_map(|s| s.player.as_mut()).find(|p| p.uuid == uuid)
+    }
+
+    pub fn id_of(&self, uuid: Uuid) -> Option<PlayerId> {
+        self.iter().find(|(_, p)| p.uuid == uuid).map(|(id, _)| id)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (PlayerId, &Player)> {
+        self.slots.iter().enumerate().filter_map(|(slot, place)| {
+            let id = PlayerId::new(u32::try_from(slot).ok()?, place.generation);
+            place.player.as_ref().map(|p| (id, p))
+        })
+    }
+
+    pub fn len(&self) -> usize {
+        self.slots.iter().filter(|s| s.player.is_some()).count()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_common::id::Uuid;
+
+    use super::*;
+    use crate::api::{Edition, GameMode};
+
+    fn player(name: &str, uuid: u128) -> Player {
+        Player {
+            uuid: Uuid(uuid),
+            name: name.into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        }
+    }
+
+    #[test]
+    fn old_id_never_reaches_a_new_player() {
+        let mut roster = Roster::default();
+        let alfa = roster.join(player("Alfa", 1));
+        roster.leave(Uuid(1));
+        let beta = roster.join(player("Beta", 2));
+        assert_ne!(alfa, beta);
+        assert_eq!(roster.get(alfa), None);
+        assert_eq!(roster.get(beta).map(|p| p.name.as_str()), Some("Beta"));
+    }
+
+    #[test]
+    fn join_of_a_known_uuid_leaves_first() {
+        let mut roster = Roster::default();
+        let first = roster.join(player("Alfa", 1));
+        let second = roster.join(player("Alfa", 1));
+        assert_ne!(first, second);
+        assert_eq!(roster.get(first), None);
+        assert_eq!(roster.id_of(Uuid(1)), Some(second));
+        assert_eq!(roster.len(), 1);
+    }
+}
