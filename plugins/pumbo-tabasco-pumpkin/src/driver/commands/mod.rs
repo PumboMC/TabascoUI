@@ -1,21 +1,30 @@
 //! `/pumbotabasco` and `/pt`: routing, permissions and the help. One
 //! subcommand per file.
 
+pub mod dump;
+pub mod resync;
 pub mod version;
+
+use std::cell::RefCell;
 
 use pumbo_common::command::{Commands, Dispatch, Sub};
 use pumbo_common::help::Help;
+use pumbo_common::id::Uuid;
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::Text;
 use pumbo_common::style;
 use pumbo_common::text::Args;
 
+use super::host::Host;
+use super::state::State;
 use super::{NAME, PLUGIN};
 
 /// What a subcommand runs.
 #[derive(Debug, Clone, Copy)]
 pub enum Run {
     Version,
+    Dump,
+    Resync,
 }
 
 /// The sender of a command.
@@ -33,6 +42,8 @@ pub fn tree() -> Commands<Run> {
         .label("/pumbotabasco")
         .short_alias("/pt")
         .with(Sub::new("version", "command", Run::Version).description("version-description"))
+        .with(dump::sub())
+        .with(resync::sub())
 }
 
 /// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
@@ -40,15 +51,25 @@ pub fn pumpkin_node(node: &str) -> String {
     format!("{PLUGIN}:{}", node.strip_prefix("pumbo.tabasco.").unwrap_or(node))
 }
 
+/// A player online by its nick in any case: its UUID and the nick as written.
+pub fn online(host: &impl Host, name: &str) -> Option<(Uuid, String)> {
+    host.players().into_iter().find(|p| p.name.eq_ignore_ascii_case(name)).map(|p| (p.uuid, p.name))
+}
+
 /// Runs a command line (the words after the command name) and gives the reply.
-pub fn run(args: &[String], sender: &Sender, pumpkin: &str) -> Text {
+pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut impl Host) -> Text {
     let tree = tree();
     let allowed = |node: &str| (sender.allowed)(&pumpkin_node(node));
     let lang = sender.lang;
     match tree.dispatch(args, allowed) {
-        Dispatch::Run { sub, .. } => match sub.handler {
-            Run::Version => version::reply(lang, pumpkin),
-        },
+        Dispatch::Run { sub, args } => {
+            let player = args.first().map_or("", String::as_str);
+            match sub.handler {
+                Run::Version => version::reply(lang, &host.version()),
+                Run::Dump => dump::reply(lang, state, host, player),
+                Run::Resync => resync::reply(lang, state, host, player),
+            }
+        }
         Dispatch::Help { page } => {
             let help = Help::from_commands(NAME, style::BRAND, &tree, lang);
             if sender.console { help.console(lang, allowed) } else { help.chat(lang, page, allowed) }

@@ -12,22 +12,29 @@ use pumpkin_plugin_api::permission::{Permission, PermissionDefault, PermissionLe
 use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::{Context, Server};
 
+use super::host_wit::WitHost;
+use super::plugin::STATE;
 use crate::driver::{self, commands};
 
 /// The node of both commands.
 const NODE: &str = "pumbotabasco:command";
+/// Nodes of subcommands that change or show what players hold: operators of
+/// level 3 have them.
+const ADMIN: [&str; 2] = ["pumbotabasco:dump", "pumbotabasco:resync"];
 
 /// Two commands rather than a name and an alias: each root has its own
 /// executor, so Pumpkin checks the node for both names.
 pub fn register(context: &Context) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
-    let _ = context.register_permission(&Permission {
-        node: NODE.into(),
-        description: "PumboTabasco: /pumbotabasco and /pt".into(),
-        default: PermissionDefault::Op(PermissionLevel::Three),
-        children: vec![],
-    });
+    for (node, description) in std::iter::once((NODE, "/pumbotabasco and /pt")).chain(ADMIN.map(|n| (n, n))) {
+        let _ = context.register_permission(&Permission {
+            node: node.into(),
+            description: format!("PumboTabasco: {description}"),
+            default: PermissionDefault::Op(PermissionLevel::Three),
+            children: vec![],
+        });
+    }
     for name in ["pumbotabasco", "pt"] {
         let command = Command::new(&[name.to_string()], "PumboTabasco")
             .then(CommandNode::argument("args", &ArgumentType::String(StringType::Greedy)).execute(Pt { args: true }))
@@ -50,7 +57,7 @@ impl CommandHandler for Pt {
         let lang = driver::lang("en");
         let allowed = |node: &str| sender.has_permission(&server, node);
         let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed };
-        let reply = commands::run(&words, &who, &server.get_sys_info().pumpkin_version);
+        let reply = STATE.with(|state| commands::run(&words, &who, state, &mut WitHost::new(&server)));
         if !reply.is_empty() {
             match sender.as_player() {
                 Some(player) => player.send_system_message(component(&reply), false),
