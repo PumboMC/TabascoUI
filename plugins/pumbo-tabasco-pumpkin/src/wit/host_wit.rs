@@ -1,12 +1,9 @@
 //! The host traits of the driver, as calls of the Pumpkin plugin API.
 
-use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use std::time::Instant;
 
 use pumbo_common::id::Uuid;
-use pumpkin_plugin_api::boss_bar::{BossBar, BossBarColor, BossBarDivision};
 use pumpkin_plugin_api::common::GameMode as ApiGameMode;
 use pumpkin_plugin_api::ipc;
 use pumpkin_plugin_api::logging::{LogLevel, log};
@@ -21,8 +18,8 @@ use pumbo_tabasco_core::api::Text;
 
 use super::component::{component, named};
 use crate::driver::host::{
-    BarColor, BarId, BarLook, BarStyle, Board, ChatMode, Edition, GameMode, Host, HostBars, HostBase, HostBoards,
-    HostChat, HostTab, IpcReply, Level, PlayerFacts, TeamLook,
+    Board, ChatMode, Edition, GameMode, Host, HostBase, HostBoards, HostChat, HostTab, IpcReply, Level, PlayerFacts,
+    TeamLook,
 };
 
 /// The server, as the driver sees it during one call into the plugin.
@@ -52,24 +49,6 @@ impl<'a> WitHost<'a> {
                 .map(|w| w.get_scoreboard()),
         }
     }
-}
-
-thread_local! {
-    /// The boss bars of the plugin. A bar leaves the map for a call of the
-    /// host and comes back after it, so nothing is borrowed during the call.
-    static BARS: RefCell<(u32, BTreeMap<u32, BossBar>)> = const { RefCell::new((0, BTreeMap::new())) };
-}
-
-fn take_bar(bar: BarId) -> Option<BossBar> {
-    BARS.with(|b| b.try_borrow_mut().ok().and_then(|mut b| b.1.remove(&bar.0)))
-}
-
-fn put_bar(bar: BarId, handle: BossBar) {
-    BARS.with(|b| {
-        if let Ok(mut b) = b.try_borrow_mut() {
-            b.1.insert(bar.0, handle);
-        }
-    });
 }
 
 /// The UUID of a player of the API.
@@ -267,74 +246,6 @@ impl HostBoards for WitHost<'_> {
         if let Some(sb) = self.scoreboard(board) {
             sb.remove_score(entry, objective);
         }
-    }
-}
-
-fn bar_color(color: BarColor) -> BossBarColor {
-    match color {
-        BarColor::Pink => BossBarColor::Pink,
-        BarColor::Blue => BossBarColor::Blue,
-        BarColor::Red => BossBarColor::Red,
-        BarColor::Green => BossBarColor::Green,
-        BarColor::Yellow => BossBarColor::Yellow,
-        BarColor::Purple => BossBarColor::Purple,
-        BarColor::White => BossBarColor::White,
-    }
-}
-
-fn bar_division(style: BarStyle) -> BossBarDivision {
-    match style {
-        BarStyle::Solid => BossBarDivision::NoDivision,
-        BarStyle::Notches6 => BossBarDivision::Notches6,
-        BarStyle::Notches10 => BossBarDivision::Notches10,
-        BarStyle::Notches12 => BossBarDivision::Notches12,
-        BarStyle::Notches20 => BossBarDivision::Notches20,
-    }
-}
-
-impl HostBars for WitHost<'_> {
-    fn bar_new(&mut self, title: &Text, look: BarLook) -> BarId {
-        let handle = BossBar::new(component(title), bar_color(look.color), bar_division(look.style));
-        let id = BARS.with(|b| {
-            b.try_borrow_mut()
-                .map(|mut b| {
-                    b.0 = b.0.wrapping_add(1);
-                    b.0
-                })
-                .unwrap_or(0)
-        });
-        put_bar(BarId(id), handle);
-        BarId(id)
-    }
-
-    fn bar_add(&mut self, bar: BarId, player: Uuid) {
-        let (Some(handle), Some(p)) = (take_bar(bar), self.player(player)) else { return };
-        handle.add_player(p);
-        put_bar(bar, handle);
-    }
-
-    fn bar_title(&mut self, bar: BarId, title: &Text) {
-        let Some(handle) = take_bar(bar) else { return };
-        handle.set_title(component(title));
-        put_bar(bar, handle);
-    }
-
-    fn bar_progress(&mut self, bar: BarId, progress: f32) {
-        let Some(handle) = take_bar(bar) else { return };
-        handle.set_health(progress);
-        put_bar(bar, handle);
-    }
-
-    fn bar_look(&mut self, bar: BarId, look: BarLook) {
-        let Some(handle) = take_bar(bar) else { return };
-        handle.set_color(bar_color(look.color));
-        handle.set_division(bar_division(look.style));
-        put_bar(bar, handle);
-    }
-
-    fn bar_drop(&mut self, bar: BarId) {
-        // Dropping the handle removes the bar from every player on it.
-        drop(take_bar(bar));
     }
 }
 

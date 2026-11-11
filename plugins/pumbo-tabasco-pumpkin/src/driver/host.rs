@@ -1,4 +1,4 @@
-//! What the driver needs from the server: five small traits and their sum.
+//! What the driver needs from the server: four small traits and their sum.
 //! The WIT binding implements them with calls of the plugin API and nothing
 //! else; the fake host of the tests implements them with the measured bugs of
 //! Pumpkin. None of these calls waits for a client.
@@ -23,36 +23,6 @@ pub struct TeamLook {
     /// The color of the name.
     pub color: NamedColor,
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BarColor {
-    Pink,
-    Blue,
-    Red,
-    Green,
-    Yellow,
-    Purple,
-    White,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BarStyle {
-    Solid,
-    Notches6,
-    Notches10,
-    Notches12,
-    Notches20,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BarLook {
-    pub color: BarColor,
-    pub style: BarStyle,
-}
-
-/// A boss bar of the host; dropping it removes it from every player on it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct BarId(pub u32);
 
 /// The answer of another plugin to an IPC message.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,18 +118,6 @@ pub trait HostBoards {
     fn score_remove(&mut self, board: &Board, entry: &str, objective: &str);
 }
 
-/// Boss bars.
-pub trait HostBars {
-    /// A new bar with progress 0, shown to nobody yet.
-    fn bar_new(&mut self, title: &Text, look: BarLook) -> BarId;
-    fn bar_add(&mut self, bar: BarId, player: Uuid);
-    fn bar_title(&mut self, bar: BarId, title: &Text);
-    fn bar_progress(&mut self, bar: BarId, progress: f32);
-    fn bar_look(&mut self, bar: BarId, look: BarLook);
-    /// Lets the bar go: it disappears for every player on it.
-    fn bar_drop(&mut self, bar: BarId);
-}
-
 /// Lines for one player.
 pub trait HostChat {
     fn action_bar(&mut self, player: Uuid, text: &Text);
@@ -167,6 +125,6 @@ pub trait HostChat {
 }
 
 /// The whole host.
-pub trait Host: HostBase + HostTab + HostBoards + HostBars + HostChat {}
+pub trait Host: HostBase + HostTab + HostBoards + HostChat {}
 
-impl<T: HostBase + HostTab + HostBoards + HostBars + HostChat> Host for T {}
+impl<T: HostBase + HostTab + HostBoards + HostChat> Host for T {}
