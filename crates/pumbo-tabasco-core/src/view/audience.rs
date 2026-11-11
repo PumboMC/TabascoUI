@@ -87,6 +87,8 @@ pub struct View {
     names: TeamNames,
     pub(crate) marks: BTreeMap<Item, Mark>,
     next: u64,
+    /// Portions served, for the turn of the lower classes.
+    pub(crate) portions: u32,
 }
 
 /// The content one viewer should see: its own, else the one for everyone.
@@ -103,6 +105,7 @@ impl View {
             names: TeamNames::default(),
             marks: BTreeMap::new(),
             next: 0,
+            portions: 0,
         }
     }
 
