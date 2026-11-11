@@ -55,6 +55,12 @@ enabled = false
 
 [telemetry]
 enabled = false
+
+# The plugin reads and writes its config files in its data folder.
+[plugins.overrides.pumbotabasco]
+enabled = true
+allowed_permissions = ["fs.read.data", "fs.write.data"]
+blocked_permissions = []
 '''
 
 
@@ -93,13 +99,16 @@ class Server:
         self.pos = 0
 
     async def start(self, timeout=90):
+        # A start writes the console log from the beginning.
+        self.pos = 0
         out = open(self.logf, 'w')
         env = dict(os.environ, RUST_LOG=LOG_FILTER)
         self.p = subprocess.Popen([binary(self.version)], cwd=self.dir, env=env, stdin=subprocess.PIPE,
                                   stdout=out, stderr=subprocess.STDOUT)
         open(os.path.join(self.dir, 'pid'), 'w').write(str(self.p.pid))
         # The Mac must not sleep while the server runs.
-        subprocess.Popen(['caffeinate', '-i', '-w', str(self.p.pid)])
+        subprocess.Popen(['caffeinate', '-i', '-w', str(self.p.pid)], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
         self.started = time.time()
         await self.wait_for('Server is now running', timeout)
         print(f'  Pumpkin {self.version} up on 127.0.0.1:{self.port}, pid {self.p.pid}')

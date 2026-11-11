@@ -1,0 +1,50 @@
+//! `/pt reload`: the files as they are now, applied whole or not at all.
+
+use std::cell::RefCell;
+use std::path::Path;
+
+use pumbo_common::command::Sub;
+use pumbo_common::lang::Lang;
+use pumbo_common::rich::Text;
+use pumbo_common::style;
+use pumbo_common::text::Args;
+
+use super::Run;
+use crate::driver::files::{self, SHIPPED};
+use crate::driver::host::{Host, Level};
+use crate::driver::state::{State, with};
+
+pub fn sub() -> Sub<Run> {
+    Sub::new("reload", "reload", Run::Reload).description("reload-description")
+}
+
+/// The reply names the first problem with its file and key; the log has all.
+pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
+    let Some(result) = with(state, host, |s| files::reload(dir, SHIPPED, &mut s.core)) else {
+        return style::error(lang, "command-error", &Args::new());
+    };
+    match result {
+        Ok((summary, log)) => {
+            for (level, line) in log {
+                host.log(level, &line);
+            }
+            let mut text = style::success(lang, "command-reloaded", &Args::new());
+            if !summary.warnings.is_empty() {
+                text.lines.extend(style::warn(lang, "reload-warnings", &Args::new().arg(summary.warnings.len())).lines);
+            }
+            text
+        }
+        Err(problems) => {
+            for problem in &problems {
+                host.log(Level::Warn, &format!("PumboTabasco: {problem}"));
+            }
+            let errors: Vec<_> = problems.iter().filter(|p| !p.warning).collect();
+            let first = errors.first().map(|p| p.to_string()).unwrap_or_default();
+            let mut text = style::error(lang, "command-reload-failed", &Args::new().arg(style::value(first)));
+            if errors.len() > 1 {
+                text.lines.extend(style::error(lang, "reload-more", &Args::new().arg(errors.len() - 1)).lines);
+            }
+            text
+        }
+    }
+}

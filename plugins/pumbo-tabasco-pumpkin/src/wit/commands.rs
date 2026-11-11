@@ -20,11 +20,12 @@ use crate::driver::{self, commands};
 const NODE: &str = "pumbotabasco:command";
 /// Nodes of subcommands that change or show what players hold: operators of
 /// level 3 have them.
-const ADMIN: [&str; 2] = ["pumbotabasco:dump", "pumbotabasco:resync"];
+const ADMIN: [&str; 3] = ["pumbotabasco:dump", "pumbotabasco:resync", "pumbotabasco:reload"];
 
 /// Two commands rather than a name and an alias: each root has its own
-/// executor, so Pumpkin checks the node for both names.
-pub fn register(context: &Context) {
+/// executor, so Pumpkin checks the node for both names. `dir` is the data
+/// folder of the plugin.
+pub fn register(context: &Context, dir: &str) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
     for (node, description) in std::iter::once((NODE, "/pumbotabasco and /pt")).chain(ADMIN.map(|n| (n, n))) {
@@ -37,14 +38,18 @@ pub fn register(context: &Context) {
     }
     for name in ["pumbotabasco", "pt"] {
         let command = Command::new(&[name.to_string()], "PumboTabasco")
-            .then(CommandNode::argument("args", &ArgumentType::String(StringType::Greedy)).execute(Pt { args: true }))
-            .execute(Pt { args: false });
+            .then(
+                CommandNode::argument("args", &ArgumentType::String(StringType::Greedy))
+                    .execute(Pt { args: true, dir: dir.into() }),
+            )
+            .execute(Pt { args: false, dir: dir.into() });
         context.register_command(command, NODE);
     }
 }
 
 struct Pt {
     args: bool,
+    dir: String,
 }
 
 impl CommandHandler for Pt {
@@ -56,7 +61,8 @@ impl CommandHandler for Pt {
         let words: Vec<String> = line.split_whitespace().map(String::from).collect();
         let lang = driver::lang("en");
         let allowed = |node: &str| sender.has_permission(&server, node);
-        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed };
+        let dir = std::path::Path::new(&self.dir);
+        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir };
         let reply = STATE.with(|state| commands::run(&words, &who, state, &mut WitHost::new(&server)));
         if !reply.is_empty() {
             match sender.as_player() {

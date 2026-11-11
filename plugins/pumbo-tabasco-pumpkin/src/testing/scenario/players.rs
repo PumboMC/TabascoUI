@@ -23,6 +23,8 @@ pub enum Act {
     /// Death and respawn in the overworld.
     Respawn(usize),
     Ticks(u8),
+    /// The owner reloads one of the configurations of [`super::reload::CONFIGS`].
+    Reload(usize),
 }
 
 impl Stack {
@@ -65,6 +67,7 @@ impl Stack {
                 }
             }
             Act::Ticks(n) => self.ticks(u32::from(*n)),
+            Act::Reload(i) => self.reload(*i),
         }
     }
 }

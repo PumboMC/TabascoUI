@@ -1,0 +1,328 @@
+//! The files of the plugin in its data folder: templates with comments written
+//! on the first start, a copy of the last set that worked, and the candidate
+//! made of the files. A file is compared with the copy in `.generated/` byte
+//! for byte: one nobody changed follows a new template, a changed one is kept
+//! and the keys it lacks are named.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use pumbo_tabasco_core::api::config::{Candidate, Problem, Summary};
+use pumbo_tabasco_core::config::format;
+use pumbo_tabasco_core::engine::Core;
+use serde_json::Value;
+
+use super::host::Level;
+
+/// The files the plugin ships, with their templates.
+pub const SHIPPED: &[(&str, &str)] = &[("config.toml", include_str!("../../assets/config.toml"))];
+
+/// Copies of what the plugin wrote.
+const GENERATED: &str = ".generated";
+/// The whole set that worked last.
+const LAST_GOOD: &str = "config.last-good";
+
+/// Lines for the server log.
+pub type Log = Vec<(Level, String)>;
+
+fn write(path: &Path, text: &str) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, text)
+}
+
+/// Dotted keys of the values of a tree, without the tables around them.
+fn keys(tree: &Value, at: &str, out: &mut BTreeSet<String>) {
+    match tree {
+        Value::Object(map) => {
+            for (key, value) in map {
+                keys(value, &if at.is_empty() { key.clone() } else { format!("{at}.{key}") }, out);
+            }
+        }
+        _ => {
+            out.insert(at.to_string());
+        }
+    }
+}
+
+/// Keys the template has and the file has not.
+fn missing(template: &str, text: &str) -> Vec<String> {
+    let (Ok(template), Ok(text)) = (format::parse(template), format::parse(text)) else { return Vec::new() };
+    let (mut wanted, mut there) = (BTreeSet::new(), BTreeSet::new());
+    keys(&template, "", &mut wanted);
+    keys(&text, "", &mut there);
+    wanted.difference(&there).cloned().collect()
+}
+
+/// Writes the template of every missing file; a file equal to its copy in
+/// `.generated/` follows a new template.
+pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
+    let mut log = Vec::new();
+    for (name, template) in shipped {
+        let (path, copy) = (dir.join(name), dir.join(GENERATED).join(name));
+        let now = fs::read_to_string(&path).ok();
+        let follow = match now.as_deref() {
+            None => Some(format!("PumboTabasco wrote {name}")),
+            Some(text) if text == *template => None,
+            Some(text) if fs::read_to_string(&copy).ok().as_deref() == Some(text) => {
+                Some(format!("PumboTabasco: {name} follows the new template, nobody changed it"))
+            }
+            Some(text) => {
+                let lacks = missing(template, text);
+                if !lacks.is_empty() {
+                    let mut named = lacks.iter().take(8).cloned().collect::<Vec<_>>().join(", ");
+                    if lacks.len() > 8 {
+                        named.push_str(&format!(" and {} more", lacks.len() - 8));
+                    }
+                    log.push((Level::Warn, format!("PumboTabasco: {name} lacks {named}; their defaults apply")));
+                }
+                None
+            }
+        };
+        if let Some(line) = follow {
+            match write(&path, template) {
+                Ok(()) => log.push((Level::Info, line)),
+                Err(e) => log.push((Level::Warn, format!("PumboTabasco cannot write {name}: {e}"))),
+            }
+        }
+        if let Err(e) = write(&copy, template) {
+            log.push((Level::Warn, format!("PumboTabasco cannot write {GENERATED}/{name}: {e}")));
+        }
+    }
+    log
+}
+
+/// The texts of the shipped files; a missing one gets its defaults.
+pub fn candidate(dir: &Path, shipped: &[(&str, &str)]) -> Candidate {
+    let texts =
+        shipped.iter().filter_map(|(name, _)| Some((name.to_string(), fs::read_to_string(dir.join(name)).ok()?)));
+    Candidate::from_texts(texts)
+}
+
+/// Keeps the whole set that just worked; a half written copy never replaces
+/// the last one.
+fn keep(dir: &Path, set: &Candidate, shipped: &[(&str, &str)]) -> io::Result<()> {
+    let new = dir.join(format!("{LAST_GOOD}.new"));
+    let _ = fs::remove_dir_all(&new);
+    fs::create_dir_all(&new)?;
+    for (name, _) in shipped {
+        if let Some(text) = set.text(name) {
+            fs::write(new.join(name), text)?;
+        }
+    }
+    let old = dir.join(LAST_GOOD);
+    let _ = fs::remove_dir_all(&old);
+    fs::rename(&new, &old)
+}
+
+fn last_good(dir: &Path, shipped: &[(&str, &str)]) -> Option<Candidate> {
+    dir.join(LAST_GOOD).is_dir().then(|| candidate(&dir.join(LAST_GOOD), shipped))
+}
+
+fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summary, log: &mut Log) {
+    log.extend(summary.warnings.iter().map(|w| (Level::Warn, format!("PumboTabasco: {w}"))));
+    if let Err(e) = keep(dir, set, shipped) {
+        log.push((Level::Warn, format!("PumboTabasco cannot keep {LAST_GOOD}/: {e}")));
+    }
+}
+
+/// The start: the files as they are; a set with an error gives way to the
+/// last set that worked, and without one the features whose files have an
+/// error are off while the rest starts.
+pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
+    let mut log = prepare(dir, shipped);
+    let files = candidate(dir, shipped);
+    let problems = match core.commit(files.clone()) {
+        Ok(summary) => {
+            applied(dir, &files, shipped, &summary, &mut log);
+            return log;
+        }
+        Err(problems) => problems,
+    };
+    log.extend(problems.iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
+    if let Some(good) = last_good(dir, shipped)
+        && core.commit(good).is_ok()
+    {
+        let line = format!(
+            "PumboTabasco started with the last files that worked, from {LAST_GOOD}/; fix the files and use /pt reload"
+        );
+        log.push((Level::Warn, line));
+        return log;
+    }
+    let broken: BTreeSet<&str> = problems.iter().filter(|p| !p.warning).map(|p| p.file.as_str()).collect();
+    let rest = broken.iter().fold(files, |set, file| set.off(file));
+    match core.commit(rest) {
+        Ok(_) => {
+            for file in broken {
+                log.push((
+                    Level::Warn,
+                    format!("PumboTabasco: {file} has an error, its feature is off until /pt reload"),
+                ));
+            }
+        }
+        Err(more) => {
+            log.extend(more.iter().map(|p| (Level::Warn, format!("PumboTabasco runs without its files: {p}"))))
+        }
+    }
+    log
+}
+
+/// `/pt reload`: the files as they are now; a set with an error changes nothing.
+pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(Summary, Log), Vec<Problem>> {
+    let files = candidate(dir, shipped);
+    let summary = core.commit(files.clone())?;
+    let mut log = Vec::new();
+    applied(dir, &files, shipped, &summary, &mut log);
+    Ok((summary, log))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::rc::Rc;
+
+    use pumbo_tabasco_core::api::{Caps, Module, ModuleIn, ModuleOut};
+    use pumbo_tabasco_core::config::read::read;
+    use pumbo_tabasco_core::config::schema;
+    use pumbo_tabasco_core::config::types::Settings;
+    use pumbo_tabasco_core::engine::Core;
+    use serde_json::Value;
+
+    use super::*;
+
+    /// A module that keeps the section it got.
+    #[derive(Debug)]
+    struct Recorder {
+        file: &'static str,
+        got: Rc<RefCell<Option<Value>>>,
+    }
+
+    impl Module for Recorder {
+        fn file(&self) -> Option<&'static str> {
+            Some(self.file)
+        }
+
+        fn handle(&mut self, message: &ModuleIn, _: &mut Vec<ModuleOut>) {
+            if let ModuleIn::Configure(section) = message {
+                *self.got.borrow_mut() = Some(section.clone());
+            }
+        }
+    }
+
+    type Got = Rc<RefCell<Option<Value>>>;
+
+    fn core() -> (Core, Got, Got) {
+        let (lines, other): (Got, Got) = Default::default();
+        let modules: Vec<Box<dyn Module>> = vec![
+            Box::new(Recorder { file: "lines.toml", got: lines.clone() }),
+            Box::new(Recorder { file: "other.toml", got: other.clone() }),
+        ];
+        (Core::new(Caps::pumpkin(), modules), lines, other)
+    }
+
+    const SHIPPED: &[(&str, &str)] =
+        &[("config.toml", "language = \"en\"\n"), ("lines.toml", "a = 1\n"), ("other.toml", "b = 2\n")];
+
+    /// A data folder of its own for a test.
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("pumbotabasco-files-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        dir
+    }
+
+    fn write(dir: &Path, file: &str, text: &str) {
+        fs::write(dir.join(file), text).expect("written");
+    }
+
+    #[test]
+    fn templates_match_the_schema() {
+        let (name, text) = super::SHIPPED.iter().find(|(name, _)| *name == "config.toml").expect("shipped");
+        let (settings, warnings) = read::<Settings>(name, text).expect("reads without an error");
+        assert_eq!(warnings, Vec::new());
+        assert_eq!(settings, Settings::default());
+        let tree = pumbo_tabasco_core::config::format::parse(text).expect("a tree");
+        for key in schema::keys(&schema::settings()) {
+            let pointer = format!("/{}", key.path.replace('.', "/"));
+            assert!(tree.pointer(&pointer).is_some(), "{} is not in the shipped file", key.path);
+        }
+    }
+
+    #[test]
+    fn broken_file_at_start_uses_the_last_good_set() {
+        let dir = folder("last-good");
+        let (mut first, _, _) = core();
+        start(&dir, SHIPPED, &mut first);
+        write(&dir, "config.toml", "language = \"pl\"\n");
+        write(&dir, "lines.toml", "a = 2\n");
+        assert!(reload(&dir, SHIPPED, &mut first).is_ok());
+        // Later one file changes well and another one breaks; then a restart.
+        write(&dir, "config.toml", "language = \"en\"\n");
+        write(&dir, "lines.toml", "a = [\n");
+        let (mut again, lines, other) = core();
+        let log = start(&dir, SHIPPED, &mut again);
+        assert_eq!(again.settings().language, "pl", "{log:?}");
+        assert_eq!(*lines.borrow(), Some(serde_json::json!({ "a": 2 })));
+        assert!(other.borrow().is_some());
+        assert!(log.iter().any(|(_, line)| line.contains("lines.toml, line 1")), "{log:?}");
+        assert!(log.iter().any(|(_, line)| line.contains("config.last-good")), "{log:?}");
+    }
+
+    #[test]
+    fn without_a_good_set_only_that_feature_is_off() {
+        let dir = folder("no-good-set");
+        fs::create_dir_all(&dir).expect("a folder");
+        write(&dir, "config.toml", "language = \"pl\"\n");
+        write(&dir, "lines.toml", "a = [\n");
+        let (mut core, lines, other) = core();
+        let log = start(&dir, SHIPPED, &mut core);
+        assert_eq!(core.settings().language, "pl");
+        assert_eq!(*lines.borrow(), None, "{log:?}");
+        assert_eq!(*other.borrow(), Some(serde_json::json!({ "b": 2 })));
+        assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("off")), "{log:?}");
+    }
+
+    #[test]
+    fn failed_reload_keeps_the_running_config() {
+        let dir = folder("reload");
+        let (mut core, _, _) = core();
+        start(&dir, SHIPPED, &mut core);
+        write(&dir, "config.toml", "language = \"pl\"\n");
+        assert!(reload(&dir, SHIPPED, &mut core).is_ok());
+        write(&dir, "config.toml", "language = 5\n");
+        let problems = reload(&dir, SHIPPED, &mut core).expect_err("refused");
+        assert_eq!((problems[0].file.as_str(), problems[0].key.as_str()), ("config.toml", "language"));
+        assert_eq!(core.settings().language, "pl");
+        let kept = fs::read_to_string(dir.join("config.last-good/config.toml")).expect("the last good set");
+        assert_eq!(kept, "language = \"pl\"\n");
+    }
+
+    #[test]
+    fn untouched_file_follows_a_new_template() {
+        let dir = folder("follows");
+        prepare(&dir, &[("config.toml", "language = \"en\"\n")]);
+        let log = prepare(&dir, &[("config.toml", "# new\nlanguage = \"en\"\n")]);
+        assert_eq!(fs::read_to_string(dir.join("config.toml")).expect("a file"), "# new\nlanguage = \"en\"\n");
+        assert!(log.iter().any(|(_, line)| line.contains("config.toml")), "{log:?}");
+    }
+
+    #[test]
+    fn changed_file_is_kept_and_missing_keys_are_named() {
+        let dir = folder("kept");
+        prepare(&dir, &[("config.toml", "language = \"en\"\n")]);
+        write(&dir, "config.toml", "language = \"pl\"\n");
+        let template = "language = \"en\"\n\n[performance]\nmax-ms-per-tick = 2\n";
+        let log = prepare(&dir, &[("config.toml", template)]);
+        assert_eq!(fs::read_to_string(dir.join("config.toml")).expect("a file"), "language = \"pl\"\n");
+        assert!(
+            log.iter().any(|(level, line)| *level == Level::Warn && line.contains("performance.max-ms-per-tick")),
+            "{log:?}"
+        );
+        let (settings, _) = read::<Settings>("config.toml", "language = \"pl\"\n").expect("a file");
+        assert_eq!(settings.performance.max_ms_per_tick, 2);
+    }
+}

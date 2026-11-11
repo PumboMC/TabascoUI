@@ -21,7 +21,8 @@ pub const CONFIG: &str = "config.toml";
 #[derive(Debug)]
 pub struct Checked {
     pub settings: Settings,
-    /// The section of each module, in the order of the modules.
+    /// The section of each module, in the order of the modules; `null` for a
+    /// module that is off.
     pub sections: Vec<Value>,
     /// Every template, compiled, by its text.
     pub templates: BTreeMap<String, Template>,
@@ -74,8 +75,14 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
         Names { animations: tables("animations.toml"), conditions: tables("conditions.toml"), ..Names::default() };
     let mut sections = Vec::new();
     let mut templates = BTreeMap::new();
+    // The switch of a feature is named like its file: `tablist` for `tablist.toml`.
+    let features = serde_json::to_value(&settings.features).unwrap_or_default();
+    let on = |file: &str| {
+        let name = file.strip_suffix(".toml").unwrap_or(file);
+        !candidate.is_off(file) && features.get(name).and_then(Value::as_bool).unwrap_or(true)
+    };
     for module in modules {
-        let Some(file) = module.file() else {
+        let Some(file) = module.file().filter(|file| on(file)) else {
             sections.push(Value::Null);
             continue;
         };
