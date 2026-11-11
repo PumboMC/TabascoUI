@@ -2,6 +2,7 @@
 //! and tested natively; `wit` only calls it.
 
 pub mod commands;
+pub mod component_plan;
 pub mod host;
 pub mod pump;
 pub mod state;

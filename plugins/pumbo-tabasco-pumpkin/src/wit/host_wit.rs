@@ -10,7 +10,10 @@ use pumpkin_plugin_api::logging::{LogLevel, log};
 use pumpkin_plugin_api::player::ChatMode as ApiChatMode;
 use pumpkin_plugin_api::{Player, Server};
 
-use crate::driver::host::{ChatMode, Edition, GameMode, HostBase, IpcReply, Level, PlayerFacts};
+use pumbo_tabasco_core::api::Text;
+
+use super::component::component;
+use crate::driver::host::{ChatMode, Edition, GameMode, HostBase, HostChat, HostTab, IpcReply, Level, PlayerFacts};
 
 /// The server, as the driver sees it during one call into the plugin.
 pub struct WitHost<'a> {
@@ -96,5 +99,45 @@ impl HostBase for WitHost<'_> {
             Level::Error => LogLevel::Error,
         };
         log(level, line);
+    }
+}
+
+impl HostTab for WitHost<'_> {
+    fn header_footer(&mut self, player: Uuid, header: &Text, footer: &Text) {
+        if let Some(p) = self.player(player) {
+            p.set_tab_list_header_footer(component(header), component(footer));
+        }
+    }
+
+    fn tab_name(&mut self, player: Uuid, name: Option<&Text>) {
+        if let Some(p) = self.player(player) {
+            p.set_tab_list_name(name.map(component));
+        }
+    }
+
+    fn tab_order(&mut self, player: Uuid, order: i32) {
+        if let Some(p) = self.player(player) {
+            p.set_tab_list_order(order);
+        }
+    }
+
+    fn tab_latency(&mut self, player: Uuid, ms: i32) {
+        if let Some(p) = self.player(player) {
+            p.set_tab_list_latency(ms);
+        }
+    }
+}
+
+impl HostChat for WitHost<'_> {
+    fn action_bar(&mut self, player: Uuid, text: &Text) {
+        if let Some(p) = self.player(player) {
+            p.show_actionbar(component(text));
+        }
+    }
+
+    fn system_message(&mut self, player: Uuid, text: &Text) {
+        if let Some(p) = self.player(player) {
+            p.send_system_message(component(text), false);
+        }
     }
 }
