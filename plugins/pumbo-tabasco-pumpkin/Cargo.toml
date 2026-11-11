@@ -1,0 +1,37 @@
+[package]
+name = "pumbo-tabasco-pumpkin"
+# The PumboTabasco product version (not the workspace version of the crates).
+version = "0.1.0-beta"
+description = "PumboTabasco: player list, name tags, sidebar, bars and chat for the Pumpkin Minecraft server"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The fake host and the model of a vanilla client (src/testing/) for the tests
+# in tests/.
+testing = []
+
+[dependencies]
+pumbo-common.workspace = true
+pumbo-tabasco-core.workspace = true
+pumbo-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+# The plugin API only exists inside the WebAssembly component; natively the
+# crate builds without it, so the driver is tested with `cargo test`.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# 0.2.1 in Cargo.lock: Pumpkin 0.2.2 and 0.2.1 load the same file (0.2.2 has
+# no crate of its own). build.sh refuses a file built against another API.
+pumpkin-plugin-api = ">=0.2.0, <0.2.2"
+
+[lints]
+workspace = true
