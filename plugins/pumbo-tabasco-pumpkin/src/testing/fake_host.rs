@@ -1,0 +1,189 @@
+//! A host that behaves like Pumpkin 0.2.x where a test or the server code
+//! showed how it behaves, bugs included. Every packet it sends goes through a
+//! [`ClientModel`] of the player, which flags what a vanilla client refuses.
+
+use std::collections::{BTreeMap, HashMap};
+
+use pumbo_common::id::Uuid;
+use pumbo_tabasco_core::api::Text;
+
+use super::client_model::{ClientModel, Packet};
+use super::fake_boards::FakeBoard;
+use crate::driver::host::{Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts};
+
+const OVERWORLD: &str = "minecraft:overworld";
+
+/// A player online.
+#[derive(Debug, Clone)]
+pub struct FakePlayer {
+    pub facts: PlayerFacts,
+    pub ping: u32,
+    pub permissions: Vec<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct FakeHost {
+    pub now_us: u64,
+    pub version: String,
+    /// Online, in the order they joined.
+    players: Vec<FakePlayer>,
+    /// The client of each player; a new connection gets a new one.
+    clients: BTreeMap<Uuid, ClientModel>,
+    /// Every packet sent, in order.
+    sent: Vec<(Uuid, Packet)>,
+    pub(super) boards: HashMap<Board, FakeBoard>,
+    /// What the plugin wrote to the log.
+    pub log: Vec<(Level, String)>,
+    /// What Pumpkin itself wrote to its log about the calls of the plugin.
+    pub host_warnings: Vec<String>,
+}
+
+impl FakeHost {
+    pub fn new() -> Self {
+        FakeHost { version: "0.2.1+26.3-26.51".into(), ..FakeHost::default() }
+    }
+
+    /// The same name always gets the same UUID, like an offline server.
+    pub fn uuid_of(name: &str) -> Uuid {
+        Uuid(name.bytes().fold(0x6a09_e667_f3bc_c908_b2fb_1366_ea95_7d3d_u128, |h, b| {
+            (h ^ u128::from(b)).wrapping_mul(0x0000_0000_0100_0000_0000_0000_0000_013b)
+        }))
+    }
+
+    /// A player joins the overworld. Pumpkin gives the connection an empty
+    /// scoreboard of its own and sends the board of the world.
+    pub fn join(&mut self, name: &str) -> Uuid {
+        let uuid = Self::uuid_of(name);
+        self.leave(uuid);
+        self.clients.insert(uuid, ClientModel::default());
+        self.boards.remove(&Board::Player(uuid));
+        self.players.push(FakePlayer {
+            facts: PlayerFacts {
+                uuid,
+                name: name.to_string(),
+                edition: Edition::Java,
+                dimension: OVERWORLD.into(),
+                world_name: "world".into(),
+                game_mode: GameMode::Survival,
+                chat_mode: ChatMode::Full,
+            },
+            ping: 0,
+            permissions: Vec::new(),
+        });
+        self.send_board(uuid, &Board::World(OVERWORLD.into()));
+        uuid
+    }
+
+    /// The connection ends.
+    pub fn leave(&mut self, player: Uuid) {
+        self.players.retain(|p| p.facts.uuid != player);
+    }
+
+    /// A teleport into another world. The traveller gets no board of the new
+    /// world (T2).
+    pub fn change_world(&mut self, player: Uuid, dimension: &str) {
+        if let Some(p) = self.player_mut(player) {
+            p.facts.dimension = dimension.to_string();
+        }
+    }
+
+    pub fn player(&self, player: Uuid) -> Option<&FakePlayer> {
+        self.players.iter().find(|p| p.facts.uuid == player)
+    }
+
+    pub fn player_mut(&mut self, player: Uuid) -> Option<&mut FakePlayer> {
+        self.players.iter_mut().find(|p| p.facts.uuid == player)
+    }
+
+    pub fn online(&self) -> impl Iterator<Item = &FakePlayer> {
+        self.players.iter()
+    }
+
+    /// The client of the last connection of a player.
+    pub fn client(&self, player: Uuid) -> &ClientModel {
+        static NONE: std::sync::OnceLock<ClientModel> = std::sync::OnceLock::new();
+        self.clients.get(&player).unwrap_or_else(|| NONE.get_or_init(ClientModel::default))
+    }
+
+    pub fn clients(&self) -> impl Iterator<Item = (&Uuid, &ClientModel)> {
+        self.clients.iter()
+    }
+
+    pub fn packets_to(&self, player: Uuid) -> Vec<&Packet> {
+        self.sent.iter().filter(|(to, _)| *to == player).map(|(_, p)| p).collect()
+    }
+
+    pub fn sent(&self) -> &[(Uuid, Packet)] {
+        &self.sent
+    }
+
+    /// Sends a packet to a player who is online.
+    pub(super) fn send(&mut self, to: Uuid, packet: Packet) {
+        if self.player(to).is_none() {
+            return;
+        }
+        if let Some(client) = self.clients.get_mut(&to) {
+            client.apply(&packet);
+        }
+        self.sent.push((to, packet));
+    }
+
+    /// Who gets the packets of a board: its player, or the players of its world.
+    pub(super) fn audience(&self, board: &Board) -> Vec<Uuid> {
+        self.players
+            .iter()
+            .filter(|p| p.facts.edition == Edition::Java)
+            .filter(|p| match board {
+                Board::Player(owner) => p.facts.uuid == *owner,
+                Board::World(dimension) => p.facts.dimension == *dimension,
+            })
+            .map(|p| p.facts.uuid)
+            .collect()
+    }
+
+    pub(super) fn broadcast(&mut self, board: &Board, packet: &Packet) {
+        for to in self.audience(board) {
+            self.send(to, packet.clone());
+        }
+    }
+}
+
+impl HostBase for FakeHost {
+    fn now_us(&self) -> u64 {
+        self.now_us
+    }
+
+    fn version(&self) -> String {
+        self.version.clone()
+    }
+
+    fn players(&self) -> Vec<PlayerFacts> {
+        self.players.iter().map(|p| p.facts.clone()).collect()
+    }
+
+    fn ping(&self, player: Uuid) -> u32 {
+        self.player(player).map_or(0, |p| p.ping)
+    }
+
+    fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
+        self.player(player).is_some_and(|p| p.permissions.iter().any(|n| n == node))
+    }
+
+    fn ipc(&mut self, _to: &str, _message: &[u8]) -> IpcReply {
+        IpcReply::Missing
+    }
+
+    fn log(&mut self, level: Level, line: &str) {
+        self.log.push((level, line.to_string()));
+    }
+}
+
+impl HostChat for FakeHost {
+    fn action_bar(&mut self, player: Uuid, text: &Text) {
+        self.send(player, Packet::ActionBar { text: text.component().clone() });
+    }
+
+    fn system_message(&mut self, player: Uuid, text: &Text) {
+        self.send(player, Packet::SystemChat { text: text.component().clone() });
+    }
+}
