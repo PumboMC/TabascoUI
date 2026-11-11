@@ -4,4 +4,6 @@
 //! and answers with the values it wants asked or the operations to send. Each
 //! platform layer (`plugins/pumbo-tabasco-pumpkin`) connects it to a server.
 
+pub mod api;
 pub mod config;
+pub mod text;
