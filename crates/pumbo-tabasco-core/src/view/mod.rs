@@ -6,5 +6,6 @@ pub mod diff;
 pub mod mirror;
 pub mod object;
 pub mod op;
+pub mod teams;
 
 pub use op::Op;
