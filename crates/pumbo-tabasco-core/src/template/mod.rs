@@ -39,7 +39,24 @@ pub enum Ask<'a> {
     Condition(&'a str),
 }
 
+/// What a template refers to in other files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reference<'a> {
+    Animation(&'a str),
+    Condition(&'a str),
+    Image(&'a str),
+}
+
 impl Template {
+    pub fn references(&self) -> impl Iterator<Item = Reference<'_>> {
+        self.parts.iter().filter_map(|p| match p {
+            Part::Animation(name) => Some(Reference::Animation(name)),
+            Part::Condition(name) => Some(Reference::Condition(name)),
+            Part::Image(name) => Some(Reference::Image(name)),
+            _ => None,
+        })
+    }
+
     /// The placeholders whose values the template shows.
     pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
         self.parts.iter().filter_map(|p| match p {
