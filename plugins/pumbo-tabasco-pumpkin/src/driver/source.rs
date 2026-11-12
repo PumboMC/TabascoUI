@@ -10,6 +10,7 @@ use pumbo_tabasco_core::api::{ValueReply, ValueRequest};
 use pumbo_tabasco_core::roster::Roster;
 
 use super::host::Host;
+use super::perms_link::PermsLink;
 use super::pie_link::PieLink;
 use super::state::{State, with};
 
@@ -27,6 +28,7 @@ pub struct Question {
 #[derive(Debug, Default)]
 pub struct Links {
     pub pie: PieLink,
+    pub perms: PermsLink,
 }
 
 /// The questions of a step, with the players read from the roster in the same
@@ -47,5 +49,6 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     let now_ms = host.now_us() / 1_000;
     let Some(mut links) = with(state, host, |s| std::mem::take(&mut s.links)) else { return };
     links.pie.check(host, now_ms);
+    links.perms.check(host, now_ms);
     with(state, host, |s| s.links = links);
 }

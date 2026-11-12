@@ -8,6 +8,7 @@ pub mod dump;
 pub mod files;
 pub mod host;
 pub mod lifecycle;
+pub mod perms_link;
 pub mod pie_link;
 pub mod ping;
 pub mod players;
