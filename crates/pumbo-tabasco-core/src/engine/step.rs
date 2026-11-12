@@ -8,11 +8,18 @@ impl Core {
     /// Takes in the queued events, then gives the next piece of work that
     /// fits `budget_us`. `ask_extensions` is false in a run from an event
     /// handler, which must not ask other plugins.
-    pub fn step(&mut self, now_ms: u64, budget_us: u32, _ask_extensions: bool) -> Step {
+    pub fn step(&mut self, now_ms: u64, budget_us: u32, ask_extensions: bool) -> Step {
         while let Some(event) = self.events.pop_front() {
             self.take_in(event, now_ms);
         }
         self.view.tick(&self.roster, now_ms);
+        // Questions and operations take turns while both wait.
+        let turn = !self.fetched || self.view.marks.is_empty();
+        if turn && let Some((ticket, requests)) = self.fetch(now_ms, budget_us, ask_extensions) {
+            self.fetched = true;
+            return Step::Fetch { ticket, requests };
+        }
+        self.fetched = false;
         let ops = self.serve(budget_us);
         if ops.is_empty() { Step::Idle } else { Step::Apply(ops) }
     }

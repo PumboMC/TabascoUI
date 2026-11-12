@@ -4,6 +4,7 @@
 
 use proptest::prelude::*;
 use pumbo_tabasco_pumpkin::testing::client_model::ClientModel;
+use pumbo_tabasco_pumpkin::testing::fake_pie::PieMode;
 use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
 use pumbo_tabasco_pumpkin::testing::scenario::players::{Act, NICKS};
@@ -22,6 +23,8 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
         2 => (1..40_u8).prop_map(Act::Ticks),
         1 => (0..CONFIGS.len()).prop_map(Act::Reload),
         1 => Just(Act::Restart),
+        1 => prop::sample::select(vec![None, Some(PieMode::Answers), Some(PieMode::Refuses), Some(PieMode::Fails), Some(PieMode::Gone)])
+            .prop_map(Act::Pie),
     ];
     prop::collection::vec(act, 1..len)
 }
@@ -117,11 +120,14 @@ fn acts_cover_every_actor() {
     let mut stack = Stack::new();
     let acts = [
         Act::Join(0),
+        Act::Pie(Some(PieMode::Answers)),
         Act::Join(4),
         Act::World(0),
         Act::Respawn(0),
+        Act::Pie(Some(PieMode::Refuses)),
         Act::Rejoin(4),
         Act::Restart,
+        Act::Pie(None),
         Act::LeaveSilently(4),
     ];
     for act in acts {

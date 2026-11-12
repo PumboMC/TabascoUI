@@ -28,6 +28,8 @@ pub struct Core {
     pub(super) asked: Option<(u32, u64, Vec<Key>)>,
     pub(super) tickets: u32,
     pub(super) costs: Costs,
+    /// The last step gave questions: operations that wait go next.
+    pub(super) fetched: bool,
 }
 
 impl Default for Core {
@@ -50,6 +52,7 @@ impl Core {
             asked: None,
             tickets: 0,
             costs: Costs::default(),
+            fetched: false,
         }
     }
 

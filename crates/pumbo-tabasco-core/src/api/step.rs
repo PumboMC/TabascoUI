@@ -1,5 +1,6 @@
 //! What the core wants done next.
 
+use super::values::ValueRequest;
 use crate::view::Op;
 
 /// The answer of [`crate::engine::Core::step`]. Each variant arrives together
@@ -10,4 +11,6 @@ pub enum Step {
     Idle,
     /// Operations for the server, in this order.
     Apply(Vec<Op>),
+    /// Values to ask; the answers go to [`crate::engine::Core::values`] with `ticket`.
+    Fetch { ticket: u32, requests: Vec<ValueRequest> },
 }

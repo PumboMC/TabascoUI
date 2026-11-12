@@ -3,6 +3,7 @@
 
 use super::Stack;
 use crate::testing::FakeHost;
+use crate::testing::fake_pie::PieMode;
 use crate::testing::probe_module::NETHER;
 
 const OVERWORLD: &str = "minecraft:overworld";
@@ -27,6 +28,8 @@ pub enum Act {
     Reload(usize),
     /// The owner unloads the plugin and loads it again.
     Restart,
+    /// PumpkinPIE answers, refuses, fails or is gone (`None`).
+    Pie(Option<PieMode>),
 }
 
 impl Stack {
@@ -71,6 +74,7 @@ impl Stack {
             Act::Ticks(n) => self.ticks(u32::from(*n)),
             Act::Reload(i) => self.reload(*i),
             Act::Restart => self.restart(),
+            Act::Pie(mode) => self.pie(*mode),
         }
     }
 }

@@ -8,10 +8,12 @@ pub mod dump;
 pub mod files;
 pub mod host;
 pub mod lifecycle;
+pub mod pie_link;
 pub mod ping;
 pub mod players;
 pub mod pump;
 pub mod quirks;
+pub mod source;
 pub mod state;
 
 use std::sync::OnceLock;
