@@ -38,6 +38,19 @@ The shipped files show the players online and the ping with these two, so they w
 
 Pumpkin reads the memory by looking at every process of the machine, which takes it tens of milliseconds, so PumboTabasco reads it at most once a minute and only while a text shows it. The two memory placeholders need the permission `sys.info.ram` (see the installation).
 
+## Images
+
+`<img:name>` in any text shows the image `images/name.png` of the data folder: `<img:coin>` is `images/coin.png`. Players see images through a resource pack that PumboTabasco builds:
+
+1. Put PNG files with transparency (RGBA) into `images/`, at most 256 pixels each way. A name takes lower case letters, digits and `_ . -`. An image is as tall as its file; one taller than 9 pixels reaches into the lines around it, and `/pt pack` warns about it.
+2. Put the address where you will host the pack into `resource-pack.url` and run `/pt reload`.
+3. Run `/pt pack`. It writes `pack/pumbotabasco.zip`, and the same files loose in `pack/files/`, and prints the three keys of `[resource_pack.java]` for `pumpkin.toml`: `enabled = true`, `url` and `sha1`.
+4. Put `pack/pumbotabasco.zip` at the address, set the three keys in `pumpkin.toml` in place of the ones there, and restart the server. Pumpkin offers the pack to every player who joins.
+
+Each image is a character of the font `pumbotabasco:img`, given in the order of the names, so a new or removed image moves the others: after any change in `images/`, run `/pt pack`, put the new file at the address and set the new `sha1` before the next restart. A server with a resource pack of its own copies `pack/files/` into it instead. With `force = true` in `[resource_pack.java]` the server kicks a player who declines the pack; PumboTabasco cannot tell who declined it.
+
+An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address.
+
 ## config.toml
 
 | Key | Default | What it does |
@@ -51,7 +64,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |
 | `placeholders.unresolved` | `"keep"` | A placeholder nobody answers: `keep` shows it as written, `hide` leaves it out. |
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
-| `resource-pack.url` | `""` | Where you host the image pack; a later release. |
+| `resource-pack.url` | `""` | Where you host `pack/pumbotabasco.zip`, the pack of the images. Empty: images show nothing. See [Images](#images). |
 | `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/pt cpu` shows where the time goes. |
 
 Switching `features.tablist` off and reloading gives every player the list the server sends.

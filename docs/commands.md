@@ -11,6 +11,7 @@
 | `/pt resync <player>` | Sends the player everything again, for example after another plugin reset its scoreboard. | `pumbotabasco:resync` |
 | `/pt toggle <what> [player]` | Hides a part of the screen for the player, or shows it again: `scoreboard`. Without a player it is the one who sends it. The choice is kept in `data/players.json` and lasts across restarts. | `pumbotabasco:toggle`; for another player also `pumbotabasco:toggle.others` |
 | `/pt cpu` | Where the time of PumboTabasco went since the start, and what waits to be sent. | `pumbotabasco:cpu` |
+| `/pt pack` | Builds the pack of the images in `images/`: `pack/pumbotabasco.zip`, and the same files in `pack/files/`. Prints its SHA-1 and the three keys for `pumpkin.toml`; see [Images](configuration.md#images). | `pumbotabasco:pack` |
 
 Every player has `pumbotabasco:command` and `pumbotabasco:toggle`: `/pt` lists the commands he may use, and he can run `/pt version` and hide parts of his own screen with `/pt toggle`. Operators of level 3 have every permission. With PumboPerms you give them, or take them, like any other node:
 

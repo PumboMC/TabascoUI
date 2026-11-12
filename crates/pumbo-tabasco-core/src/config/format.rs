@@ -60,6 +60,14 @@ fn tree(value: toml::Value, at: &str) -> Result<Value, FormatError> {
     })
 }
 
+/// The keys of `[resource_pack.java]` in `pumpkin.toml` that make Pumpkin
+/// offer the pack to every player who joins, one line each: `enabled` (off
+/// unless set), `url` and `sha1`.
+pub fn pumpkin_pack(url: &str, sha1: &str) -> [String; 3] {
+    let quoted = |text: &str| toml::Value::String(text.to_string()).to_string();
+    ["enabled = true".to_string(), format!("url = {}", quoted(url)), format!("sha1 = {}", quoted(sha1))]
+}
+
 /// A flat message file (`key = "text"`) as text for `pumbo_common::lang`: one
 /// `"key": "text"` line per message in JSON quotes, which its reader takes as
 /// written. Characters it refuses even inside quotes go in as `\uXXXX`.
@@ -93,6 +101,17 @@ fn quoted(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Outside the plan: the lines read back as written, quotes and all.
+    #[test]
+    fn pumpkin_lines_read_back() {
+        let url = "https://example.com/a b/\"p\"\\.zip?x=1#y";
+        let lines = pumpkin_pack(url, "0123456789abcdef0123456789abcdef01234567");
+        let tree = parse(&lines.join("\n")).expect("TOML");
+        let wanted =
+            serde_json::json!({ "enabled": true, "url": url, "sha1": "0123456789abcdef0123456789abcdef01234567" });
+        assert_eq!(tree, wanted);
+    }
 
     #[test]
     fn toml_texts_load_through_the_shared_loader() {
