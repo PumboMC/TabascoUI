@@ -1,0 +1,38 @@
+# Installation
+
+> [!TIP]
+> Download the file from [Releases](https://github.com/PumboMC/PumboTabasco/releases/latest), or build it with `plugins/pumbo-tabasco-pumpkin/build.sh`.
+
+1. Put `PumboTabasco-Pumpkin-26.3-<version>.wasm` into the `plugins/` folder of the server as `PumboTabasco-26.3.wasm`. The same file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60.
+2. Approve the two sandbox permissions the plugin asks for, in `pumpkin.toml`:
+
+   ```toml
+   [plugins.overrides.pumbotabasco]
+   allowed_permissions = ["fs.read.data", "fs.write.data"]
+   ```
+
+   Write them with dots. Without this line Pumpkin asks in the console for every new build.
+3. Start the server. The first start writes `config.toml` and `tablist.toml` to `plugins/data/pumbotabasco/`, with a comment at every key.
+4. Change the texts in `tablist.toml` and apply them with `/pt reload`.
+
+The plugin reads and writes only its own data folder. It has no network access, and it calls nothing that waits for a client: a player whose connection stalls holds up no plugin.
+
+## Ranks and other placeholders
+
+| Plugin | What it gives the player list |
+| --- | --- |
+| [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer | the rank prefix and suffix in names, the order by the weight of the rank, and every `%pumboperms_*%` placeholder |
+| PumboPerms 1.0 | the same without the weight: the list goes by nick |
+| PumpkinPIE | every other placeholder, such as `%player_ping%` and `%server_online%` |
+
+Both are optional and need no setting: PumboTabasco finds them a second after it starts, and every 10 seconds while they are missing. The log says which ones it uses. Load or unload them while the server runs and PumboTabasco follows.
+
+PumboPerms behind the PumboProx proxy answers from what the proxy decides. That mode has not passed a live test with PumboTabasco yet.
+
+## Updating
+
+Save the new file in `plugins/` under the same name, `PumboTabasco-26.3.wasm`. Your data folder stays. A file you never changed follows the new template at the next start; a file you changed stays, and the log names the keys it lacks (their defaults apply). Copies of what the plugin wrote are in `plugins/data/pumbotabasco/.generated/`.
+
+## Loading and unloading with players online
+
+`plugin unload pumbotabasco` takes the header, the footer and the names off every player at once and leaves the rest of the list as the server keeps it. `plugin load PumboTabasco-26.3.wasm` reads the file from the folder of the server and gives every player online the list again.

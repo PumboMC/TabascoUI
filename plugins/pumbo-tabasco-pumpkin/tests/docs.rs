@@ -1,0 +1,32 @@
+//! The pages in `docs/` name every command and every key, read as text.
+
+use std::fs;
+use std::path::Path;
+
+use pumbo_tabasco_core::config::schema;
+use pumbo_tabasco_core::modules::tablist::TablistConfig;
+use pumbo_tabasco_pumpkin::driver::commands;
+
+/// A page of `docs/`; a missing page is empty and lacks everything.
+fn page(name: &str) -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs").join(name)).unwrap_or_default()
+}
+
+#[test]
+fn docs_name_every_command_and_key() {
+    let commands_page = page("commands.md");
+    for sub in commands::tree().subs() {
+        assert!(commands_page.contains(&format!("`/pt {}", sub.name)), "docs/commands.md lacks /pt {}", sub.name);
+        let node = format!("`pumbotabasco:{}`", sub.action);
+        assert!(commands_page.contains(&node), "docs/commands.md lacks {node}");
+    }
+    let config_page = page("configuration.md");
+    let mut keys: Vec<String> =
+        schema::keys(&schema::settings()).into_iter().filter(|k| !k.table).map(|k| k.path).collect();
+    let tablist = serde_json::to_value(TablistConfig::default()).unwrap_or_default();
+    keys.extend(tablist.as_object().into_iter().flat_map(|o| o.keys().cloned()));
+    assert!(keys.len() > 15, "{keys:?}");
+    for key in keys {
+        assert!(config_page.contains(&format!("`{key}`")), "docs/configuration.md lacks {key}");
+    }
+}
