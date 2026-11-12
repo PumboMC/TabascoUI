@@ -27,5 +27,5 @@ First release: the player list, name tags, the scoreboard and chat.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
 - Chat, off in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
 - Color codes, style codes and clickable links in chat, each with a permission of its own; tags a player writes stay text, and the characters servers draw rank badges with need the permission of styles.
-- Mentions with `@`: the mentioned player sees the mention highlighted, without a sound.
+- Mentions with `@`: the mentioned player sees the mention highlighted, without a sound. After `@` the chat box offers the nicks of the players online.
 - The message of a player who has not logged in (PumboAuth), who is in the bot check (PumboFilter) or who is muted (PumboBans) is left to that plugin.

@@ -37,6 +37,7 @@ pub enum Packet {
     InfoOrder { player: Uuid, order: i32 },
     InfoLatency { player: Uuid, ms: i32 },
     SystemChat { text: Component },
+    Suggestions { entries: Vec<String> },
 }
 
 /// An entry of the player list.
@@ -60,6 +61,8 @@ pub struct ClientModel {
     pub footer: Component,
     pub entries: BTreeMap<Uuid, Entry>,
     pub chat: Vec<Component>,
+    /// What the chat box offers as the player types (`ClientboundCustomChatCompletionsPacket`, `SET`).
+    pub suggestions: Vec<String>,
     /// Packets after which a vanilla client drops the connection, and why.
     pub broken: Vec<String>,
 }
@@ -204,6 +207,7 @@ impl ClientModel {
                 }
             }
             Packet::SystemChat { text } => self.chat.push(text.clone()),
+            Packet::Suggestions { entries } => self.suggestions = entries.clone(),
         }
     }
 

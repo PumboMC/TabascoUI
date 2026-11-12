@@ -2,10 +2,11 @@
 //! workaround of T7): after a world change Pumpkin 0.2.x leaves the players
 //! of the old world in the list of the traveller, also after they leave the
 //! server. With `clean-stale-entries` on in `tablist.toml`, the tick task
-//! removes them through the one call that waits for a client: never earlier
-//! than 3 s after the world change, at most one such call per run and as its
-//! last call, timed, with a warning when it takes over 250 ms. On a Pumpkin
-//! with the fix confirmed it never runs, also with the key on.
+//! removes them through a call that waits for a client: never earlier than
+//! 3 s after the world change, timed, with a warning when it takes over
+//! 250 ms. On a Pumpkin with the fix confirmed it never runs, also with the
+//! key on. A run of the tick task makes at most one waiting call, as its last
+//! call: a removal, or else the nicks of chat (`suggestions`).
 
 use std::cell::RefCell;
 
@@ -15,6 +16,7 @@ use serde_json::Value;
 use super::host::{Edition, Host, Level};
 use super::quirks::STALE_ENTRIES;
 use super::state::{State, with};
+use super::suggestions;
 
 /// A removal waits this long after the world change.
 pub const DELAY_US: u64 = 3_000_000;
@@ -55,23 +57,31 @@ pub fn travelled(state: &RefCell<State>, host: &mut impl Host, viewer: Uuid, fro
     with(state, host, |s| s.waiting.push(forget));
 }
 
-/// From the tick task, as its last call: one removal whose time has come.
+/// From the tick task, as its last call: one removal whose time has come,
+/// or else the list of nicks of one player.
 pub fn run(state: &RefCell<State>, host: &mut impl Host) {
+    if !forget(state, host) {
+        suggestions::run(state, host);
+    }
+}
+
+/// One removal whose time has come; false when no call was made.
+fn forget(state: &RefCell<State>, host: &mut impl Host) -> bool {
     let now = host.now_us();
     let next = with(state, host, |s| {
         let at = s.waiting.iter().position(|f| f.due_us <= now)?;
         Some(s.waiting.remove(at))
     });
-    let Some(Some(forget)) = next else { return };
+    let Some(Some(forget)) = next else { return false };
     // Players in the world of the viewer now are entries the server keeps.
     let players = host.players();
     if !players.iter().any(|p| p.uuid == forget.viewer && p.dimension == forget.world) {
-        return;
+        return false;
     }
     let here: Vec<Uuid> = players.iter().filter(|p| p.dimension == forget.world).map(|p| p.uuid).collect();
     let entries: Vec<Uuid> = forget.entries.into_iter().filter(|e| !here.contains(e)).collect();
     if entries.is_empty() {
-        return;
+        return false;
     }
     let start = host.now_us();
     host.forget_entries_waiting(forget.viewer, &entries);
@@ -86,6 +96,7 @@ pub fn run(state: &RefCell<State>, host: &mut impl Host) {
         );
         host.log(Level::Warn, &line);
     }
+    true
 }
 
 #[cfg(test)]

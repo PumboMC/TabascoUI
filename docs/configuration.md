@@ -65,7 +65,7 @@ Switching `features.tablist` off and reloading gives every player the list the s
 | `name` | `"{prefix}{name}"` | The name of every player in the list. `{name}` is the nick, `{prefix}` and `{suffix}` the rank texts from PumboPerms, empty without it. An empty `name` gives the plain nick back. |
 | `sort-by` | `"%pumboperms_weight%"` | A placeholder that orders the list: higher first, then by nick. A text that is no number counts as 0, so the list goes by nick when nobody answers it. Empty: 0 for everyone. |
 | `disabled-worlds` | `[]` | Worlds where the list keeps what the server sends: `"the_nether"` or `"minecraft:the_nether"`. |
-| `clean-stale-entries` | `false` | Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world, also after they leave the server. With `true`, PumboTabasco removes them 3 seconds after the world change. It does that through the only call that waits for a client: a player whose connection stalls holds every plugin for about 50 seconds, and the log names him when a removal takes longer than 250 ms. Read the note in the README first. On a Pumpkin that fixes the list it does nothing. |
+| `clean-stale-entries` | `false` | Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world, also after they leave the server. With `true`, PumboTabasco removes them 3 seconds after the world change. It does that through a call that waits for a client: a player whose connection stalls holds every plugin for about 50 seconds, and the log names him when a removal takes longer than 250 ms. Read the note in the README first. On a Pumpkin that fixes the list it does nothing. |
 | `designs` | none | Header and footer by condition, as a list of `[[designs]]` tables. The first design whose `when` holds for a player replaces `header` and `footer` for him; without one, he sees `header` and `footer`. |
 
 Each design has three keys:
@@ -169,9 +169,11 @@ The shipped format adds a hover and a click to the name: the click puts `/msg <n
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `highlight` | `"&e"` | The color codes a mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`. `""` turns the highlight off. |
+| `highlight` | `"&e"` | The color codes a mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`. `""` turns the highlight and the suggested nicks off. |
 
 `@` and the nick of a player online mentions him, in any case, when the nick ends there or before a sign that is no letter, digit or `_`: `@Steve,` mentions Steve, `@Steve2` does not. The mentioned player gets the same line with the mention in the highlight; the others see it as written. The sender needs `pumbotabasco:chat.mention`. A mention has no sound: playing one from a plugin stops the plugin on the Pumpkin releases of today.
+
+After `@` the chat box offers the nicks of the players online, as `@<nick>`. PumboTabasco sends each player his list after a join or a leave, one player per tick, through a call that waits for the client: a player whose connection stalls holds every plugin for about 50 seconds, the same risk as `clean-stale-entries`, and the log names him when it takes longer than 250 ms. With chat off, or with `highlight = ""`, nothing is sent.
 
 ### What players may write
 

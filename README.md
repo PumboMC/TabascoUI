@@ -13,7 +13,7 @@
 The first release brings the player list, name tags, the scoreboard and chat: a header and a footer, names with the rank prefix of each player, the order by the weight of the rank, ping bars that follow the real ping, a prefix and a suffix above heads, a scoreboard of up to 15 lines, and chat lines in formats of your own (off until you turn them on), every text with animations and conditions. Ranks come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), every other placeholder from PumpkinPIE, and all of it works without both. Images follow in a later release.
 
 > [!WARNING]
-> `clean-stale-entries` in `tablist.toml` removes players who stay in the list after a world change on Pumpkin 0.2.1 and 0.2.2. It is off, and it is a stopgap until Pumpkin keeps one list for the whole server. It works through the only call of the plugin that waits for a client: a player whose connection stalls right after a world change holds PumboTabasco and every other plugin for about 50 seconds. Turn it on only with players you trust.
+> `clean-stale-entries` in `tablist.toml` removes players who stay in the list after a world change on Pumpkin 0.2.1 and 0.2.2. It is off, and it is a stopgap until Pumpkin keeps one list for the whole server. It works through a call that waits for a client: a player whose connection stalls right after a world change holds PumboTabasco and every other plugin for about 50 seconds. Turn it on only with players you trust.
 
 PumboPerms behind the PumboProx proxy has not passed a live test with PumboTabasco yet. On a single server both were tested on Pumpkin 0.2.1 and 0.2.2 ([test results](docs/test-results.md)).
 

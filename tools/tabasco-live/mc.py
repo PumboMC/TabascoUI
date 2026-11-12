@@ -284,6 +284,7 @@ DECODE = {
     'resource_pack_push': lambda r: {'id': r.uuid(), 'url': r.str(), 'hash': r.str(), 'forced': r.bool(),
                                      'prompt': r.nbt() if r.bool() else None},
     'resource_pack_pop': lambda r: {'id': r.uuid() if r.bool() else None},
+    'custom_chat_completions': lambda r: {'action': r.vi(), 'entries': [r.str() for _ in range(r.vi())]},
     'sound': lambda r: d_sound(r, False),
     'sound_entity': lambda r: d_sound(r, True),
     'respawn': d_respawn,
