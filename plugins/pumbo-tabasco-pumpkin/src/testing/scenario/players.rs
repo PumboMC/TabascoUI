@@ -2,6 +2,7 @@
 //! event, a world change and a respawn.
 
 use super::Stack;
+use super::teams::{Owner, TeamAct};
 use crate::testing::FakeHost;
 use crate::testing::fake_perms::PermsMode;
 use crate::testing::fake_pie::PieMode;
@@ -37,6 +38,8 @@ pub enum Act {
     OnRequest(usize),
     /// The client of a player stops reading.
     Stall(usize),
+    /// A team of the console or of another plugin takes a player in or lets him go.
+    Team(Owner, TeamAct),
 }
 
 impl Stack {
@@ -87,6 +90,7 @@ impl Stack {
                 self.on_request("world", Some(nick(i)));
             }
             Act::Stall(i) => self.stall(nick(i)),
+            Act::Team(owner, what) => self.team(*owner, *what),
         }
     }
 }
