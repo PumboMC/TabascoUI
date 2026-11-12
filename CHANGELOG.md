@@ -19,7 +19,8 @@ First release: the player list, name tags and the scoreboard.
 - Name tags: prefix, suffix and the color of the nick above heads, in teams of their own next to the teams of other plugins.
 - The scoreboard: a title over up to 15 lines for each player, the board chosen by a condition.
 - Animations and conditions for any text, and header and footer chosen by a condition.
-- Own placeholders for the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
+- Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
+- The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
 - Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.

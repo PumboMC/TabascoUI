@@ -192,7 +192,7 @@ mod tests {
         let mut stack = stack();
         let alfa = FakeHost::uuid_of("Alfa");
         let before = stack.host.client(alfa).sidebar_lines();
-        let wanted = ["Rank: [Admin] ", "", "Online: %server_online%", "Ping: %player_ping% ms"];
+        let wanted = ["Rank: [Admin] ", "", "Online: 2", "Ping: 0 ms"];
         assert_eq!(before, Some(("My server".to_string(), wanted.map(String::from).to_vec())));
         let warnings = stack.host.host_warnings.len();
         // The server gives the new connection an empty scoreboard of its own (T1).

@@ -1,11 +1,14 @@
 //! The own placeholders of the plugin (`ARCHITEKTURA` §7.2), answered by the
-//! driver without a message to another plugin: the world of a player and the
-//! players in it (from the roster of the core), the speed, memory, version and
-//! uptime of the server and the time a player has been online.
+//! driver without a message to another plugin: the players on the server, the
+//! world of a player and the players in it (from the roster of the core), the
+//! ping of a player, the speed, memory, version and uptime of the server and
+//! the time a player has been online.
 //!
 //! The values live in the state of the driver, next to the core, so an answer
-//! needs no call of the host: the tick task keeps the speed current and reads
-//! the memory, and the pump notes every join.
+//! needs no call of the host: the tick task keeps the speed current, reads the
+//! memory and every 5 s the pings (`ping::check`), and the pump notes every
+//! join. The shipped texts take the players online and the ping from here, so
+//! they work without PumpkinPIE.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -20,7 +23,9 @@ use super::state::{State, with};
 
 /// The namespace of the own placeholders and their names.
 pub const NAMESPACE: &str = "pumbotabasco";
-pub const NAMES: [&str; 9] = [
+pub const NAMES: [&str; 11] = [
+    "online",
+    "ping",
     "world",
     "world_online",
     "tps",
@@ -53,6 +58,8 @@ pub struct Own {
     memory: Option<(u64, Option<(u64, u64)>)>,
     /// A text asked for the memory since the last reading.
     memory_asked: bool,
+    /// The ping of every player at the last look, in milliseconds.
+    pub(super) pings: BTreeMap<Uuid, u32>,
 }
 
 /// The player an own placeholder is for: its world and how many players are in it.
@@ -122,13 +129,15 @@ impl Own {
     }
 
     /// The answer to an own placeholder for `who` (`None`: a value of
-    /// everyone). An unknown name, one with an argument, or a value of a
-    /// player without one is unresolved; the memory before its first reading
-    /// is "not yet".
-    pub fn answer(&mut self, now_ms: u64, placeholder: &Placeholder, who: Option<Who>) -> ValueReply {
+    /// everyone), with `online` players on the server. An unknown name, one
+    /// with an argument, or a value of a player without one is unresolved; the
+    /// memory before its first reading is "not yet", a ping before it 0.
+    pub fn answer(&mut self, now_ms: u64, placeholder: &Placeholder, who: Option<Who>, online: usize) -> ValueReply {
         let name = placeholder.name.to_ascii_lowercase();
         let key = name.strip_prefix("pumbotabasco_").filter(|_| placeholder.arg.is_none()).unwrap_or("");
         let value = match key {
+            "online" => Some(online.to_string()),
+            "ping" => who.map(|w| self.pings.get(&w.uuid).copied().unwrap_or(0).to_string()),
             "world" => who.map(|w| w.world.strip_prefix("minecraft:").unwrap_or(w.world).to_string()),
             "world_online" => who.map(|w| w.world_online.to_string()),
             "tps" => Some(format!("{:.1}", self.speed.0.min(MAX_TPS))),
@@ -157,6 +166,8 @@ mod tests {
 
     use super::*;
     use crate::testing::FakeHost;
+    use crate::testing::client_model::ClientModel;
+    use crate::testing::fake_perms::FakePerms;
     use crate::testing::fake_pie::FakePie;
     use crate::testing::scenario::Stack;
 
@@ -260,7 +271,7 @@ mod tests {
         };
         own.saw(&PlayerEvent::Join(beta), 5_000);
         let online = |own: &mut Own, name, now| {
-            value(own.answer(now, &placeholder("pumbotabasco_time_online"), Some(who(name))))
+            value(own.answer(now, &placeholder("pumbotabasco_time_online"), Some(who(name)), 1))
         };
         assert_eq!(online(&mut own, "Beta", 131_000), "2m 6s");
         // Alfa was online before the plugin loaded: from the load.
@@ -277,13 +288,96 @@ mod tests {
     #[test]
     fn uptime_counts_from_the_load() {
         let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0));
-        let uptime = |own: &mut Own, now| value(own.answer(now, &placeholder("pumbotabasco_uptime"), None));
+        let uptime = |own: &mut Own, now| value(own.answer(now, &placeholder("pumbotabasco_uptime"), None, 0));
         assert_eq!(uptime(&mut own, 43_500), "42s");
         assert_eq!(uptime(&mut own, 3_601_000), "1h 0m");
         assert_eq!(uptime(&mut own, 90_061_000), "1d 1h");
-        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_pumpkin_version"), None)), "0.2.1+26.3-26.51");
+        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_pumpkin_version"), None, 0)), "0.2.1+26.3-26.51");
         // A value of a player without a player.
-        assert_eq!(own.answer(0, &placeholder("pumbotabasco_time_online"), None), ValueReply::Unresolved);
+        assert_eq!(own.answer(0, &placeholder("pumbotabasco_time_online"), None, 0), ValueReply::Unresolved);
+    }
+
+    #[test]
+    fn own_online_and_ping_answer() {
+        let mut stack = stack("%pumbotabasco_online% %pumbotabasco_ping%", Some(FakePie::default()), None);
+        // No look at the pings yet: 0, as Pumpkin has it before the first keep-alive.
+        assert_eq!(header(&stack, "Alfa"), "1 0");
+        let (alfa, beta) = (FakeHost::uuid_of("Alfa"), stack.host.join("Beta"));
+        // The players of the server, not of one world.
+        stack.host.change_world(beta, "minecraft:the_nether");
+        for (uuid, ms) in [(alfa, 42), (beta, 230)] {
+            if let Some(p) = stack.host.player_mut(uuid) {
+                p.ping = ms;
+            }
+        }
+        // The tick task looks at every ping every 5 s.
+        stack.ticks(100);
+        assert_eq!((header(&stack, "Alfa"), header(&stack, "Beta")), ("2 42".into(), "2 230".into()));
+        stack.host.leave(beta);
+        stack.ticks(25);
+        assert_eq!(header(&stack, "Alfa"), "1 42");
+        assert_eq!(own_lines_at_pie(&stack), 0);
+        // The players online need no player; a ping does.
+        let mut own = Own::default();
+        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_online"), None, 3)), "3");
+        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_ping"), Some(who("Gamma")), 3)), "0");
+        assert_eq!(own.answer(0, &placeholder("pumbotabasco_ping"), None, 3), ValueReply::Unresolved);
+        // Without the player list there are no bars to send, and the ping is read all the same.
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let files = [
+            ("config.toml".to_string(), "[features]\ntablist = false\nnametags = false\n".to_string()),
+            (
+                "scoreboard.toml".to_string(),
+                "[[boards]]\ntitle = \"T\"\nlines = [\"%pumbotabasco_ping%\"]\n".to_string(),
+            ),
+        ];
+        state.core.commit(Candidate::from_texts(files)).expect("configured");
+        *stack.state.borrow_mut() = state;
+        let alfa = stack.host.join("Alfa");
+        if let Some(p) = stack.host.player_mut(alfa) {
+            p.ping = 42;
+        }
+        stack.ticks(120);
+        assert_eq!(stack.host.client(alfa).sidebar_lines(), Some(("T".to_string(), vec!["42".to_string()])));
+    }
+
+    /// Every text a client shows: header, footer, names in the list, the
+    /// scoreboard and the texts of every team.
+    fn texts(client: &ClientModel) -> Vec<String> {
+        let mut out = vec![client.header.plain_text(), client.footer.plain_text()];
+        out.extend(client.entries.values().filter_map(|e| e.display.as_ref()).map(|name| name.plain_text()));
+        let (title, lines) = client.sidebar_lines().unwrap_or_default();
+        out.push(title);
+        out.extend(lines);
+        for look in client.team_names().iter().filter_map(|team| client.team_look(team)) {
+            out.extend([look.prefix.plain_text(), look.suffix.plain_text()]);
+        }
+        out
+    }
+
+    #[test]
+    fn fresh_install_without_pumpkinpie_shows_no_raw_placeholder() {
+        // The shipped files without PumpkinPIE, alone and with PumboPerms.
+        for perms in [None, Some(FakePerms::default())] {
+            let mut stack = Stack::shipped();
+            stack.host.perms = perms;
+            let alfa = stack.host.join("Alfa");
+            let beta = stack.host.join("Beta");
+            if let Some(p) = stack.host.player_mut(alfa) {
+                p.ping = 42;
+            }
+            stack.ticks(160);
+            for uuid in [alfa, beta] {
+                let client = stack.host.client(uuid);
+                assert_eq!(client.sidebar_lines().map(|(_, lines)| lines.len()), Some(4));
+                let texts = texts(client);
+                assert!(texts.iter().all(|t| !t.contains('%')), "{texts:?}");
+            }
+            let alfa = stack.host.client(alfa);
+            assert!(alfa.header.plain_text().ends_with("Online: 2"), "{:?}", alfa.header.plain_text());
+            assert_eq!(alfa.footer.plain_text(), "Ping: 42 ms");
+        }
     }
 
     #[test]

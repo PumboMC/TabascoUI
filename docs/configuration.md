@@ -22,6 +22,8 @@ PumboTabasco answers these itself, without PumpkinPIE and without a message to a
 
 | Placeholder | Value |
 | --- | --- |
+| `%pumbotabasco_online%` | How many players are on the server. |
+| `%pumbotabasco_ping%` | The ping of the player in milliseconds. PumboTabasco reads every ping every 5 seconds; before the first reading it is 0. |
 | `%pumbotabasco_world%` | The world of the player: `overworld`, `the_nether`, `the_end`. |
 | `%pumbotabasco_world_online%` | How many players are in that world. |
 | `%pumbotabasco_tps%` | Ticks per second, at most 20, with one decimal. |
@@ -31,6 +33,8 @@ PumboTabasco answers these itself, without PumpkinPIE and without a message to a
 | `%pumbotabasco_pumpkin_version%` | The Pumpkin version, `0.2.1+26.3-26.51`. |
 | `%pumbotabasco_uptime%` | How long PumboTabasco has been running: the uptime of the server when the plugin starts with it. `42s`, `4m 12s`, `3h 4m`, `2d 5h`. |
 | `%pumbotabasco_time_online%` | How long the player has been online, in the same form. A player who was online before the plugin loaded counts from the load. |
+
+The shipped files show the players online and the ping with these two, so they work without PumpkinPIE.
 
 Pumpkin reads the memory by looking at every process of the machine, which takes it tens of milliseconds, so PumboTabasco reads it at most once a minute and only while a text shows it. The two memory placeholders need the permission `sys.info.ram` (see the installation).
 
@@ -76,7 +80,7 @@ Each design has three keys:
 [[designs]]
 when = "slow"
 header = ["&cYour connection is slow"]
-footer = ["&7Ping: &f%player_ping% ms"]
+footer = ["&7Ping: &f%pumbotabasco_ping% ms"]
 ```
 
 A design stands below the keys of the whole file: in TOML a key written after `[[designs]]` belongs to that design. A player sees the header of a design once every value its conditions need has an answer, and gets another design as soon as a value changes the choice.
@@ -123,11 +127,11 @@ Each board has three keys:
 [[boards]]
 when = "slow"
 title = "&cLag"
-lines = ["&7Ping: &f%player_ping% ms"]
+lines = ["&7Ping: &f%pumbotabasco_ping% ms"]
 
 [[boards]]
 title = "&6&lMy server"
-lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%server_online%"]
+lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%pumbotabasco_online%"]
 ```
 
 A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
@@ -164,7 +168,7 @@ Each table is a condition: expressions about values and permissions, and a text 
 
 ```toml
 [slow]
-all = ["%player_ping% >= 150"]
+all = ["%pumbotabasco_ping% >= 150"]
 yes = "&cslow"
 no = "&afast"
 ```

@@ -6,10 +6,10 @@
 
 header = [
   "&6&lMy server",
-  "&7Online: &f%server_online%",
+  "&7Online: &f%pumbotabasco_online%",
 ]
 footer = [
-  "&7Ping: &f%player_ping% ms",
+  "&7Ping: &f%pumbotabasco_ping% ms",
 ]
 name = "{prefix}{name}"       # {name}: the nick; {prefix}, {suffix}: rank texts from PumboPerms, empty without it
 sort-by = "%pumboperms_weight%"   # higher first, then by name; by name when nobody answers
@@ -20,4 +20,4 @@ clean-stale-entries = false   # read the note in the README before turning this 
 # [[designs]]
 # when = "slow"                 # a name from conditions.toml; empty = always
 # header = ["&cYour connection is slow"]
-# footer = ["&7Ping: &f%player_ping% ms"]
+# footer = ["&7Ping: &f%pumbotabasco_ping% ms"]

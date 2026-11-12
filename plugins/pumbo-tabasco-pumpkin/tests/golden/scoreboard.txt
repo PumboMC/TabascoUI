@@ -8,10 +8,10 @@ Alfa: §0 scores 15 on tb_sb
 Alfa: create tb_l1 "" with []
 Alfa: §1 joins tb_l1
 Alfa: §1 scores 14 on tb_sb
-Alfa: create tb_l2 "Online: %server_online%" with []
+Alfa: create tb_l2 "Online: 1" with []
 Alfa: §2 joins tb_l2
 Alfa: §2 scores 13 on tb_sb
-Alfa: create tb_l3 "Ping: %player_ping% ms" with []
+Alfa: create tb_l3 "Ping: 0 ms" with []
 Alfa: §3 joins tb_l3
 Alfa: §3 scores 12 on tb_sb
 Beta: create tb_sb "My server"
@@ -22,12 +22,14 @@ Beta: §0 scores 15 on tb_sb
 Beta: create tb_l1 "" with []
 Beta: §1 joins tb_l1
 Beta: §1 scores 14 on tb_sb
-Beta: create tb_l2 "Online: %server_online%" with []
+Beta: create tb_l2 "Online: 2" with []
 Beta: §2 joins tb_l2
 Beta: §2 scores 13 on tb_sb
-Beta: create tb_l3 "Ping: %player_ping% ms" with []
+Beta: create tb_l3 "Ping: 0 ms" with []
 Beta: §3 joins tb_l3
 Beta: §3 scores 12 on tb_sb
+Alfa: update tb_l2 "Online: 2"
+Alfa: §2 joins tb_l2
 ## a new rank for Alfa
 Alfa: update tb_l0 "Rank: [Mod] "
 Alfa: §0 joins tb_l0
