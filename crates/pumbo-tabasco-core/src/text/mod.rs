@@ -6,6 +6,7 @@
 //! losing the connection. [`crate::api::Text`] then checks the parsed result
 //! once more as a whole.
 
+pub mod codes;
 pub mod rules;
 pub mod uri;
 
