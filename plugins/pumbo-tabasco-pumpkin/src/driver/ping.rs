@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use pumbo_common::id::Uuid;
+use pumbo_tabasco_core::api::PlayerEvent;
 
 use super::host::{Edition, Host};
 use super::quirks::OWN_TAB_LATENCY;
@@ -25,6 +26,14 @@ pub fn bars(ms: i32) -> u8 {
 
 /// The bars each player got last.
 pub type Sent = BTreeMap<Uuid, u8>;
+
+/// An event on its way into the core: an entry that comes back starts at 0
+/// (five bars) on the server, so the bars it had are forgotten.
+pub fn saw(sent: &mut Sent, event: &PlayerEvent) {
+    if let PlayerEvent::Join(player) = event {
+        sent.remove(&player.uuid);
+    }
+}
 
 /// One look at the ping of every player, from the tick task.
 pub fn check(state: &RefCell<State>, host: &mut impl Host) {
@@ -79,5 +88,35 @@ mod tests {
         set(&mut host, alfa, 200);
         check(&state, &mut host);
         assert_eq!(host.client(beta).entries.get(&alfa).map(|e| e.latency), Some(200));
+    }
+
+    #[test]
+    fn ping_bars_after_a_quick_rejoin() {
+        use pumbo_tabasco_core::api::config::Candidate;
+
+        use crate::testing::scenario::Stack;
+
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let tablist = "header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
+        *stack.state.borrow_mut() = state;
+        let alfa = stack.host.join("Alfa");
+        let beta = stack.host.join("Beta");
+        let set_ping = |stack: &mut Stack, uuid| {
+            if let Some(p) = stack.host.player_mut(uuid) {
+                p.ping = 400;
+            }
+        };
+        set_ping(&mut stack, alfa);
+        stack.ticks(120);
+        let latency = |stack: &Stack, of| stack.host.client(beta).entries.get(&of).map(|e| e.latency);
+        assert_eq!(latency(&stack, alfa), Some(400));
+        // Alfa comes back between two checks: the new entry starts at 0.
+        stack.host.leave(alfa);
+        let alfa = stack.host.join("Alfa");
+        set_ping(&mut stack, alfa);
+        stack.ticks(400);
+        assert_eq!(latency(&stack, alfa), Some(400), "20 s after the rejoin");
     }
 }
