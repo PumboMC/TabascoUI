@@ -67,6 +67,7 @@ impl Core {
     /// One render with the values the table has; `None` while one of them
     /// has no answer yet, so nothing flips from a raw placeholder to its value.
     fn render(&self, watch: &Watched, player: Option<PlayerId>) -> Option<Text> {
+        self.renders.set(self.renders.get() + 1);
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
         let markup = match &watch.template {
             Some(template) => template.fill(&slots, self.settings.placeholders.keep(), |ask| match ask {
@@ -237,7 +238,7 @@ impl Core {
         for (at, watch) in &self.watches {
             for scope in self.renders(at.2, watch) {
                 let shows = self.rows(watch, owner(scope)).iter().any(|(key, _, _)| changed.contains(key));
-                if let Some(text) = self.render(watch, owner(scope)).filter(|_| shows) {
+                if shows && let Some(text) = self.render(watch, owner(scope)) {
                     out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope, text }));
                 }
             }
@@ -585,5 +586,34 @@ mod tests {
         }
         assert!(per_player.len() >= 2, "{per_player:?}");
         assert!(per_player.values().all(|n| *n == 3), "{per_player:?}");
+    }
+
+    #[test]
+    fn one_changed_value_renders_one_text() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let tablist =
+            "header = [\"H %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"{name}\"\nsort-by = \"\"\n";
+        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
+        for i in 0..50 {
+            join(&mut core, &format!("P{i}"), i + 1);
+        }
+        answer_all(&mut core, "17");
+        while core.fetch(0, u32::MAX, true).is_some() {
+            answer_all(&mut core, "17");
+        }
+        // 6 s later every ping is asked again; only the ping of P7 changed.
+        let (ticket, requests) = core.fetch(6_000, u32::MAX, true).expect("the pings are due");
+        let p7 = core.roster().iter().find(|(_, p)| p.name == "P7").map(|(id, _)| id);
+        let replies = requests
+            .iter()
+            .map(|r| {
+                ValueReply::Value(
+                    if r.player == p7 && r.placeholder.name == "player_ping" { "33" } else { "17" }.into(),
+                )
+            })
+            .collect();
+        let before = core.render_count();
+        core.values(ticket, replies, 0);
+        assert_eq!(core.render_count() - before, 1, "the footer of P7 alone");
     }
 }
