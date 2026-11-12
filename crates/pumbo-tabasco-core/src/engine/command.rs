@@ -5,8 +5,18 @@ use pumbo_common::id::Uuid;
 
 use super::Core;
 use crate::api::{Kind, PlayerId};
+use crate::view::audience::{FIRST, Item, TAGS};
 use crate::view::mirror::line;
 use crate::view::{Op, diff};
+
+/// What waits in one class of the view (`/pt cpu`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Backlog {
+    pub class: u8,
+    pub count: usize,
+    /// The object that waits longest, and for how many milliseconds.
+    pub oldest: Option<(Item, u64)>,
+}
 
 /// What the view sent to the client of a player.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -31,6 +41,22 @@ impl Core {
             }
         }
         Some(Held { teams: client.teams.list(), scoreboard, lines })
+    }
+
+    /// The objects that wait to be sent, class by class from the first
+    /// images (`ARCHITEKTURA` §3.7), at `now_ms`.
+    pub fn backlog(&self, now_ms: u64) -> Vec<Backlog> {
+        (FIRST..=TAGS)
+            .map(|class| {
+                let marks = self.view.marks.iter().filter(|(_, mark)| mark.class == class);
+                let oldest = marks.clone().min_by_key(|(_, mark)| mark.since);
+                Backlog {
+                    class,
+                    count: marks.count(),
+                    oldest: oldest.map(|(item, mark)| (item.clone(), now_ms.saturating_sub(mark.at_ms))),
+                }
+            })
+            .collect()
     }
 
     /// The driver left `member` out of `team` on the scoreboard of `viewer`:

@@ -73,11 +73,13 @@ impl Item {
     }
 }
 
-/// A mark on an item: its class (0 goes first) and when it was marked first.
+/// A mark on an item: its class (0 goes first) and when it was marked first,
+/// in the order of marks and in milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mark {
     pub class: u8,
     pub since: u64,
+    pub at_ms: u64,
 }
 
 /// What one client holds.
@@ -105,8 +107,8 @@ pub struct View {
     world_names: BTreeMap<String, (Option<u64>, Option<u64>)>,
     /// The state clients show while a reload builds the new one.
     pub(super) switch: Switch,
-    /// The time of the last tick.
-    now_ms: u64,
+    /// The time of the last tick, or of the step that takes events in.
+    pub(crate) now_ms: u64,
     /// When a team on a client changed last, and changes that wait for
     /// [`TEAM_MS`] after it, with the time they go.
     changed: BTreeMap<Item, u64>,
@@ -376,9 +378,9 @@ impl View {
     pub(super) fn mark(&mut self, item: Item, class: u8) {
         let fresh = !item.is_entry() && self.clients.get(&item.player()).is_some_and(|c| c.fresh);
         let class = if fresh { FIRST } else { class };
-        let since = self.next;
+        let (since, at_ms) = (self.next, self.now_ms);
         self.next += 1;
-        self.marks.entry(item).and_modify(|m| m.class = m.class.min(class)).or_insert(Mark { class, since });
+        self.marks.entry(item).and_modify(|m| m.class = m.class.min(class)).or_insert(Mark { class, since, at_ms });
     }
 
     /// The marked items, oldest first.

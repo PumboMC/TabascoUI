@@ -20,6 +20,7 @@ pub mod quirks;
 pub mod scoreboard;
 pub mod source;
 pub mod state;
+pub mod stats;
 pub mod waiting;
 
 use std::sync::OnceLock;

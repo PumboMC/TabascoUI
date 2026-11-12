@@ -12,6 +12,7 @@ use super::own::Own;
 use super::ping;
 use super::quirks::{self, Workarounds};
 use super::source::Links;
+use super::stats::Stats;
 use super::waiting::TabForget;
 
 #[derive(Debug)]
@@ -34,6 +35,8 @@ pub struct State {
     pub waiting: Vec<TabForget>,
     /// Members left in a team of another plugin, named in the log once.
     pub left_out: BTreeSet<String>,
+    /// Where the time goes, for `/pt cpu`.
+    pub stats: Stats,
 }
 
 impl State {
@@ -50,6 +53,7 @@ impl State {
             own: Own::default(),
             waiting: Vec::new(),
             left_out: BTreeSet::new(),
+            stats: Stats::default(),
         }
     }
 }

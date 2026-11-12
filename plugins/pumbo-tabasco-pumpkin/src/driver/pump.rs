@@ -10,6 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
+use super::stats::{Lap, Phase};
 use super::{apply, members, own, ping, players, source, waiting};
 
 /// Work of one run of the tick task with the default `performance.max-ms-per-tick`.
@@ -20,8 +21,10 @@ pub const HANDLER_BUDGET_US: u32 = 500;
 /// The task that Pumpkin calls once per tick.
 pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     let now = host.now_us();
-    let budget = |s: &State| s.core.settings().performance.max_ms_per_tick.saturating_mul(1_000);
-    let Some((run, budget_us)) = with(state, host, |s| (s.clock.tick(now), budget(s))) else { return };
+    let Some((run, budget_us)) = with(state, host, |s| (s.clock.tick(now), s.core.settings().tick_budget_us())) else {
+        return;
+    };
+    let mut lap = Lap::new(now);
     if let Some(line) = run.report {
         host.log(Level::Debug, &line);
     }
@@ -30,7 +33,8 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     }
     source::check(state, host);
     own::check(state, host);
-    pump(state, host, budget_us, true);
+    lap.split(Phase::Checks, host.now_us());
+    pump_on(state, host, budget_us, true, &mut lap);
     if run.check_roster {
         check_roster(state, host);
         ping::check(state, host);
@@ -39,7 +43,11 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     // The only call that may wait for a client goes last.
     waiting::run(state, host);
     let end = host.now_us();
-    with(state, host, |s| s.clock.last_run_end_us = Some(end));
+    lap.split(Phase::Checks, end);
+    with(state, host, |s| {
+        s.clock.last_run_end_us = Some(end);
+        s.stats.add(&lap);
+    });
 }
 
 /// An event from a handler of the server: queued, then a short run.
@@ -88,15 +96,25 @@ enum Work {
 }
 
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
-/// spent. `from_tick` is false in a run from a handler. The operations of a
-/// step are carried out after the state is let go.
+/// spent. `from_tick` is false in a run from a handler. The run counts for
+/// `/pt cpu`.
 pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool) {
-    if with(state, host, |s| std::mem::replace(&mut s.running, true)) != Some(false) {
-        return;
+    let mut lap = Lap::new(host.now_us());
+    if pump_on(state, host, budget_us, from_tick, &mut lap) {
+        with(state, host, |s| s.stats.add(&lap));
     }
-    let start = host.now_us();
+}
+
+/// The work of [`pump`], timed on `lap`; false when a pump further up the
+/// stack runs. The operations of a step are carried out after the state is
+/// let go.
+fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool, lap: &mut Lap) -> bool {
+    if with(state, host, |s| std::mem::replace(&mut s.running, true)) != Some(false) {
+        return false;
+    }
+    let start = lap.at();
     loop {
-        let now = host.now_us();
+        let now = lap.at();
         let left = budget_us.saturating_sub(u32::try_from(now.saturating_sub(start)).unwrap_or(u32::MAX));
         if left == 0 {
             break;
@@ -116,13 +134,18 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
                 Step::Idle => (!s.queue.is_empty()).then_some(Work::Apply(Vec::new())),
             }
         });
+        let at = host.now_us();
+        lap.split(Phase::Core, at);
         match work {
-            Some(Some(Work::Apply(calls))) => apply::run(state, host, calls),
+            Some(Some(Work::Apply(calls))) => {
+                lap.ops += u64::try_from(calls.len()).unwrap_or(u64::MAX);
+                apply::run(state, host, calls);
+                lap.split(Phase::Calls, host.now_us());
+            }
             // The links leave the state for the calls to other plugins.
             Some(Some(Work::Fetch(ticket, questions, mut links))) => {
-                let start = host.now_us();
-                let replies = source::fetch(host, &mut links, start / 1_000, &questions);
-                let took = u32::try_from(host.now_us().saturating_sub(start)).unwrap_or(u32::MAX);
+                let replies = source::fetch(host, &mut links, at / 1_000, &questions);
+                let took = u32::try_from(lap.split(Phase::Values, host.now_us())).unwrap_or(u32::MAX);
                 let notes = with(state, host, |s| {
                     s.links = links;
                     s.core.values(ticket, replies, took);
@@ -131,11 +154,13 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
                 for line in notes.unwrap_or_default() {
                     host.log(Level::Info, &line);
                 }
+                lap.split(Phase::Core, host.now_us());
             }
             _ => break,
         }
     }
     with(state, host, |s| s.running = false);
+    true
 }
 
 /// Compares the roster with the players of the server and queues the joins
@@ -403,5 +428,36 @@ mod tests {
             taken.push(players(&state));
         }
         assert!(taken.get(1) > taken.first().map(|n| n * 3).as_ref(), "{taken:?}");
+    }
+
+    #[test]
+    fn debug_budget_replaces_the_tick_budget() {
+        use pumbo_tabasco_core::api::config::Candidate;
+
+        let configured = |config: &str| {
+            let state = RefCell::new(State::default());
+            let candidate = Candidate::from_texts([("config.toml".to_string(), config.to_string())]);
+            let done = state.borrow_mut().core.commit(candidate).map(|_| ());
+            (state, done)
+        };
+        let mut taken = Vec::new();
+        let tick_ms = "[performance]\nmax-ms-per-tick = 10\n";
+        for config in [tick_ms.to_string(), format!("{tick_ms}\n[debug]\nmax-us-per-tick = 500\n")] {
+            let (state, done) = configured(&config);
+            assert_eq!(done, Ok(()));
+            let mut host = FakeHost::new();
+            for i in 0..400 {
+                state.borrow_mut().queue.push_back(join(&host, &format!("P{i}")));
+            }
+            // A clock that moves on 100 µs with every look at it.
+            host.drift_us = 100;
+            host.now_us = 50_000;
+            tick(&state, &mut host);
+            taken.push(players(&state));
+        }
+        // 500 µs take in a twentieth of what 10 ms take in.
+        assert!(taken.first() > taken.get(1).map(|n| n * 10).as_ref(), "{taken:?}");
+        // Out of its range the key stops the reload.
+        assert!(configured("[debug]\nmax-us-per-tick = 0\n").1.is_err());
     }
 }
