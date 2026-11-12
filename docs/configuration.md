@@ -216,7 +216,7 @@ text = "&cPing: %pumbotabasco_ping% ms"
 text = "<img:heart> <#fffffe>%pumbotabasco_online% online"
 ```
 
-A client fades the action bar 2 seconds after it got it, so PumboTabasco sends the same line again every 1.5 seconds, and a changed line at once. When the line ends (the player hides it, no bar holds, the feature goes off), nothing is sent: the client lets it fade within a second.
+A client fades the action bar 2 seconds after it got it, so PumboTabasco sends the same line again every 1.5 seconds, and a changed line at once. When the line ends (the player hides it, no bar holds, the feature goes off), nothing is sent: the client lets it fade within a second. Another plugin that shows its own action bar to a player can pause this one for some seconds (`INTEGRATION.md`).
 
 The text goes to the client exactly as written: no space, code or reset is added. A core shader of your resource pack can therefore find the line by a color of its own, such as `#fffffe` above, and move it anywhere on the screen. Images keep their own colors, as in every text. Players hide the line with `/pt toggle actionbar`.
 

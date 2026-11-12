@@ -113,6 +113,8 @@ pub struct View {
     /// [`TEAM_MS`] after it, with the time they go.
     changed: BTreeMap<Item, u64>,
     later: BTreeMap<Item, u64>,
+    /// Players whose action bar another plugin holds, until when.
+    paused: BTreeMap<PlayerId, u64>,
 }
 
 /// The content one viewer should see: its own, else the one for everyone.
@@ -136,6 +138,7 @@ impl View {
             now_ms: 0,
             changed: BTreeMap::new(),
             later: BTreeMap::new(),
+            paused: BTreeMap::new(),
         }
     }
 
@@ -264,10 +267,21 @@ impl View {
         }
     }
 
+    /// Another plugin shows its own action bar to `id` until `until_ms`:
+    /// nothing goes to it meanwhile, and the client shows a text the mirror
+    /// does not know.
+    pub fn pause(&mut self, id: PlayerId, until_ms: u64) {
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.mirror.action_bar = None;
+            self.paused.insert(id, until_ms);
+        }
+    }
+
     /// A player left: its client is gone, content about it goes, and its name
     /// tag leaves the scoreboards of the others first of all.
     pub fn left(&mut self, roster: &Roster, id: PlayerId) {
         self.clients.remove(&id);
+        self.paused.remove(&id);
         self.switch.waiting.remove(&id);
         self.marks.retain(|item, _| item.player() != id);
         self.changed.retain(|item, _| item.player() != id);
@@ -325,6 +339,13 @@ impl View {
             roster.iter().filter(|(_, p)| worlds.contains(&p.world)).map(|(id, _)| id).collect();
         for id in players {
             self.name_again(id, TAGS);
+        }
+        // A pause ends: the action bar goes at once.
+        let ended: Vec<PlayerId> =
+            self.paused.iter().filter(|(_, until)| **until <= now_ms).map(|(id, _)| *id).collect();
+        for id in ended {
+            self.paused.remove(&id);
+            self.mark(Item::ActionBar(id), OWN);
         }
         // An action bar goes again before the client fades it.
         let again = diff::ACTION_BAR_AGAIN_MS;
@@ -445,6 +466,7 @@ impl View {
                 };
                 diff::scoreboard(*v, content, mirror, &mut out);
             }
+            Item::ActionBar(v) if self.paused.contains_key(v) => {}
             Item::ActionBar(v) => {
                 let content = match shown(ObjectKey::ActionBar, *v) {
                     Some(Object::ActionBar(text)) => Some(text),

@@ -265,6 +265,29 @@ mod tests {
     }
 
     #[test]
+    fn pause_stops_the_bar_for_the_given_seconds() {
+        let mut core = core(&[("actionbar.toml", "[[bars]]\ntext = \"HUD %x_n%\"\n")]);
+        let alfa = join(&mut core, "Alfa");
+        let n = |n: &'static str| move |_: &str, _: &str| Some(n.to_string());
+        let hud = |n: &str| vec![("Alfa".to_string(), format!("HUD {n}"))];
+        assert_eq!(at(&mut core, 0, n("1")), hud("1"));
+        // Another plugin holds the action bar of Alfa for 5 s: neither a new
+        // text nor the same one again goes meanwhile.
+        core.event(PlayerEvent::ActionBarPause { uuid: alfa, ms: 5_000 });
+        assert_eq!(at(&mut core, 100, n("1")), []);
+        assert_eq!(at(&mut core, 1_000, n("2")), []);
+        assert_eq!(at(&mut core, 3_000, n("2")), []);
+        assert_eq!(at(&mut core, 5_099, n("2")), []);
+        // The pause ends: the newest text goes at once, then again in time.
+        assert_eq!(at(&mut core, 5_100, n("2")), hud("2"));
+        assert_eq!(at(&mut core, 6_599, n("2")), []);
+        assert_eq!(at(&mut core, 6_600, n("2")), hud("2"));
+        // A pause of a player who is not online changes nothing.
+        core.event(PlayerEvent::ActionBarPause { uuid: Uuid(1), ms: 5_000 });
+        assert_eq!(at(&mut core, 8_100, n("2")), hud("2"));
+    }
+
+    #[test]
     fn nothing_is_sent_when_the_bar_ends() {
         let mut core = core(&[("actionbar.toml", "[[bars]]\ntext = \"HUD\"\n")]);
         let alfa = join(&mut core, "Alfa");

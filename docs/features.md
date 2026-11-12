@@ -36,6 +36,7 @@ Off in the shipped file; `features.actionbar = true` turns it on.
 - **Lines by condition.** A player sees the first bar whose condition holds for him, with his values, images, animations and gradients.
 - **Made for a HUD.** The text goes out exactly as written, so a core shader of the resource pack can find it by a color of its own and move it anywhere on the screen.
 - **No empty line at the end.** When the line ends, nothing is sent and the client lets it fade.
+- **Room for other plugins.** A plugin that shows its own action bar to a player asks PumboTabasco to pause his for some seconds (`INTEGRATION.md`); after the pause the line comes back at once.
 - **Players hide it** with `/pt toggle actionbar`. The choice lasts across restarts.
 
 ## Chat

@@ -124,7 +124,7 @@ impl Own {
             PlayerEvent::Leave(uuid) => {
                 self.joined_ms.remove(uuid);
             }
-            PlayerEvent::World { .. } | PlayerEvent::GameMode { .. } => {}
+            PlayerEvent::World { .. } | PlayerEvent::GameMode { .. } | PlayerEvent::ActionBarPause { .. } => {}
         }
     }
 

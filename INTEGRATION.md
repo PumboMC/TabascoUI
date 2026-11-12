@@ -60,12 +60,23 @@ Keep one plugin that formats chat. With two, players get two lines.
 
 ## Messages to PumboTabasco
 
-The IPC name is `pumbotabasco`. An answer only reads what PumboTabasco knows: it never sends anything to a client and never asks another plugin, so it is safe from inside a handler of yours.
+The IPC name is `pumbotabasco`. An answer only reads what PumboTabasco knows or queues a request for its next run: it never sends anything to a client and never asks another plugin, so it is safe from inside a handler of yours.
 
 ```json
 -> {"op":"hello"}
-<- {"ok":true,"plugin":"PumboTabasco","version":"0.1.0-beta","protocol":1,"ops":["hello"]}
+<- {"ok":true,"plugin":"PumboTabasco","version":"0.1.0-beta","protocol":1,"ops":["hello","actionbar-pause"]}
 ```
+
+### The action bar
+
+A client shows one action bar at a time, so two plugins that both send one take turns and the line flickers. With `features.actionbar` on, PumboTabasco sends its line every 1.5 seconds. Before you show your own action bar to a player, ask PumboTabasco to leave his alone:
+
+```json
+-> {"op":"actionbar-pause","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","seconds":5}
+<- {"ok":true}
+```
+
+For `seconds` (0 to 3600, fractions too) PumboTabasco sends no action bar to that player, then sends its line at once. A new pause replaces the one before, and `0` ends it. The UUID may come with or without hyphens. A wrong UUID or number gets `{"ok":false,"error":"…"}`; a player who is not online is skipped.
 
 Any other `op` gets `{"ok":false,"error":"unsupported op"}`.
 

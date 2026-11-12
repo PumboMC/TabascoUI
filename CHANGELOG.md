@@ -26,6 +26,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
 - The action bar (off until `features.actionbar = true`): a line above the hotbar chosen by condition, sent again every 1.5 seconds so it never fades, and exactly as written, so a core shader of a resource pack can find it and move it for a HUD. Nothing is sent when it ends. `/pt toggle actionbar` hides it.
+- `actionbar-pause` for other plugins: PumboTabasco leaves the action bar of a player alone for some seconds while another plugin shows its own.
 - Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3, and `/pt export` and `/pt import` with operators of level 4.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
