@@ -15,7 +15,7 @@ use crate::roster::Roster;
 
 /// The first image of a client, and what goes after a player left.
 pub const FIRST: u8 = 0;
-/// What one player sees: header, scoreboard, action bar.
+/// What one player sees: header and scoreboard.
 pub const OWN: u8 = 1;
 /// Entries of the player list.
 pub const ENTRIES: u8 = 2;
@@ -39,7 +39,6 @@ pub const TEAM_MS: u64 = 1_000;
 pub enum Item {
     Header(PlayerId),
     Scoreboard(PlayerId),
-    ActionBar(PlayerId),
     /// The entry of a player in the player list of its world.
     TabName(PlayerId),
     TabOrder(PlayerId),
@@ -51,7 +50,7 @@ impl Item {
     /// The player whose client or entry it is.
     pub fn player(&self) -> PlayerId {
         match self {
-            Item::Header(p) | Item::Scoreboard(p) | Item::ActionBar(p) => *p,
+            Item::Header(p) | Item::Scoreboard(p) => *p,
             Item::TabName(p) | Item::TabOrder(p) | Item::Team(p, _) => *p,
         }
     }
@@ -65,7 +64,6 @@ impl Item {
         Some(match key {
             ObjectKey::HeaderFooter => Item::Header(player),
             ObjectKey::Scoreboard => Item::Scoreboard(player),
-            ObjectKey::ActionBar => Item::ActionBar(player),
             ObjectKey::TabName => Item::TabName(player),
             ObjectKey::TabOrder => Item::TabOrder(player),
             ObjectKey::Nametag => return None,
@@ -257,7 +255,7 @@ impl View {
     /// The client of `id` shows or hides things of `kind` from now on
     /// (`/pt toggle`): they go again.
     pub fn again(&mut self, id: PlayerId, kind: Kind) {
-        for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard, ObjectKey::ActionBar] {
+        for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard] {
             if let Some(item) = Item::of(key, id).filter(|_| key.kind() == kind) {
                 self.mark(item, OWN);
             }
@@ -375,8 +373,8 @@ impl View {
 
     /// Marks an item. A mark already there keeps its age and takes the
     /// higher class. Everything a fresh client gets is its first image, and so
-    /// are the first header, scoreboard, action bar and own name tag of a
-    /// client: they wait for the values of its player and can come after the
+    /// are the first header, scoreboard and own name tag of a client: they
+    /// wait for the values of its player and can come after the
     /// rest of its first image went (`ARCHITEKTURA` §12).
     pub(super) fn mark(&mut self, item: Item, class: u8) {
         let first =
@@ -392,7 +390,6 @@ impl View {
         match item {
             Item::Header(_) => client.mirror.header.is_none(),
             Item::Scoreboard(_) => client.mirror.scoreboard.is_none(),
-            Item::ActionBar(_) => client.mirror.action_bar.is_none(),
             Item::Team(viewer, team) => !client.teams.holds(team) && self.names.owner(team) == Some(*viewer),
             Item::TabName(_) | Item::TabOrder(_) => false,
         }
@@ -433,13 +430,6 @@ impl View {
                     _ => None,
                 };
                 diff::scoreboard(*v, content, mirror, &mut out);
-            }
-            Item::ActionBar(v) => {
-                let content = match shown(ObjectKey::ActionBar, *v) {
-                    Some(Object::ActionBar(text)) => Some(text),
-                    _ => None,
-                };
-                diff::action_bar(*v, content, mirror, &mut out);
             }
             Item::TabName(t) => {
                 let content = match wanted.get(&(ObjectKey::TabName, Scope::Target(*t))) {
@@ -658,10 +648,9 @@ mod tests {
         view.put(&roster, header, Scope::Global);
         view.put(&roster, nametag("[A] "), Scope::Target(ids[0]));
         view.put(&roster, Object::Scoreboard { title: t("Side"), lines: vec![t("one")] }, Scope::Viewer(ids[1]));
-        view.put(&roster, Object::ActionBar(t("hi")), Scope::Global);
         let ops = flush(&mut view, &roster);
         let to_gamma: Vec<&Op> = ops.iter().filter(|op| format!("{op:?}").contains(&format!("{:?}", ids[1]))).collect();
-        assert_eq!(to_gamma, [&Op::ActionBar { viewer: ids[1], text: t("hi") }], "{ops:?}");
+        assert_eq!(to_gamma, Vec::<&Op>::new(), "{ops:?}");
         assert!(ops.contains(&Op::HeaderFooter { viewer: ids[0], header: t("Head"), footer: t("Foot") }));
     }
 }

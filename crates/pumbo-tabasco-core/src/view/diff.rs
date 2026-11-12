@@ -79,18 +79,6 @@ pub fn scoreboard(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &m
     }
 }
 
-/// The action bar; nothing is sent when it ends, the client lets it fade.
-pub fn action_bar(viewer: PlayerId, wanted: Option<&Text>, mirror: &mut Mirror, out: &mut Vec<Op>) {
-    let now = wanted.map(|text| digest(&[text]));
-    if now == mirror.action_bar {
-        return;
-    }
-    if let Some(text) = wanted {
-        out.push(Op::ActionBar { viewer, text: text.clone() });
-    }
-    mirror.action_bar = now;
-}
-
 /// The name of the entry of `target` in the player list of its world.
 pub fn tab_name(target: PlayerId, wanted: Option<&Text>, mirror: &mut Mirror, out: &mut Vec<Op>) {
     let now = wanted.map(|text| digest(&[text]));
@@ -130,17 +118,15 @@ mod tests {
     #[test]
     fn same_state_gives_no_operations() {
         let mut mirror = Mirror::default();
-        let (h, f, title, a) = (t("<gold>Head"), t("Foot"), t("Title"), t("Action"));
+        let (h, f, title) = (t("<gold>Head"), t("Foot"), t("Title"));
         let side = lines(&["one", "two"]);
         let mut first = Vec::new();
         header(v(), Some((&h, &f)), &mut mirror, &mut first);
         scoreboard(v(), Some((&title, &side)), &mut mirror, &mut first);
-        action_bar(v(), Some(&a), &mut mirror, &mut first);
-        assert_eq!(first.len(), 5, "{first:?}");
+        assert_eq!(first.len(), 4, "{first:?}");
         let mut again = Vec::new();
         header(v(), Some((&h, &f)), &mut mirror, &mut again);
         scoreboard(v(), Some((&title, &side)), &mut mirror, &mut again);
-        action_bar(v(), Some(&a), &mut mirror, &mut again);
         assert_eq!(again, []);
     }
 

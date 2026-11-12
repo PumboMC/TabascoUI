@@ -36,7 +36,6 @@ fn object(lang: &Lang, roster: &Roster, item: &Item) -> String {
     match item {
         Item::Header(viewer) => lang.fmt("cpu-header", &[&nick(*viewer)]),
         Item::Scoreboard(viewer) => lang.fmt("cpu-scoreboard", &[&nick(*viewer)]),
-        Item::ActionBar(viewer) => lang.fmt("cpu-actionbar", &[&nick(*viewer)]),
         Item::TabName(target) => lang.fmt("cpu-tab-name", &[&nick(*target)]),
         Item::TabOrder(target) => lang.fmt("cpu-tab-order", &[&nick(*target)]),
         Item::Team(viewer, team) => lang.fmt("cpu-team", &[team, &nick(*viewer)]),
@@ -128,7 +127,7 @@ mod tests {
         // In each class the object that waits longest comes from the join of Gamma, 5 s ago.
         let first = line("Class 0");
         assert!(first.contains("the oldest for 5.0 s") && first.ends_with("Gamma"), "{reply}");
-        assert!(line("Class 1").ends_with("6 waiting, the oldest for 5.0 s: header for Alfa"), "{reply}");
+        assert!(line("Class 1").ends_with("4 waiting, the oldest for 5.0 s: header for Alfa"), "{reply}");
         assert!(line("Class 2").ends_with("2 waiting, the oldest for 5.0 s: TAB order of Gamma"), "{reply}");
         assert!(line("Class 3").ends_with("4 waiting, the oldest for 5.0 s: team tb_ngamma for Alfa"), "{reply}");
     }

@@ -63,4 +63,4 @@ The player list, the name tags and the scoreboard of a Bedrock player stay as th
 
 ## Coming later
 
-The action bar, chat formats and images follow in later releases. The switches for them are in `config.toml` already and change nothing in this release.
+Chat formats and images follow in later releases. Their keys are in `config.toml` already and change nothing in this release.

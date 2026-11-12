@@ -135,7 +135,6 @@ pub trait HostBoards {
 
 /// Lines for one player.
 pub trait HostChat {
-    fn action_bar(&mut self, player: Uuid, text: &Text);
     fn system_message(&mut self, player: Uuid, text: &Text);
 }
 

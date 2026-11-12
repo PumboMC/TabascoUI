@@ -80,7 +80,6 @@ mod tests {
         host.objective_add(&board, "tb_sb", &text);
         host.sidebar_show(&board, "tb_sb");
         host.score_set(&board, "§0", "tb_sb", 1);
-        host.action_bar(alfa, &text);
         host.system_message(alfa, &text);
         assert_eq!(host.now_us() - start, 0);
         assert_eq!(host.waiting_calls, 0);

@@ -1,6 +1,6 @@
 # PumboTabasco
 
-The player list, name tags and the scoreboard for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank, ping bars that follow the real ping, a prefix and a suffix above heads and a scoreboard of up to 15 lines. The action bar and chat come in later releases.
+The player list, name tags and the scoreboard for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank, ping bars that follow the real ping, a prefix and a suffix above heads and a scoreboard of up to 15 lines. Chat comes in a later release.
 
 ## Features
 

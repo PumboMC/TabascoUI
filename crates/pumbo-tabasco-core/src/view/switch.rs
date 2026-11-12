@@ -65,11 +65,7 @@ impl View {
         let Some(edition) = roster.get(viewer).map(|p| p.edition) else { return };
         let to = |kind: Kind| self.caps.delivery(edition, kind);
         let mut items = Vec::new();
-        for (kind, item) in [
-            (Kind::HeaderFooter, Item::Header(viewer)),
-            (Kind::Scoreboard, Item::Scoreboard(viewer)),
-            (Kind::ActionBar, Item::ActionBar(viewer)),
-        ] {
+        for (kind, item) in [(Kind::HeaderFooter, Item::Header(viewer)), (Kind::Scoreboard, Item::Scoreboard(viewer))] {
             if to(kind) == Delivery::Viewer {
                 items.push((item, OWN));
             }

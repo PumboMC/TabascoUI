@@ -42,7 +42,6 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
 | `features.scoreboard` | `true` | The scoreboard on the right of the screen (`scoreboard.toml`). |
-| `features.actionbar` | `false` | The action bar; a later release. |
 | `features.chat` | `false` | Chat formats; a later release. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |

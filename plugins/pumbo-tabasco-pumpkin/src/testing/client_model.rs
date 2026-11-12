@@ -37,7 +37,6 @@ pub enum Packet {
     InfoOrder { player: Uuid, order: i32 },
     InfoLatency { player: Uuid, ms: i32 },
     SystemChat { text: Component },
-    ActionBar { text: Component },
 }
 
 /// An entry of the player list.
@@ -61,7 +60,6 @@ pub struct ClientModel {
     pub footer: Component,
     pub entries: BTreeMap<Uuid, Entry>,
     pub chat: Vec<Component>,
-    pub action_bar: Option<Component>,
     /// Packets after which a vanilla client drops the connection, and why.
     pub broken: Vec<String>,
 }
@@ -206,7 +204,6 @@ impl ClientModel {
                 }
             }
             Packet::SystemChat { text } => self.chat.push(text.clone()),
-            Packet::ActionBar { text } => self.action_bar = Some(text.clone()),
         }
     }
 
@@ -236,7 +233,7 @@ fn texts(packet: &Packet) -> Vec<&Component> {
         Packet::ObjectiveCreate { title, .. } | Packet::ObjectiveUpdate { title, .. } => vec![title],
         Packet::HeaderFooter { header, footer } => vec![header, footer],
         Packet::InfoName { name: Some(name), .. } => vec![name],
-        Packet::SystemChat { text } | Packet::ActionBar { text } => vec![text],
+        Packet::SystemChat { text } => vec![text],
         _ => vec![],
     }
 }

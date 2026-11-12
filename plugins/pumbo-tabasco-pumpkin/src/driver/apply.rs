@@ -52,7 +52,6 @@ fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
         }
         Op::ScoreboardResize { objective, keep, had, .. } => scoreboard::resize(host, uuid, &objective, keep, had),
         Op::ScoreboardClose { objective, lines, .. } => scoreboard::close(host, uuid, &objective, lines),
-        Op::ActionBar { text, .. } => host.action_bar(uuid, &text),
         Op::Message { text, .. } => host.system_message(uuid, &text),
     }
 }

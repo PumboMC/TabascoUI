@@ -153,12 +153,13 @@ fn wanted(online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> V
     names.sort();
     let n = online.len();
     let overworld = online.iter().filter(|(_, w, _)| w != NETHER).count();
-    let mut out = vec![format!("header Online: {n}"), format!("footer {}", names.join(", "))];
+    // A player in the nether has a header of his own.
+    let header = match world {
+        NETHER => format!("header Nether, online {n}"),
+        _ => format!("header Online: {n}, overworld {overworld}"),
+    };
+    let mut out = vec![header, format!("footer {}", names.join(", "))];
     out.extend(names.iter().take(15).enumerate().map(|(i, n)| format!("line {i} {n}")));
-    match world {
-        NETHER => out.push(format!("action bar Nether, online {n}")),
-        _ => out.push(format!("action bar Online {n}, overworld {overworld}")),
-    }
     for (other, other_world, _) in online {
         let short = if other_world == NETHER { "N" } else { "O" };
         out.push(format!("tag of {other} [{short}] "));
@@ -186,7 +187,6 @@ fn seen(client: &ClientModel, online: &[(String, String, pumbo_common::id::Uuid)
             }
         }
     }
-    out.push(format!("action bar {}", client.action_bar.as_ref().map(|c| c.plain_text()).unwrap_or_default()));
     for (other, other_world, uuid) in online {
         let prefix = client.team_of(other).and_then(|team| client.team_look(team)).map(|l| l.prefix.plain_text());
         out.push(format!("tag of {other} {}", prefix.unwrap_or_default()));

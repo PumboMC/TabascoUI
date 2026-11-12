@@ -83,3 +83,18 @@ fn binding_has_no_boss_bar_call() {
         }
     }
 }
+
+/// The action bar belongs to messages and announcements, not to
+/// PumboTabasco: the binding calls nothing of it.
+#[test]
+fn binding_has_no_action_bar_call() {
+    let mut files = Vec::new();
+    sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/wit"), &mut files);
+    assert!(files.len() >= 3, "{files:?}");
+    for (path, text) in &files {
+        let text = text.to_lowercase();
+        for name in ["action_bar", "actionbar"] {
+            assert!(!text.contains(name), "{path} names {name}");
+        }
+    }
+}

@@ -293,10 +293,6 @@ impl HostBase for FakeHost {
 }
 
 impl HostChat for FakeHost {
-    fn action_bar(&mut self, player: Uuid, text: &Text) {
-        self.send(player, Packet::ActionBar { text: text.component().clone() });
-    }
-
     fn system_message(&mut self, player: Uuid, text: &Text) {
         self.send(player, Packet::SystemChat { text: text.component().clone() });
     }
