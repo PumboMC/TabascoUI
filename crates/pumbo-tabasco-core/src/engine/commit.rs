@@ -14,6 +14,7 @@ impl Core {
         let checked = check(&candidate, &self.modules)?;
         self.settings = checked.settings;
         self.templates = checked.templates;
+        self.derived = checked.derived;
         // The modules state everything again into a new state; clients keep
         // what they show until it is complete.
         self.view.begin(&self.roster);

@@ -109,6 +109,23 @@ impl Default for Performance {
     }
 }
 
+/// An animation of `animations.toml`: texts shown in turn, the same one for
+/// every player at the same time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct AnimationConfig {
+    /// How long one frame shows, in milliseconds; at least 50.
+    pub interval_ms: u32,
+    /// The texts, one after another; each takes placeholders like any text.
+    pub frames: Vec<String>,
+}
+
+impl Default for AnimationConfig {
+    fn default() -> Self {
+        AnimationConfig { interval_ms: 1000, frames: Vec::new() }
+    }
+}
+
 impl Placeholders {
     /// A placeholder nobody answers shows as written.
     pub fn keep(&self) -> bool {
@@ -116,8 +133,8 @@ impl Placeholders {
     }
 }
 
-/// A placeholder is asked at most once per tick.
-const MIN_REFRESH_MS: u32 = 50;
+/// A placeholder is asked at most once per tick, and a frame shows at least that long.
+pub const MIN_REFRESH_MS: u32 = 50;
 
 impl Settings {
     /// Values out of their range: the key and what it takes.

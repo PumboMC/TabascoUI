@@ -51,16 +51,17 @@ impl Template {
                     Some((_, value)) => out.push_str(&escape_mini(value)),
                     None => out.push_str(&format!("{{{name}}}")),
                 },
-                Part::Animation(name) => {
-                    if let Fill::Value(markup) = ask(Ask::Animation(name)) {
-                        out.push_str(&markup);
-                    }
-                }
-                Part::Condition(name) => {
-                    if let Fill::Value(markup) = ask(Ask::Condition(name)) {
-                        out.push_str(&markup);
-                    }
-                }
+                // Markup of the admin, from another file; it waits for its values too.
+                Part::Animation(name) => match ask(Ask::Animation(name)) {
+                    Fill::Value(markup) => out.push_str(&markup),
+                    Fill::Unresolved => {}
+                    Fill::Pending => return None,
+                },
+                Part::Condition(name) => match ask(Ask::Condition(name)) {
+                    Fill::Value(markup) => out.push_str(&markup),
+                    Fill::Unresolved => {}
+                    Fill::Pending => return None,
+                },
                 // Images come with the resource pack.
                 Part::Image(_) => {}
             }

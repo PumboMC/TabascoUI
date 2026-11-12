@@ -9,9 +9,12 @@ impl Core {
     /// fits `budget_us`. `ask_extensions` is false in a run from an event
     /// handler, which must not ask other plugins.
     pub fn step(&mut self, now_ms: u64, budget_us: u32, ask_extensions: bool) -> Step {
+        let before = std::mem::replace(&mut self.clock_ms, now_ms);
         while let Some(event) = self.events.pop_front() {
             self.take_in(event, now_ms);
         }
+        // A new frame of an animation renders the texts that show it.
+        self.animate(before);
         self.view.tick(&self.roster, now_ms);
         // Questions and operations take turns while both wait.
         let turn = !self.fetched || self.view.marks.is_empty();
