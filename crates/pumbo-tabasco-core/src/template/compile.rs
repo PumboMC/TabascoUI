@@ -1,0 +1,90 @@
+//! From the text of an admin to a [`Template`].
+
+use pumbo_text::template::{Segment, Template as Parsed};
+
+use super::{Part, Template};
+use crate::text::{codes, split_args, tag_at};
+
+/// A compiled template and what validation reports about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Compiled {
+    pub template: Template,
+    pub warnings: Vec<String>,
+}
+
+/// Compiles the text of an admin: codes become tags, placeholders, slots and
+/// references are taken apart. An error refuses the text; a warning keeps it.
+pub fn compile(source: &str) -> Result<Compiled, String> {
+    let (markup, in_tags) = codes::to_tags(source);
+    let mut warnings: Vec<String> =
+        in_tags.into_iter().map(|tag| format!("the color code inside {tag} stays as written")).collect();
+    let parsed = Parsed::parse(&markup).map_err(|e| e.to_string())?;
+    let mut parts = Vec::new();
+    for segment in parsed.segments {
+        match segment {
+            Segment::Literal(text) => images(&text, &mut parts),
+            Segment::Arg(name) => parts.push(Part::Slot(name)),
+            Segment::Placeholder(p) if p.context.is_some() => {
+                return Err(format!("{}: a context (@...) has no meaning on Pumpkin", p.written()));
+            }
+            Segment::Placeholder(p) => match (p.name.as_str(), &p.arg) {
+                ("animation", Some(name)) => parts.push(Part::Animation(name.clone())),
+                ("condition", Some(name)) => parts.push(Part::Condition(name.clone())),
+                _ => {
+                    if p.arg.as_deref().is_some_and(|arg| !arg.chars().all(pie_char)) {
+                        warnings.push(format!(
+                            "{}: PumpkinPIE takes only letters, digits and _ . - : / in an argument",
+                            p.written()
+                        ));
+                    }
+                    parts.push(Part::Value(p));
+                }
+            },
+        }
+    }
+    Ok(Compiled { template: Template { parts }, warnings })
+}
+
+/// Characters PumpkinPIE takes in the argument of a placeholder.
+fn pie_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | ':' | '/')
+}
+
+/// Markup with every `<img:name>` taken out as an image.
+fn images(text: &str, parts: &mut Vec<Part>) {
+    let chars: Vec<char> = text.chars().collect();
+    let mut markup = String::new();
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        let image = (c == '<').then(|| tag_at(&chars, i)).flatten().and_then(|(end, body)| {
+            match split_args(&body).as_slice() {
+                [tag, name] if tag.eq_ignore_ascii_case("img") && !name.is_empty() => Some((end, name.clone())),
+                _ => None,
+            }
+        });
+        match image {
+            Some((end, name)) => {
+                if !markup.is_empty() {
+                    parts.push(Part::Markup(std::mem::take(&mut markup)));
+                }
+                parts.push(Part::Image(name));
+                i = end + 1;
+            }
+            None => {
+                if c == '\\'
+                    && let Some(&next) = chars.get(i + 1)
+                {
+                    markup.push(c);
+                    markup.push(next);
+                    i += 2;
+                    continue;
+                }
+                markup.push(c);
+                i += 1;
+            }
+        }
+    }
+    if !markup.is_empty() {
+        parts.push(Part::Markup(markup));
+    }
+}
