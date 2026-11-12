@@ -12,8 +12,8 @@
    ```
 
    Write them with dots. Without this line Pumpkin asks in the console for every new build. `sys.info.ram` only lets `%pumbotabasco_machine_memory_used_mb%` and `%pumbotabasco_machine_memory_total_mb%` read the memory of the machine; with `blocked_permissions = ["sys.info.ram"]` in the same table the plugin loads without it and those two stay as written.
-3. Start the server. The first start writes `config.toml` and `tablist.toml` to `plugins/data/pumbotabasco/`, with a comment at every key.
-4. Change the texts in `tablist.toml` and apply them with `/pt reload`.
+3. Start the server. The first start writes `config.toml` and the files of the features (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `animations.toml`, `conditions.toml`) to `plugins/data/pumbotabasco/`, with a comment at every key.
+4. Change the texts in these files and apply them with `/pt reload`.
 
 The plugin reads and writes only its own data folder. It has no network access, and with the shipped files it calls nothing that waits for a client: a player whose connection stalls holds up no plugin. The one exception is `clean-stale-entries` in `tablist.toml`, off unless you turn it on (see the configuration).
 
@@ -35,4 +35,4 @@ Save the new file in `plugins/` under the same name, `PumboTabasco-26.3.wasm`. Y
 
 ## Loading and unloading with players online
 
-`plugin unload pumbotabasco` takes the header, the footer and the names off every player at once and leaves the rest of the list as the server keeps it. `plugin load PumboTabasco-26.3.wasm` reads the file from the folder of the server and gives every player online the list again.
+`plugin unload pumbotabasco` takes the header, the footer, the scoreboard and the names off every player at once and leaves the rest of the list as the server keeps it; the name tags stay until a player leaves or the plugin loads again. `plugin load PumboTabasco-26.3.wasm` reads the file from the folder of the server and gives every player online everything again.

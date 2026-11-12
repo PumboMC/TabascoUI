@@ -65,8 +65,8 @@ async def main():
         for c in RANKS:
             await s.cmd(c)
         await asyncio.sleep(6)
-        # Each viewer holds a team for every player, the world board none.
-        held = {b.name: sorted(t for t in b.teams if t.startswith('tb_')) for b in bots}
+        # Each viewer holds a name tag team for every player (and the line teams of its scoreboard), the world board none.
+        held = {b.name: sorted(t for t in b.teams if t.startswith('tb_n')) for b in bots}
         checks.add(f'every bot holds the name tag teams of all {held}',
                    all(v == sorted(map(tag, NICKS)) for v in held.values()))
         members = {b.name: [b.team_of.get(n) for n in NICKS] for b in bots}

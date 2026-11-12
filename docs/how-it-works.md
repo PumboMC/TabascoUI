@@ -25,11 +25,19 @@ Pumpkin keeps one player list per world. The name and the order of an entry are 
 
 - **Names after a world change.** A player who changes world gets the entries of the new world without their names, and the players there get his entry without it. PumboTabasco sends the name of the traveller at once and again after a second (after a respawn the server sends the entries after the event), and the names of the new world once, a second after the arrival and at most once a second (every 5 seconds with more than 100 players in the world).
 - **Ping.** The server sends the ping of a player only with its entry. PumboTabasco checks it every 5 seconds.
-- **Old entries.** A player who changes world keeps the entries of the old world until he reconnects; a player of the old world who leaves stays in his list. PumboTabasco does not touch them in this release: the only call that removes an entry waits for the client and could hold up every plugin. A fix in Pumpkin is on its way.
+- **Old entries.** A player who changes world keeps the entries of the old world until he reconnects; a player of the old world who leaves stays in his list. PumboTabasco leaves them unless `clean-stale-entries` is on: the only call that removes an entry waits for the client and could hold up every plugin. A fix in Pumpkin is on its way.
 
 `/pt version` lists the workarounds the running Pumpkin needs. A Pumpkin version no live test saw gets the workarounds of the newest version that one did, with one line in the log.
 
 The client shows at most 80 entries; in a bigger world the order decides who you see.
+
+## Name tags and the scoreboard
+
+Pumpkin gives every player a scoreboard of his own. PumboTabasco keeps its name tag teams and its scoreboard there, never on the board of a world, which `/team` uses. A player can be in one team only on a client: one whom an admin or another plugin put into a team stays there, and PumboTabasco adds him back to his own name tag team within 5 seconds after he leaves it. Pumpkin forgets the members of a team when the team changes, so PumboTabasco adds them again after each change.
+
+## Work under load
+
+Work waits in four classes, the first one first: what a player gets when he joins, the screen of each player, names in the list, and name tags. When there is more work than time, name tags fall behind first. A joining player gets what is there at once, in the run of the join itself, and his own header, scoreboard and name tag, which wait for his values, as soon as they come. `/pt cpu` shows the classes.
 
 ## Reloads
 
@@ -37,4 +45,4 @@ The client shows at most 80 entries; in a bigger world the order decides who you
 
 ## Loading and unloading
 
-When the plugin loads with players online, every player gets the list at once, and teams of PumboTabasco the server still holds are taken over instead of created twice. When it unloads, it takes off the header, the footer and the names: one call per player.
+When the plugin loads with players online, every player gets the list at once, and teams of PumboTabasco the server still holds are taken over instead of created twice. When it unloads, it takes off the header, the footer, the scoreboard and the names: one call per player. Name tags stay until the player leaves, or until the plugin loads again and takes them over.

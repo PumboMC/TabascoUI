@@ -1,6 +1,6 @@
 # PumboTabasco
 
-The player list for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank and ping bars that follow the real ping. Name tags, the scoreboard, the action bar and chat come in later releases.
+The player list, name tags and the scoreboard for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank, ping bars that follow the real ping, a prefix and a suffix above heads and a scoreboard of up to 15 lines. The action bar and chat come in later releases.
 
 ## Features
 
@@ -8,6 +8,9 @@ The player list for Pumpkin servers: a header and a footer, names with the rank 
 - **Names with the rank**: `{prefix}{name}` shows the rank prefix from PumboPerms before the nick, and the bare nick without it.
 - **Order by rank**: a higher weight stands higher, equal weights by nick.
 - **Ping bars** that follow the real ping, and names that come back within a second after a world change.
+- **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
+- **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/pt toggle scoreboard`.
+- **Animations and conditions** in any text, and own placeholders for the world, TPS, uptime and the time online.
 - **Placeholders** from PumboPerms (directly, one message per player) and PumpkinPIE. A text waits for its values, so nobody sees a raw placeholder at the join; without either plugin a placeholder stays as written.
 - **`/pt reload` without flicker**: a player gets only what changed. A broken file never replaces the running configuration.
 
@@ -20,8 +23,10 @@ The player list for Pumpkin servers: a header and a footer, names with the rank 
 | `/pt dump <player>` | What the player holds, next to the server |
 | `/pt resync <player>` | Send the player everything again |
 | `/pt version` | Versions and workarounds |
+| `/pt toggle scoreboard` | Hide or show your scoreboard |
+| `/pt cpu` | Where the time goes and what waits |
 
-`/pt` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>` and default to operators.
+`/pt` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/pt`, `/pt version` and `/pt toggle` are open to every player, the rest default to operators.
 
 ## Installation
 
@@ -33,7 +38,7 @@ The player list for Pumpkin servers: a header and a footer, names with the rank 
    allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-3. Start the server and change `plugins/data/pumbotabasco/tablist.toml`, then run `/pt reload`.
+3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`), then run `/pt reload`.
 
 Ranks need PumboPerms 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
 

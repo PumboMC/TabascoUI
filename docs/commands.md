@@ -12,11 +12,14 @@
 | `/pt toggle <what> [player]` | Hides a part of the screen for the player, or shows it again: `scoreboard`. Without a player it is the one who sends it. The choice is kept in `data/players.json` and lasts across restarts. | `pumbotabasco:toggle`; for another player also `pumbotabasco:toggle.others` |
 | `/pt cpu` | Where the time of PumboTabasco went since the start, and what waits to be sent. | `pumbotabasco:cpu` |
 
-Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so he may hide parts of his own screen; operators of level 3 have every permission. With PumboPerms you give them, or take them, like any other node:
+Every player has `pumbotabasco:command` and `pumbotabasco:toggle`: `/pt` lists the commands he may use, and he can run `/pt version` and hide parts of his own screen with `/pt toggle`. Operators of level 3 have every permission. With PumboPerms you give them, or take them, like any other node:
 
 ```
 /pp group admin permission set pumbotabasco:reload
+/pp group default permission set pumbotabasco:command false
 ```
+
+The second line keeps `/pt`, and with it `/pt toggle`, from the players of `default`.
 
 `/pt parse` asks the sources once and changes nothing that players see. `/pt dump` lists the teams of PumboTabasco on the scoreboard of the player, and says which ones the server lost or holds without PumboTabasco knowing.
 

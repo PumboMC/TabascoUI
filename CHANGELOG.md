@@ -4,7 +4,7 @@ All notable changes to PumboTabasco, one section per release. The format follows
 
 ## [Unreleased]
 
-First release: the player list.
+First release: the player list, name tags and the scoreboard.
 
 ### Added
 
@@ -16,3 +16,11 @@ First release: the player list.
 - Values straight from PumboPerms and from PumpkinPIE, each at its own interval; texts wait for their values instead of showing raw placeholders.
 - `disabled-worlds` for worlds that keep the list of the server.
 - `/pt reload`, `/pt parse`, `/pt dump`, `/pt resync` and `/pt version`.
+- Name tags: prefix, suffix and the color of the nick above heads, in teams of their own next to the teams of other plugins.
+- The scoreboard: a title over up to 15 lines for each player, the board chosen by a condition.
+- Animations and conditions for any text, and header and footer chosen by a condition.
+- Own placeholders for the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
+- `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
+- Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3.
+- `/pt cpu`: where the time of the plugin goes and what waits to be sent.
+- `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
