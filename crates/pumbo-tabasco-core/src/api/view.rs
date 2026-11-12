@@ -2,6 +2,7 @@
 
 use super::player::{Edition, PlayerId};
 
+pub use crate::view::diff::MAX_LINES;
 pub use crate::view::object::{Object, ObjectKey, Tag};
 
 /// What the content of an object depends on. A module states content in the

@@ -1,0 +1,18 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · sidebar.toml · the board on the right of the screen
+#  Apply changes:  /pt reload
+#  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
+# ══════════════════════════════════════════════════════════════
+
+disabled-worlds = []          # worlds whose players see no sidebar: "the_nether"
+
+# A player sees the first board whose condition holds. Add more [[boards]] below.
+[[boards]]
+when = ""                     # a name from conditions.toml; empty = always
+title = "&6&lMy server"
+lines = [                     # up to 15; "" is an empty line
+  "&7Rank: &f{prefix}",
+  "",
+  "&7Online: &f%server_online%",
+  "&7Ping: &f%player_ping% ms",
+]

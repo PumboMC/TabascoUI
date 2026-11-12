@@ -5,6 +5,8 @@ Beta: create red "" with []
 Alfa: Alfa joins red
 Beta: Alfa joins red
 ## a new rank for Alfa
+Alfa: update tb_l0 "Rank: [Mod] "
+Alfa: §0 joins tb_l0
 Alfa: update tb_nalfa "[Mod] "
 Beta: update tb_nalfa "[Mod] "
 ## team leave Alfa
