@@ -16,6 +16,9 @@ pub struct Mirror {
     /// Raised by a repair: the next scoreboard objective gets a name the client
     /// cannot hold already.
     pub repairs: u32,
+    pub action_bar: Option<u64>,
+    /// When the action bar went last, in milliseconds.
+    pub action_bar_ms: u64,
     pub tab_name: Option<u64>,
     pub tab_order: Option<i32>,
 }

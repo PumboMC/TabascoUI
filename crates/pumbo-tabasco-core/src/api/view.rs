@@ -25,12 +25,20 @@ pub enum Kind {
     TabOrder,
     Nametag,
     Scoreboard,
+    ActionBar,
     Chat,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 6] =
-        [Kind::HeaderFooter, Kind::TabName, Kind::TabOrder, Kind::Nametag, Kind::Scoreboard, Kind::Chat];
+    pub const ALL: [Kind; 7] = [
+        Kind::HeaderFooter,
+        Kind::TabName,
+        Kind::TabOrder,
+        Kind::Nametag,
+        Kind::Scoreboard,
+        Kind::ActionBar,
+        Kind::Chat,
+    ];
 }
 
 /// How a platform gets a thing of one kind to a client.
@@ -53,8 +61,8 @@ pub enum Delivery {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Caps {
     /// Per [`Kind`], in the order of [`Kind::ALL`].
-    pub java: [Delivery; 6],
-    pub bedrock: [Delivery; 6],
+    pub java: [Delivery; 7],
+    pub bedrock: [Delivery; 7],
     /// The server loses the names in the player list on a world change (T7).
     pub tab_names_lost_on_world_change: bool,
     /// A player who changes world keeps the entries of the old one (T7).

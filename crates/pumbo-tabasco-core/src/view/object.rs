@@ -30,6 +30,8 @@ pub enum Object {
         title: Text,
         lines: Vec<Text>,
     },
+    /// The line above the hotbar; an empty text is none.
+    ActionBar(Text),
 }
 
 /// Which object, without its content; a module drops an object by its key.
@@ -40,6 +42,7 @@ pub enum ObjectKey {
     TabOrder,
     Nametag,
     Scoreboard,
+    ActionBar,
 }
 
 impl Object {
@@ -50,6 +53,7 @@ impl Object {
             Object::TabOrder(_) => ObjectKey::TabOrder,
             Object::Nametag(_) => ObjectKey::Nametag,
             Object::Scoreboard { .. } => ObjectKey::Scoreboard,
+            Object::ActionBar(_) => ObjectKey::ActionBar,
         }
     }
 }
@@ -62,6 +66,7 @@ impl ObjectKey {
             ObjectKey::TabOrder => Kind::TabOrder,
             ObjectKey::Nametag => Kind::Nametag,
             ObjectKey::Scoreboard => Kind::Scoreboard,
+            ObjectKey::ActionBar => Kind::ActionBar,
         }
     }
 }

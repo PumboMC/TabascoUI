@@ -48,13 +48,15 @@ pub struct Features {
     pub nametags: bool,
     /// The scoreboard on the right of the screen (`scoreboard.toml`).
     pub scoreboard: bool,
+    /// A line above the hotbar that stays on the screen (`actionbar.toml`).
+    pub actionbar: bool,
     /// The format of chat lines (`chat.toml`).
     pub chat: bool,
 }
 
 impl Default for Features {
     fn default() -> Self {
-        Features { tablist: true, nametags: true, scoreboard: true, chat: false }
+        Features { tablist: true, nametags: true, scoreboard: true, actionbar: false, chat: false }
     }
 }
 
@@ -228,16 +230,6 @@ mod tests {
         assert_eq!(
             warnings.iter().map(|w| (w.key.as_str(), w.warning)).collect::<Vec<_>>(),
             [("features.bossbar", true)]
-        );
-    }
-
-    #[test]
-    fn actionbar_key_is_an_unknown_key() {
-        let read = crate::config::read::read::<Settings>("config.toml", "[features]\nactionbar = true\n");
-        let (_, warnings) = read.expect("a warning only");
-        assert_eq!(
-            warnings.iter().map(|w| (w.key.as_str(), w.warning)).collect::<Vec<_>>(),
-            [("features.actionbar", true)]
         );
     }
 }

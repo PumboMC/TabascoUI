@@ -10,6 +10,7 @@ The player list, name tags and the scoreboard for Pumpkin servers: a header and 
 - **Ping bars** that follow the real ping, and names that come back within a second after a world change.
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/pt toggle scoreboard`.
+- **Action bar** (off until you turn it on): a line above the hotbar that never fades, chosen by condition, for a HUD that a core shader of your resource pack can move anywhere on the screen.
 - **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links. The messages of players held by PumboAuth, PumboFilter or PumboBans are left to them.
 - **Animations, conditions and gradients** in any text, and own placeholders for the world, TPS, uptime and the time online.
 - **Images** in any text: PNG files of your own, through a resource pack that `/pt pack` builds.
@@ -27,6 +28,7 @@ The player list, name tags and the scoreboard for Pumpkin servers: a header and 
 | `/pt resync <player>` | Send the player everything again |
 | `/pt version` | Versions and workarounds |
 | `/pt toggle scoreboard` | Hide or show your scoreboard |
+| `/pt toggle actionbar` | Hide or show your action bar |
 | `/pt cpu` | Where the time goes and what waits |
 | `/pt pack` | Build the image pack and show the keys for `pumpkin.toml` |
 | `/pt export` | Write the whole configuration to one file |
@@ -44,7 +46,7 @@ The player list, name tags and the scoreboard for Pumpkin servers: a header and 
    allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `chat.toml`), then run `/pt reload`. Chat starts with `chat = true` in `config.toml`.
+3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/pt reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
 
 Ranks need PumboPerms 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
 

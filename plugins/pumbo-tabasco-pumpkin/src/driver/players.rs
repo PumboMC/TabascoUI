@@ -20,6 +20,7 @@ fn player(op: &Op) -> PlayerId {
         | Op::ScoreboardLine { viewer, .. }
         | Op::ScoreboardResize { viewer, .. }
         | Op::ScoreboardClose { viewer, .. }
+        | Op::ActionBar { viewer, .. }
         | Op::Message { viewer, .. } => *viewer,
     }
 }

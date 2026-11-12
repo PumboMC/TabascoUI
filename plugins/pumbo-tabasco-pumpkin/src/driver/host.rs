@@ -135,6 +135,8 @@ pub trait HostBoards {
 
 /// Lines for one player.
 pub trait HostChat {
+    /// The line above the hotbar; the client shows it for 3 s.
+    fn action_bar(&mut self, player: Uuid, text: &Text);
     fn system_message(&mut self, player: Uuid, text: &Text);
     /// What the chat box of `player` offers as he types, in place of what it
     /// offered before. A call that waits for the client (`send-packet`), like

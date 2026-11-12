@@ -79,6 +79,27 @@ pub fn scoreboard(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &m
     }
 }
 
+/// A client shows the action bar for 3 s and fades it after 2 s (60 and 40
+/// ticks): the same text goes again this long after it went last.
+pub const ACTION_BAR_AGAIN_MS: u64 = 1_500;
+
+/// The action bar: a new text at once, the same one again once
+/// [`ACTION_BAR_AGAIN_MS`] passed. An empty text is none, and nothing is sent
+/// when it ends: the client lets it fade.
+pub fn action_bar(viewer: PlayerId, wanted: Option<&Text>, now_ms: u64, mirror: &mut Mirror, out: &mut Vec<Op>) {
+    let wanted = wanted.filter(|text| !text.markup().is_empty());
+    let now = wanted.map(|text| digest(&[text]));
+    let due = now_ms >= mirror.action_bar_ms.saturating_add(ACTION_BAR_AGAIN_MS);
+    if now == mirror.action_bar && !due {
+        return;
+    }
+    if let Some(text) = wanted {
+        out.push(Op::ActionBar { viewer, text: text.clone() });
+        mirror.action_bar_ms = now_ms;
+    }
+    mirror.action_bar = now;
+}
+
 /// The name of the entry of `target` in the player list of its world.
 pub fn tab_name(target: PlayerId, wanted: Option<&Text>, mirror: &mut Mirror, out: &mut Vec<Op>) {
     let now = wanted.map(|text| digest(&[text]));

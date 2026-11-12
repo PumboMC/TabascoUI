@@ -1,0 +1,17 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · actionbar.toml · a line above the hotbar
+#  Apply changes:  /pt reload   (switch it on: features.actionbar in config.toml)
+#  Texts take &-codes, &#rrggbb, tags, images (<img:name>) and animations.
+# ══════════════════════════════════════════════════════════════
+
+# A player sees the first bar whose condition holds. The line stays on the
+# screen: it goes again before the client fades it. Add more [[bars]] below.
+[[bars]]
+when = ""                     # a name from conditions.toml; empty = always
+text = "&7Online: &f%pumbotabasco_online%  &7Ping: &f%pumbotabasco_ping% ms"
+
+# A HUD for a core shader of your resource pack. The text goes out exactly as
+# written, so the shader can find the line by a color of its own (here #fffffe):
+# [[bars]]
+# when = ""
+# text = "<img:heart> <#fffffe>%pumbotabasco_ping% ms"
