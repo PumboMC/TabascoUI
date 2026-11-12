@@ -72,10 +72,12 @@ pub fn tree() -> Commands<Run> {
         .with(import::sub())
 }
 
-/// The messages in the language of `config.toml`.
+/// The messages in the language of `config.toml`, with the file of the owner
+/// (`lang/<code>.toml`) of the running configuration over the built-in ones.
 pub fn language(state: &RefCell<State>) -> Lang {
-    let code = state.try_borrow().map(|s| s.core.settings().language.clone()).unwrap_or_default();
-    super::lang(&code)
+    let Ok(s) = state.try_borrow() else { return super::lang("en") };
+    let code = s.core.settings().language.clone();
+    super::lang_with(&code, s.core.running().text(&super::lang_file(&code))).0
 }
 
 /// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
@@ -129,6 +131,8 @@ mod tests {
     use pumbo_tabasco_core::api::config::Candidate;
 
     use super::*;
+    use crate::testing::FakeHost;
+    use crate::testing::scenario::Stack;
 
     #[test]
     fn reply_is_in_the_language_of_the_config() {
@@ -137,5 +141,103 @@ mod tests {
         let config = Candidate::from_texts([("config.toml".to_string(), "language = \"pl\"\n".to_string())]);
         state.borrow_mut().core.commit(config).expect("configured");
         assert_eq!(language(&state).get("parse-answered"), "Każdy placeholder ma odpowiedź.");
+    }
+
+    /// A data folder of its own for a test.
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("pumbotabasco-lang-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    /// The plugin as it starts with the files of `dir`.
+    fn started(dir: &Path) -> Stack {
+        let mut stack = Stack::new();
+        crate::driver::lifecycle::start(&stack.state, &mut stack.host, dir);
+        stack
+    }
+
+    /// `/pt <words>` of the console, or of the player `nick` with every node; the reply as text.
+    fn pt(stack: &mut Stack, dir: &Path, nick: Option<&str>, words: &str) -> String {
+        let lang = language(&stack.state);
+        let sender = Sender {
+            lang: &lang,
+            console: nick.is_none(),
+            allowed: &|_| true,
+            dir,
+            player: nick.map(FakeHost::uuid_of),
+        };
+        let args: Vec<String> = words.split_whitespace().map(String::from).collect();
+        run(&args, &sender, &stack.state, &mut stack.host).plain()
+    }
+
+    fn edit(dir: &Path, from: &str, to: &str) {
+        let file = dir.join("lang/en.toml");
+        let text = std::fs::read_to_string(&file).expect("written on the first start");
+        assert!(text.contains(from), "{text}");
+        std::fs::write(&file, text.replace(from, to)).expect("written");
+    }
+
+    #[test]
+    fn owner_text_is_used() {
+        let dir = folder("owner");
+        let mut stack = started(&dir);
+        // The first start writes every message, those every Pumbo plugin shares too.
+        for code in ["en", "pl"] {
+            let text = std::fs::read_to_string(dir.join(format!("lang/{code}.toml"))).expect("written");
+            assert!(text.contains("command-no-permission = ") && text.contains("toggle-console = "), "{text}");
+        }
+        edit(&dir, "\"Configuration reloaded.\"", "\"Done, boss.\"");
+        assert_eq!(pt(&mut stack, &dir, None, "reload"), "PumboTabasco » Configuration reloaded.");
+        assert_eq!(pt(&mut stack, &dir, None, "reload"), "PumboTabasco » Done, boss.");
+        // A broken file changes nothing at a reload, and at a start the last good one is used.
+        edit(&dir, "\"Done, boss.\"", "\"Done, boss.");
+        let refused = pt(&mut stack, &dir, None, "reload");
+        assert!(refused.contains("lang/en.toml"), "{refused}");
+        assert_eq!(language(&stack.state).get("command-reloaded"), "Done, boss.");
+        let again = started(&dir);
+        assert_eq!(language(&again.state).get("command-reloaded"), "Done, boss.");
+        let log: Vec<&str> = again.host.log.iter().map(|(_, line)| line.as_str()).collect();
+        assert!(log.iter().any(|line| line.contains("started with the last files that worked")), "{log:?}");
+    }
+
+    #[test]
+    fn new_key_is_merged_in_and_edits_are_kept() {
+        let dir = folder("merge");
+        let template = crate::driver::lang_templates().into_iter().next().map(|(_, text)| text).unwrap_or_default();
+        // The file of an older version: one message changed, one missing, one the plugin no longer has.
+        let old: Vec<&str> = template.lines().filter(|line| !line.starts_with("toggle-console")).collect();
+        let old =
+            old.join("\n").replace("\"Configuration reloaded.\"", "\"Done, boss.\"") + "\nold-message = \"Gone\"\n";
+        std::fs::create_dir_all(dir.join("lang")).expect("a folder");
+        std::fs::write(dir.join("lang/en.toml"), &old).expect("written");
+        let stack = started(&dir);
+        let now = std::fs::read_to_string(dir.join("lang/en.toml")).expect("there");
+        assert!(now.starts_with(old.trim_end()), "{now}");
+        assert!(now.ends_with("toggle-console = \"Name the player: /pt toggle <what> <player>\"\n"), "{now}");
+        let lang = language(&stack.state);
+        assert_eq!(lang.get("command-reloaded"), "Done, boss.");
+        assert_eq!(lang.get("toggle-console"), "Name the player: /pt toggle <what> <player>");
+        let log: Vec<&str> = stack.host.log.iter().map(|(_, line)| line.as_str()).collect();
+        assert!(log.contains(&"PumboTabasco added the new messages toggle-console to lang/en.toml"), "{log:?}");
+        assert!(
+            log.iter().any(|line| line.starts_with("PumboTabasco: lang/en.toml:") && line.contains("old-message")),
+            "{log:?}"
+        );
+        // The next start adds nothing more.
+        drop(stack);
+        started(&dir);
+        assert_eq!(std::fs::read_to_string(dir.join("lang/en.toml")).expect("there"), now);
+    }
+
+    #[test]
+    fn empty_prefix_gives_plain_messages() {
+        let dir = folder("prefix");
+        let mut stack = started(&dir);
+        let unknown = "There is no nope to hide; one of: scoreboard, actionbar";
+        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("PumboTabasco » {unknown}"));
+        edit(&dir, "prefix = \"&#f28c28PumboTabasco &8» \"", "prefix = \"\"");
+        pt(&mut stack, &dir, None, "reload");
+        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), unknown);
     }
 }

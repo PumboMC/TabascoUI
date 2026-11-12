@@ -5,7 +5,8 @@
 //! `/pt export` and `/pt import` with the backup an import leaves. A file is
 //! compared with the copy in `.generated/` byte for byte: one nobody changed
 //! follows a new template, a changed one is kept and the keys it lacks are
-//! named.
+//! named, except in a file of messages (`lang/en.toml`): the messages it
+//! lacks are added at its end.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -15,6 +16,7 @@ use std::path::{Path, PathBuf};
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Kind;
 use pumbo_tabasco_core::api::config::{Candidate, Problem, Summary};
+use pumbo_tabasco_core::config::commit::MESSAGES;
 use pumbo_tabasco_core::config::format;
 use pumbo_tabasco_core::engine::Core;
 use pumbo_tabasco_core::pack::Pack;
@@ -127,7 +129,15 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
                     if lacks.len() > 8 {
                         named.push_str(&format!(" and {} more", lacks.len() - 8));
                     }
-                    log.push((Level::Warn, format!("PumboTabasco: {name} lacks {named}; their defaults apply")));
+                    let line = if name.starts_with(MESSAGES) && flat(text) {
+                        match add_missing(&path, template, text, &lacks) {
+                            Ok(()) => (Level::Info, format!("PumboTabasco added the new messages {named} to {name}")),
+                            Err(e) => (Level::Warn, format!("PumboTabasco cannot write {name}: {e}")),
+                        }
+                    } else {
+                        (Level::Warn, format!("PumboTabasco: {name} lacks {named}; their defaults apply"))
+                    };
+                    log.push(line);
                 }
                 None
             }
@@ -143,6 +153,33 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
         }
     }
     log
+}
+
+/// A file of keys and texts alone: a key added at its end stays outside every table.
+fn flat(text: &str) -> bool {
+    format::parse(text).is_ok_and(|tree| tree.as_object().is_some_and(|keys| !keys.values().any(Value::is_object)))
+}
+
+/// Adds the messages `lacks` at the end of a file of the owner, with the
+/// texts of the template; what he wrote stays as it is.
+fn add_missing(path: &Path, template: &str, text: &str, lacks: &[String]) -> io::Result<()> {
+    let template = format::parse(template).unwrap_or_default();
+    let mut out = text.trim_end().to_string();
+    out.push_str(&format!("\n\n# Added by PumboTabasco {}\n", env!("CARGO_PKG_VERSION")));
+    for key in lacks {
+        if let Some(message) = template.get(key).and_then(Value::as_str) {
+            out.push_str(&format!("{key} = {}\n", format::quoted(message)));
+        }
+    }
+    write(path, out)
+}
+
+/// Writes the file of the messages of every built-in language on the first
+/// start, and adds new messages to a file of the owner (`prepare`).
+pub fn prepare_messages(dir: &Path) -> Log {
+    let templates = super::lang_templates();
+    let templates: Vec<(&str, &str)> = templates.iter().map(|(name, text)| (name.as_str(), text.as_str())).collect();
+    prepare(dir, &templates)
 }
 
 /// Writes the examples of each folder the data folder lacks, once: their
@@ -197,13 +234,18 @@ fn renamed(dir: &Path) -> Vec<Problem> {
         .collect()
 }
 
-/// The texts of the shipped files, and the files that cannot be read; a
-/// missing one gets its defaults.
+/// The shipped files and the files of messages.
+fn names(shipped: &[(&str, &str)]) -> Vec<String> {
+    shipped.iter().map(|(name, _)| name.to_string()).chain(super::lang_files().map(|(_, file)| file)).collect()
+}
+
+/// The texts of the shipped files and of the messages, and the files that
+/// cannot be read; a missing one gets its defaults.
 pub fn candidate(dir: &Path, shipped: &[(&str, &str)]) -> (Candidate, Vec<Problem>) {
     let (mut texts, mut problems) = (Vec::new(), Vec::new());
-    for (name, _) in shipped {
-        match text_of(&dir.join(name), name) {
-            Ok(Some(text)) => texts.push((name.to_string(), text)),
+    for name in names(shipped) {
+        match text_of(&dir.join(&name), &name) {
+            Ok(Some(text)) => texts.push((name, text)),
             Ok(None) => {}
             Err(problem) => problems.push(problem),
         }
@@ -338,9 +380,9 @@ fn keep(dir: &Path, set: &Candidate, shipped: &[(&str, &str)]) -> io::Result<()>
     let new = dir.join(format!("{LAST_GOOD}.new"));
     let _ = fs::remove_dir_all(&new);
     fs::create_dir_all(&new)?;
-    for (name, _) in shipped {
-        if let Some(text) = set.text(name) {
-            fs::write(new.join(name), text)?;
+    for name in names(shipped) {
+        if let Some(text) = set.text(&name) {
+            write(&new.join(&name), text)?;
         }
     }
     let old = dir.join(LAST_GOOD);
@@ -355,6 +397,11 @@ fn last_good(dir: &Path, shipped: &[(&str, &str)]) -> Option<Candidate> {
 
 fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summary, log: &mut Log) {
     log.extend(summary.warnings.iter().map(|w| (Level::Warn, format!("PumboTabasco: {w}"))));
+    // A message the plugin no longer has, or a key with a typo.
+    for (code, file) in super::lang_files() {
+        let unused = set.text(&file).map(|text| super::lang_with(code, Some(text)).1).unwrap_or_default();
+        log.extend(unused.into_iter().map(|w| (Level::Warn, format!("PumboTabasco: {file}: {w}"))));
+    }
     if let Err(e) = keep(dir, set, shipped) {
         log.push((Level::Warn, format!("PumboTabasco cannot keep {LAST_GOOD}/: {e}")));
     }
