@@ -353,7 +353,10 @@ mod tests {
         let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
         let tablist =
             "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
-        let candidate = Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())]);
+        let config = "[features]\nnametags = false\n";
+        let candidate = Candidate::from_texts(
+            [("tablist.toml", tablist), ("config.toml", config)].map(|(f, t)| (f.to_string(), t.to_string())),
+        );
         state.borrow_mut().core.commit(candidate).expect("configured");
         let mut host = FakeHost::new();
         host.pie = Some(FakePie::with(&[("%server_online%", "2")]));

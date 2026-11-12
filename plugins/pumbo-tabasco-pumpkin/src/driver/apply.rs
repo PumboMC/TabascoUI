@@ -101,7 +101,9 @@ mod tests {
         let stack = Stack::new();
         let mut state = State::new(&stack.host.version);
         let tablist = "header = []\nfooter = []\nname = \"[{name}]\"\nsort-by = \"\"\n";
-        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
+        let files =
+            [("tablist.toml".into(), tablist.into()), ("config.toml".into(), "[features]\nnametags = false\n".into())];
+        state.core.commit(Candidate::from_texts(files)).expect("configured");
         *stack.state.borrow_mut() = state;
         stack
     }

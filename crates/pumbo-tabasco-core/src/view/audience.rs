@@ -30,6 +30,9 @@ pub const WORLD_NAMES_MS: u64 = 1_000;
 /// …and this often in a world with more than [`BIG_WORLD`] players.
 pub const BIG_WORLD_NAMES_MS: u64 = 5_000;
 pub const BIG_WORLD: usize = 100;
+/// A name tag team a client holds changes at most this often on it
+/// (`ARCHITEKTURA` §3.7); a change in between waits and goes as the newest.
+pub const TEAM_MS: u64 = 1_000;
 
 /// One thing to bring up to date, on one client or one entry.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -102,6 +105,12 @@ pub struct View {
     world_names: BTreeMap<String, (Option<u64>, Option<u64>)>,
     /// The state clients show while a reload builds the new one.
     pub(super) switch: Switch,
+    /// The time of the last tick.
+    now_ms: u64,
+    /// When a team on a client changed last, and changes that wait for
+    /// [`TEAM_MS`] after it, with the time they go.
+    changed: BTreeMap<Item, u64>,
+    later: BTreeMap<Item, u64>,
 }
 
 /// The content one viewer should see: its own, else the one for everyone.
@@ -122,6 +131,9 @@ impl View {
             again: Vec::new(),
             world_names: BTreeMap::new(),
             switch: Switch::default(),
+            now_ms: 0,
+            changed: BTreeMap::new(),
+            later: BTreeMap::new(),
         }
     }
 
@@ -168,6 +180,9 @@ impl View {
         for team in teams {
             client.teams.adopt(team);
         }
+        // A repair waits for nothing.
+        self.changed.retain(|item, _| item.player() != id);
+        self.later.retain(|item, _| item.player() != id);
         self.first_image(roster, id);
         for team in teams {
             self.mark(Item::Team(id, team.clone()), FIRST);
@@ -206,6 +221,8 @@ impl View {
         self.clients.remove(&id);
         self.switch.waiting.remove(&id);
         self.marks.retain(|item, _| item.player() != id);
+        self.changed.retain(|item, _| item.player() != id);
+        self.later.retain(|item, _| item.player() != id);
         self.wanted.retain(|(_, scope), _| !matches!(scope, Scope::Viewer(p) | Scope::Target(p) if *p == id));
         let Some(team) = self.names.free(id) else { return };
         for (viewer, player) in roster.iter() {
@@ -234,9 +251,15 @@ impl View {
         }
     }
 
-    /// Names whose time has come go again.
+    /// Names and changes of teams whose time has come go again.
     pub fn tick(&mut self, roster: &Roster, now_ms: u64) {
+        self.now_ms = now_ms;
         self.switch_due(roster, now_ms);
+        let waited: Vec<Item> = self.later.iter().filter(|(_, at)| **at <= now_ms).map(|(i, _)| i.clone()).collect();
+        for item in waited {
+            self.later.remove(&item);
+            self.mark(item, TAGS);
+        }
         let due: Vec<PlayerId> = self.again.iter().filter(|(at, _)| *at <= now_ms).map(|(_, id)| *id).collect();
         self.again.retain(|(at, _)| *at > now_ms);
         for id in due.into_iter().filter(|id| roster.get(*id).is_some()) {
@@ -375,7 +398,18 @@ impl View {
                     }
                 });
                 let content = content.as_ref().map(|(tag, members)| (*tag, members.as_slice()));
+                // A change of a team the client holds keeps its distance to the last one.
+                let last = self.changed.get(item).filter(|_| content.is_some() && client.teams.holds(team));
+                if let Some(due) = last.map(|at| at + TEAM_MS).filter(|due| self.now_ms < *due) {
+                    self.later.entry(item.clone()).or_insert(due);
+                    return out;
+                }
                 client.teams.diff(*v, team, content, &mut out);
+                if content.is_none() {
+                    self.changed.remove(item);
+                } else if !out.is_empty() {
+                    self.changed.insert(item.clone(), self.now_ms);
+                }
             }
         }
         out
@@ -454,6 +488,7 @@ mod tests {
         // The same content again reaches nobody; a change reaches everyone once more.
         view.put(&roster, nametag("[A] "), Scope::Target(ids[0]));
         assert_eq!(flush(&mut view, &roster), []);
+        view.tick(&roster, TEAM_MS);
         view.put(&roster, nametag("[B] "), Scope::Target(ids[0]));
         let ops = flush(&mut view, &roster);
         assert_eq!(ops.iter().filter(|op| matches!(op, Op::TeamUpdate { .. })).count(), 3, "{ops:?}");

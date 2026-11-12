@@ -1,11 +1,12 @@
 //! The modules: what PumboTabasco shows. A module sees `crate::api` and
 //! nothing else of the core (`tests/boundaries.rs`).
 
+pub mod nametags;
 pub mod tablist;
 
 use crate::api::Module;
 
 /// Every module of the plugin, in the order they get messages.
 pub fn all() -> Vec<Box<dyn Module>> {
-    vec![Box::new(tablist::Tablist::default())]
+    vec![Box::new(tablist::Tablist::default()), Box::new(nametags::Nametags::default())]
 }

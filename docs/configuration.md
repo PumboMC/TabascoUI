@@ -40,7 +40,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | --- | --- | --- |
 | `language` | `"en"` | The language of messages: `en` or `pl`. |
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
-| `features.nametags` | `true` | Name tags; a later release. |
+| `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
 | `features.sidebar` | `true` | The sidebar; a later release. |
 | `features.actionbar` | `false` | The action bar; a later release. |
 | `features.chat` | `false` | Chat formats; a later release. |
@@ -87,6 +87,21 @@ A design stands below the keys of the whole file: in TOML a key written after `[
 `{prefix}` and `{suffix}` never write to the log, and neither does `sort-by`, so a server without PumboPerms shows bare nicks and keeps a clean log. A placeholder for the rank from another plugin goes into `name` as it is: `name = "%ranks_prefix%{name}"`.
 
 A value of `%pumboperms_prefix%` like `&c[Admin] ` keeps its color and its space. The name of a player is the same for every player in its world: that is how the list of Pumpkin works.
+
+## nametags.toml
+
+What every player sees above the heads of the others. PumboTabasco keeps one team per player on the scoreboard of each player, named `tb_n` and the nick in lower case.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `prefix` | `"{prefix}"` | The text before the nick. `{prefix}` and `{suffix}` are the rank texts from PumboPerms, empty without it, and `{name}` is the nick. |
+| `suffix` | `"{suffix}"` | The text after the nick. |
+| `color` | `"white"` | The color of the nick, one of the 16 named colors: `black`, `dark_blue`, `dark_green`, `dark_aqua`, `dark_red`, `dark_purple`, `gold`, `gray`, `dark_gray`, `blue`, `green`, `aqua`, `red`, `light_purple`, `yellow`, `white`. The colors of a prefix stay in the prefix: the client draws the nick in this color. |
+| `disabled-worlds` | `[]` | Worlds whose players have no name tag of PumboTabasco: `"the_nether"` or `"minecraft:the_nether"`. |
+
+A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one.
+
+With name tags on, players with the same order in the player list still stand by nick: the client orders them by the name of their team, and the team carries the nick.
 
 ## animations.toml
 

@@ -97,6 +97,8 @@ mod tests {
         tag(&roster, &mut view, beta, "b");
         header(&roster, &mut view, "Head");
         view.serve(&roster, u32::MAX);
+        // A second later: name tags may change again.
+        view.tick(&roster, crate::view::audience::TEAM_MS);
         (roster, view, alfa, beta)
     }
 

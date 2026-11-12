@@ -5,6 +5,7 @@ use std::path::Path;
 
 use pumbo_tabasco_core::config::schema;
 use pumbo_tabasco_core::config::types::{AnimationConfig, ConditionConfig};
+use pumbo_tabasco_core::modules::nametags::NametagsConfig;
 use pumbo_tabasco_core::modules::tablist::{Design, TablistConfig};
 use pumbo_tabasco_pumpkin::driver::commands;
 
@@ -24,10 +25,11 @@ fn docs_name_every_command_and_key() {
     let config_page = page("configuration.md");
     let mut keys: Vec<String> =
         schema::keys(&schema::settings()).into_iter().filter(|k| !k.table).map(|k| k.path).collect();
-    // The keys of `tablist.toml` and one of its designs, of one animation and of one condition.
+    // The keys of `tablist.toml` and one of its designs, of `nametags.toml`, of one animation and of one condition.
     let files = [
         serde_json::to_value(TablistConfig::default()),
         serde_json::to_value(Design::default()),
+        serde_json::to_value(NametagsConfig::default()),
         serde_json::to_value(AnimationConfig::default()),
         serde_json::to_value(ConditionConfig::default()),
     ];

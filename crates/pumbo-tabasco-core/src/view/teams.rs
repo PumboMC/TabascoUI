@@ -87,6 +87,10 @@ impl Teams {
         }
     }
 
+    pub fn holds(&self, team: &str) -> bool {
+        self.held.contains_key(team)
+    }
+
     /// The teams held, with their members.
     pub fn list(&self) -> Vec<(String, Vec<String>)> {
         self.held.iter().map(|(name, held)| (name.clone(), held.members.iter().cloned().collect())).collect()
