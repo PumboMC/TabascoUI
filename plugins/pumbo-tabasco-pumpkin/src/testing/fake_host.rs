@@ -55,6 +55,19 @@ pub struct FakeHost {
     /// Used and total memory of the machine; `None` without `sys.info.ram`.
     pub machine_memory: Option<(u64, u64)>,
     pub memory_reads: u32,
+    /// The handler of the plugin for messages of other plugins.
+    inbox: Inbox,
+}
+
+type IpcHandler = Box<dyn FnMut(&mut FakeHost, &str, &[u8]) -> Vec<u8>>;
+
+#[derive(Default)]
+struct Inbox(Option<IpcHandler>);
+
+impl std::fmt::Debug for Inbox {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "Inbox(set)" } else { "Inbox(none)" })
+    }
 }
 
 impl FakeHost {
@@ -140,6 +153,19 @@ impl FakeHost {
 
     pub fn online(&self) -> impl Iterator<Item = &FakePlayer> {
         self.players.iter()
+    }
+
+    /// Messages of other plugins go to `handler`, the IPC handler of the plugin.
+    pub fn serve(&mut self, handler: impl FnMut(&mut FakeHost, &str, &[u8]) -> Vec<u8> + 'static) {
+        self.inbox = Inbox(Some(Box::new(handler)));
+    }
+
+    /// Another plugin sends a message to the plugin; `None` without a handler.
+    pub fn message_to_plugin(&mut self, from: &str, message: &[u8]) -> Option<Vec<u8>> {
+        let mut handler = self.inbox.0.take()?;
+        let reply = handler(self, from, message);
+        self.inbox.0.get_or_insert(handler);
+        Some(reply)
     }
 
     /// The client of the last connection of a player.
@@ -234,10 +260,18 @@ impl HostBase for FakeHost {
                 None => IpcReply::Missing,
             };
         }
-        match self.pie.as_mut().filter(|_| to == pumbo_tabasco_core::pie::PROVIDER) {
-            Some(pie) => pie.reply(message),
-            None => IpcReply::Missing,
-        }
+        let Some(mut pie) = self.pie.take().filter(|_| to == pumbo_tabasco_core::pie::PROVIDER) else {
+            return IpcReply::Missing;
+        };
+        // PumpkinPIE asks the owner of a namespace from inside this call.
+        let reply = pie.reply_asking(message, &mut |namespace, name, viewer| {
+            let request = serde_json::json!({ "op": "on_request", "namespace": namespace, "id": format!("{namespace}_{name}"), "name": name, "viewer": viewer, "argument": null });
+            let reply = self.message_to_plugin(pumbo_tabasco_core::pie::PROVIDER, request.to_string().as_bytes())?;
+            let reply: serde_json::Value = serde_json::from_slice(&reply).ok()?;
+            reply.pointer("/on_request/value").and_then(serde_json::Value::as_str).map(String::from)
+        });
+        self.pie = Some(pie);
+        reply
     }
 
     fn log(&mut self, level: Level, line: &str) {

@@ -1,0 +1,142 @@
+//! Messages of other plugins to PumboTabasco (`ARCHITEKTURA` §7.2, §7.3):
+//! `on_request` of PumpkinPIE for the own placeholders, and `hello`. An answer
+//! only reads the state: it never runs the pump, so a message that comes in
+//! the middle of a question of PumboTabasco (PumpkinPIE asks from inside its
+//! own handler) finds the state free and calls no other plugin back.
+
+use std::cell::RefCell;
+
+use pumbo_tabasco_core::api::ValueReply;
+use pumbo_tabasco_core::api::values::Placeholder;
+use pumbo_tabasco_core::pie;
+use serde_json::{Value, json};
+
+use super::NAME;
+use super::host::HostBase;
+use super::own::{self, Who};
+use super::state::{State, with};
+
+/// The protocol of the messages PumboTabasco answers.
+pub const PROTOCOL: u64 = 1;
+/// The operations it answers.
+pub const OPS: &[&str] = &["hello"];
+
+/// The answer to a message of another plugin.
+pub fn handle(state: &RefCell<State>, host: &mut impl HostBase, message: &[u8]) -> Vec<u8> {
+    let request: Value = serde_json::from_slice(message).unwrap_or_default();
+    let reply = match request.get("op").and_then(Value::as_str) {
+        Some("on_request") => return on_request(state, host, &request),
+        Some("hello") => {
+            json!({ "ok": true, "plugin": NAME, "version": env!("CARGO_PKG_VERSION"), "protocol": PROTOCOL, "ops": OPS })
+        }
+        _ => json!({ "ok": false, "error": "unsupported op" }),
+    };
+    reply.to_string().into_bytes()
+}
+
+/// PumpkinPIE asks for `%pumbotabasco_<name>%` for a viewer: the value, or an
+/// empty answer that declines (an unknown name, a viewer who is not online,
+/// the memory before its first reading).
+fn on_request(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> Vec<u8> {
+    let field = |key: &str| request.get(key).and_then(Value::as_str);
+    if field("namespace") != Some(own::NAMESPACE) {
+        return pie::answer(None);
+    }
+    let name = format!("{}_{}", own::NAMESPACE, field("name").unwrap_or_default());
+    let placeholder = Placeholder { name, arg: field("argument").map(String::from), context: None };
+    let now_ms = host.now_us() / 1_000;
+    let reply = with(state, host, |s| {
+        let roster = s.core.roster();
+        let who = match field("viewer") {
+            None => None,
+            Some(nick) => {
+                // The nick as written first: an offline server may have `Alfa` and `alfa`.
+                let named = |same: fn(&str, &str) -> bool| roster.iter().map(|(_, p)| p).find(|p| same(&p.name, nick));
+                let p = named(|a, b| a == b).or_else(|| named(str::eq_ignore_ascii_case))?;
+                let world_online = roster.iter().filter(|(_, o)| o.world == p.world).count();
+                Some(Who { uuid: p.uuid, world: &p.world, world_online })
+            }
+        };
+        Some(s.own.answer(now_ms, &placeholder, who))
+    });
+    match reply.flatten() {
+        Some(ValueReply::Value(value)) => pie::answer(Some(&value)),
+        _ => pie::answer(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_tabasco_core::api::config::Candidate;
+    use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent};
+    use serde_json::{Value, json};
+
+    use crate::driver::own::Own;
+    use crate::driver::state::State;
+    use crate::testing::FakeHost;
+    use crate::testing::fake_pie::FakePie;
+    use crate::testing::scenario::Stack;
+
+    fn ask(stack: &mut Stack, request: &Value) -> Value {
+        let reply = stack.host.message_to_plugin("PumpkinPIE", request.to_string().as_bytes()).unwrap_or_default();
+        serde_json::from_slice(&reply).unwrap_or_default()
+    }
+
+    fn on_request(name: &str, viewer: Option<&str>) -> Value {
+        json!({ "op": "on_request", "namespace": "pumbotabasco", "id": format!("pumbotabasco_{name}"), "name": name, "viewer": viewer, "argument": null })
+    }
+
+    #[test]
+    fn on_request_during_a_question_answers() {
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let tablist = "header = [\"%other_rank%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
+        *stack.state.borrow_mut() = state;
+        // A rank of another plugin with a placeholder of PumboTabasco in it:
+        // PumpkinPIE asks PumboTabasco while it answers PumboTabasco.
+        stack.host.pie = Some(FakePie::with(&[("%other_rank%", "[%pumbotabasco_world%]")]));
+        let alfa = stack.host.join("Alfa");
+        stack.host.change_world(alfa, "minecraft:the_nether");
+        stack.ticks(80);
+        assert_eq!(stack.host.client(alfa).header.plain_text(), "[the_nether]");
+        let asked = stack.host.pie.as_ref().map_or(0, |p| p.on_requests);
+        assert!(asked > 0, "PumpkinPIE asked the plugin during a batch");
+    }
+
+    #[test]
+    fn message_from_another_plugin_never_runs_the_pump() {
+        let mut stack = Stack::new();
+        let beta = Player {
+            uuid: FakeHost::uuid_of("Beta"),
+            name: "Beta".into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        };
+        stack.state.borrow_mut().queue.push_back(PlayerEvent::Join(beta));
+        let hello = ask(&mut stack, &json!({ "op": "hello" }));
+        assert_eq!((hello["plugin"].as_str(), hello["protocol"].as_u64()), (Some("PumboTabasco"), Some(1)));
+        assert_eq!(hello["ops"], json!(["hello"]));
+        ask(&mut stack, &on_request("uptime", None));
+        let state = stack.state.borrow();
+        assert_eq!((state.queue.len(), state.core.roster().len()), (1, 0), "the event still waits");
+    }
+
+    #[test]
+    fn offline_player_is_declined() {
+        let mut stack = Stack::new();
+        stack.state.borrow_mut().own = Own::new("0.2.1+26.3-26.51", 0, (20.0, 2.0));
+        stack.host.join("Alfa");
+        stack.ticks(2);
+        let declined = json!({ "ok": true, "on_request": {} });
+        assert_eq!(ask(&mut stack, &on_request("world", Some("Ghost"))), declined);
+        assert_eq!(ask(&mut stack, &on_request("nope", Some("Alfa"))), declined);
+        assert_eq!(ask(&mut stack, &on_request("world", None)), declined, "a value of a player without one");
+        assert_eq!(ask(&mut stack, &on_request("world", Some("ALFA")))["on_request"]["value"], "overworld");
+        assert_eq!(ask(&mut stack, &on_request("tps", None))["on_request"]["value"], "20.0");
+        let other = json!({ "op": "on_request", "namespace": "pumboperms", "name": "rank", "viewer": "Alfa" });
+        assert_eq!(ask(&mut stack, &other), declined);
+        assert_eq!(ask(&mut stack, &json!({ "op": "fill" }))["ok"], false);
+    }
+}

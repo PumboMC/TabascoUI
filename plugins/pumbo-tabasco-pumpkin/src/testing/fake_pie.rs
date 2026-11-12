@@ -32,7 +32,15 @@ pub struct FakePie {
     /// Every batch as `(text, viewer)` lines.
     pub batches: Vec<Vec<(String, Option<String>)>>,
     pub pings: usize,
+    /// Namespaces of expansions, in the order they were registered, and how often.
+    pub registered: Vec<String>,
+    pub registrations: usize,
+    /// `on_request` calls to the plugin that owns a namespace.
+    pub on_requests: usize,
 }
+
+/// PumpkinPIE asks the owner of a namespace: `(namespace, name, viewer)`.
+pub type Ask<'a> = dyn FnMut(&str, &str, Option<&str>) -> Option<String> + 'a;
 
 impl Default for FakePie {
     fn default() -> Self {
@@ -44,6 +52,9 @@ impl Default for FakePie {
             per_player: BTreeMap::new(),
             batches: Vec::new(),
             pings: 0,
+            registered: Vec::new(),
+            registrations: 0,
+            on_requests: 0,
         }
     }
 }
@@ -54,6 +65,12 @@ impl FakePie {
     }
 
     pub fn reply(&mut self, message: &[u8]) -> IpcReply {
+        self.reply_asking(message, &mut |_, _, _| None)
+    }
+
+    /// The reply; a value with a placeholder of a registered namespace in it
+    /// is resolved further by asking its owner, as PumpkinPIE does.
+    pub fn reply_asking(&mut self, message: &[u8], ask: &mut Ask) -> IpcReply {
         if self.mode == PieMode::Gone {
             return IpcReply::Missing;
         }
@@ -73,21 +90,47 @@ impl FakePie {
                     PieMode::Fails => return IpcReply::Failed("PumpkinPIE trapped".into()),
                     PieMode::Refuses => json!({ "ok": false, "error": "something broke" }),
                     PieMode::Answers | PieMode::Gone => {
-                        let results: Vec<Value> = lines.iter().map(|(text, viewer)| self.line(text, viewer)).collect();
+                        let results: Vec<Value> =
+                            lines.iter().map(|(text, viewer)| self.line(text, viewer, ask)).collect();
                         json!({ "ok": true, "resolved_batch": { "results": results } })
                     }
                 }
+            }
+            Some("register_expansion") => {
+                let namespace = request.get("namespace").and_then(Value::as_str).unwrap_or_default().to_string();
+                self.registrations += 1;
+                if !self.registered.contains(&namespace) {
+                    self.registered.push(namespace.clone());
+                }
+                json!({ "ok": true, "registered_expansion": { "namespace": namespace, "cache": { "kind": "never" } } })
             }
             _ => json!({ "ok": false, "error": "unknown op" }),
         };
         IpcReply::Bytes(answer.to_string().into_bytes())
     }
 
-    fn line(&self, text: &str, viewer: &Option<String>) -> Value {
+    fn line(&mut self, text: &str, viewer: &Option<String>, ask: &mut Ask) -> Value {
         let own = viewer.as_ref().and_then(|v| self.per_player.get(&(text.to_string(), v.clone())));
-        match own.or_else(|| self.values.get(text)) {
-            Some(value) => json!({ "text": value, "unresolved": [] }),
+        match own.or_else(|| self.values.get(text)).cloned() {
+            Some(value) => json!({ "text": self.expand(&value, viewer.as_deref(), ask), "unresolved": [] }),
             None => json!({ "text": text, "unresolved": [text.trim_matches('%')] }),
         }
+    }
+
+    /// `%ns_name%` of a registered namespace inside a value, answered by its owner.
+    fn expand(&mut self, value: &str, viewer: Option<&str>, ask: &mut Ask) -> String {
+        let mut out = value.to_string();
+        for ns in self.registered.clone() {
+            let start = format!("%{ns}_");
+            while let Some(at) = out.find(&start) {
+                let rest = out.get(at + start.len()..).unwrap_or_default();
+                let Some(end) = rest.find('%') else { break };
+                let name = rest.get(..end).unwrap_or_default().to_string();
+                self.on_requests += 1;
+                let Some(answer) = ask(&ns, &name, viewer) else { break };
+                out.replace_range(at..at + start.len() + end + 1, &answer);
+            }
+        }
+        out
     }
 }

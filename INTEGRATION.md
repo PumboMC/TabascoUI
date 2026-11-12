@@ -4,10 +4,11 @@ What PumboTabasco asks other plugins for, and what it holds on a client, for aut
 
 ## Values of placeholders
 
-PumboTabasco has no placeholders of its own. Every value comes from outside, by the name written in a text:
+Every value comes by the name written in a text:
 
 | Namespace | Asked from | When that plugin is not there |
 | --- | --- | --- |
+| `pumbotabasco_*` | PumboTabasco itself, without a message | – |
 | `pumboperms_*` | PumboPerms, through its own IPC | PumpkinPIE, where PumboPerms registers itself |
 | any other | PumpkinPIE | the placeholder stays as written |
 
@@ -38,6 +39,21 @@ While PumboPerms answers, `pumboperms_*` never goes to PumpkinPIE, not even afte
 ### PumpkinPIE
 
 PumboTabasco sends `{"op":"ping"}` to `PumpkinPIE` with the first question or one second after it starts, and every 10 seconds while it is missing; protocol 0 is the one it speaks. Values go in `set_placeholders_batch`, one line per placeholder and player, so a value is never read as part of the text of an admin and the limit of extension calls per line never matters. A line longer than 32 KiB is never sent. An answer with another number of results than lines fails the batch; a line that comes back as it was sent is unresolved. A namespace with no value for any player in three batches in a row is asked again only every 30 seconds, until `/pt reload`.
+
+### `%pumbotabasco_*%` for other plugins
+
+While PumpkinPIE answers, PumboTabasco registers the namespace `pumbotabasco` with it every 30 seconds, never cached, so a PumpkinPIE loaded again gets it back. Any plugin that asks PumpkinPIE gets the own placeholders of PumboTabasco (the list is in `docs/configuration.md`): PumpkinPIE sends `on_request` and PumboTabasco answers from what it knows, without asking anyone. It declines (`{"ok":true,"on_request":{}}`) an unknown name, a name with an argument, a value of a player without a viewer or for a viewer who is not online, and the memory of the machine before its first reading; the tick task reads the memory after such a question, so the next one gets it.
+
+## Messages to PumboTabasco
+
+The IPC name is `pumbotabasco`. An answer only reads what PumboTabasco knows: it never sends anything to a client and never asks another plugin, so it is safe from inside a handler of yours.
+
+```json
+-> {"op":"hello"}
+<- {"ok":true,"plugin":"PumboTabasco","version":"0.1.0-beta","protocol":1,"ops":["hello"]}
+```
+
+Any other `op` gets `{"ok":false,"error":"unsupported op"}`.
 
 ## What PumboTabasco holds on a client
 

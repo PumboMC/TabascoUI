@@ -28,6 +28,7 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
             .prop_map(Act::Pie),
         1 => prop::sample::select(vec![None, Some(PermsMode::Answers), Some(PermsMode::ProxyRules), Some(PermsMode::Busy), Some(PermsMode::Gone)])
             .prop_map(Act::Perms),
+        1 => (0..NICKS.len()).prop_map(Act::OnRequest),
     ];
     prop::collection::vec(act, 1..len)
 }
@@ -64,6 +65,11 @@ proptest! {
             let client = stack.host.client(*uuid);
             let wanted = wanted(&online, world);
             prop_assert_eq!(seen(client, &online, world), wanted, "client of {}", name);
+        }
+        // Other plugins get the world of every player through PumpkinPIE.
+        for (name, world, _) in &online {
+            let shown = world.strip_prefix("minecraft:").map(String::from);
+            prop_assert_eq!(stack.on_request("world", Some(name)), shown, "world of {}", name);
         }
     }
 }
@@ -133,6 +139,7 @@ fn acts_cover_every_actor() {
         Act::Rejoin(4),
         Act::Restart,
         Act::Pie(None),
+        Act::OnRequest(0),
         Act::LeaveSilently(4),
     ];
     for act in acts {
