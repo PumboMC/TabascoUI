@@ -69,3 +69,4 @@ A client holds a player in one team at a time and drops the connection when a te
 - In the player list such a player stands by the name of the other team, not by his nick, among players with the same order.
 - A few microseconds pass between the look and the add. A team that takes the player in at that moment is not seen, and its next `team leave` of him drops the clients that got the add.
 - A team that takes in a player while he is in his name tag team is seen at the next change of that name tag. If it lets him go before that, his name tag stays plain until his texts change or `/pt resync <viewer>`.
+- The entries of sidebar lines go the same way. Each line is the team `tb_l0` … `tb_l14` with the one entry `§0` … `§e`, on the scoreboard of the player who sees it. An entry another team holds stays there, its line shows as that team draws it, and it joins its line again within 5 seconds after that team lets it go.

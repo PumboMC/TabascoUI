@@ -3,6 +3,7 @@
 
 use super::Core;
 use crate::api::PlayerId;
+use crate::view::mirror::line;
 use crate::view::{Op, diff};
 
 /// What the view sent to the client of a player.
@@ -12,13 +13,22 @@ pub struct Held {
     pub teams: Vec<(String, Vec<String>)>,
     /// The sidebar objective and its number of lines.
     pub sidebar: Option<(String, usize)>,
+    /// The team of each sidebar line, with its entry unless it was left out.
+    pub lines: Vec<(String, Vec<String>)>,
 }
 
 impl Core {
     pub fn dump(&self, player: PlayerId) -> Option<Held> {
         let client = self.view.clients.get(&player)?;
         let sidebar = client.mirror.sidebar.as_ref().map(|s| (s.objective.clone(), s.lines.len()));
-        Some(Held { teams: client.teams.list(), sidebar })
+        let mut lines = Vec::new();
+        if let Some(open) = &client.mirror.sidebar {
+            for n in (0..open.lines.len()).map(|i| u8::try_from(i).unwrap_or(u8::MAX)) {
+                let (team, entry) = line(n);
+                lines.push((team, if open.skipped.contains(&n) { Vec::new() } else { vec![entry] }));
+            }
+        }
+        Some(Held { teams: client.teams.list(), sidebar, lines })
     }
 
     /// The driver left `member` out of `team` on the scoreboard of `viewer`:

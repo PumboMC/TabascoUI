@@ -83,6 +83,26 @@ impl ClientModel {
         self.teams.keys().cloned().collect()
     }
 
+    /// What the sidebar shows: its title and its lines, the highest score
+    /// first (`Gui.SCORE_DISPLAY_ORDER`). A line is the prefix and the suffix
+    /// of the team of its entry; an entry in no team shows itself.
+    pub fn sidebar_lines(&self) -> Option<(String, Vec<String>)> {
+        let objective = self.sidebar.as_ref()?;
+        let title = self.objectives.get(objective)?.plain_text();
+        let mut scores: Vec<(&String, i32)> = self
+            .scores
+            .iter()
+            .filter(|((_, o), _)| o == objective)
+            .map(|((entry, _), value)| (entry, *value))
+            .collect();
+        scores.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+        let line = |entry: &str| match self.team_of(entry).and_then(|team| self.team_look(team)) {
+            Some(look) => look.prefix.plain_text() + &look.suffix.plain_text(),
+            None => entry.to_string(),
+        };
+        Some((title, scores.into_iter().map(|(entry, _)| line(entry)).collect()))
+    }
+
     pub fn apply(&mut self, packet: &Packet) {
         for text in texts(packet) {
             if let Err(why) = text_ok(text, 0) {

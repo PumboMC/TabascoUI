@@ -1,6 +1,7 @@
 //! Random runs of joins, leaves, world changes, respawns and teams of others
-//! through the core with the probe module, the driver and the fake host, read
-//! by a model of a vanilla client for every player.
+//! (with players and with the entries of sidebar lines) through the core with
+//! the probe module, the driver and the fake host, read by a model of a
+//! vanilla client for every player.
 
 use proptest::prelude::*;
 use pumbo_tabasco_core::api::Caps;
@@ -42,18 +43,25 @@ fn act() -> impl Strategy<Value = Act> {
     ]
 }
 
-/// A team of the console on the board of a world, or of another plugin on
-/// the board of a player: a member joins or leaves, the team empties or goes.
+/// The console on the board of a world, or another plugin on the board of a player.
+fn owner() -> impl Strategy<Value = Owner> {
+    prop_oneof![Just(Owner::World(false)), Just(Owner::World(true)), (0..NICKS.len()).prop_map(Owner::Player)]
+}
+
+/// A team of the console or of another plugin: a member or the entry of a
+/// sidebar line joins or leaves, the team empties or goes.
 fn team_act() -> impl Strategy<Value = Act> {
     let nick = 0..NICKS.len();
-    let owner = prop_oneof![Just(Owner::World(false)), Just(Owner::World(true)), nick.clone().prop_map(Owner::Player)];
     let what = prop_oneof![
         3 => nick.clone().prop_map(TeamAct::Join),
         3 => nick.prop_map(TeamAct::Leave),
         1 => Just(TeamAct::Empty),
         1 => Just(TeamAct::Remove),
     ];
-    (owner, what).prop_map(|(owner, what)| Act::Team(owner, what))
+    prop_oneof![
+        4 => (owner(), what).prop_map(|(owner, what)| Act::Team(owner, what)),
+        2 => (owner(), 0..5_u8, any::<bool>()).prop_map(|(owner, line, join)| Act::Line(owner, line, join)),
+    ]
 }
 
 fn broken(stack: &Stack) -> Vec<String> {
@@ -63,9 +71,9 @@ fn broken(stack: &Stack) -> Vec<String> {
 proptest! {
     #![proptest_config(ProptestConfig { cases: 256, failure_persistence: None, ..ProptestConfig::default() })]
 
-    /// Teams of the console and of other plugins take players in and let
-    /// them go while name tags change: no client drops the connection because
-    /// of PumboTabasco. Pumpkin alone breaks clients here: a player away from
+    /// Teams of the console and of other plugins take players and the
+    /// entries of sidebar lines in and let them go while name tags and lines
+    /// change: no client drops the connection because of PumboTabasco. Pumpkin alone breaks clients here: a player away from
     /// a world misses changes of its board and later gets a `team leave` of a
     /// member he never saw join (T2). So every break of the run has to happen
     /// in the same run on a server without the plugin too, where the teams of
@@ -210,6 +218,8 @@ fn acts_cover_every_actor() {
         Act::Team(Owner::Player(0), TeamAct::Join(0)),
         Act::Team(Owner::World(false), TeamAct::Empty),
         Act::Team(Owner::Player(0), TeamAct::Remove),
+        Act::Line(Owner::World(false), 0, true),
+        Act::Line(Owner::World(false), 0, false),
         Act::LeaveSilently(4),
     ];
     for act in acts {
