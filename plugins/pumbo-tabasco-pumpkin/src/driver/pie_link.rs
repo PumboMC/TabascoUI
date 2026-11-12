@@ -1,15 +1,14 @@
 //! The link to PumpkinPIE (`ARCHITEKTURA` §7.1): found by a ping from the tick
 //! task, the first one 1 s after the start and then every 10 s while it is
 //! missing; another protocol is one warning and no more tries until `/pt
-//! reload`. Questions go in one batch, one line per placeholder and player.
+//! reload`. Questions go in one batch, one line per placeholder and player,
+//! each in its own interval: a placeholder PumpkinPIE does not know costs one
+//! line and never holds back the others of its namespace.
 //! While PumpkinPIE answers, the tick task registers the own namespace
 //! `pumbotabasco` every 30 s (§7.2): one loaded again has forgotten it.
 
-use std::collections::BTreeMap;
-
 use pumbo_tabasco_core::api::ValueReply;
 use pumbo_tabasco_core::pie::{self, Heard};
-use pumbo_tabasco_core::values::portion::namespace;
 use serde_json::{Value, json};
 
 use super::host::{Host, IpcReply, Level};
@@ -19,10 +18,6 @@ use super::source::Question;
 /// The first ping after the start, and between pings while it is missing.
 pub const FIRST_MS: u64 = 1_000;
 pub const ABSENT_MS: u64 = 10_000;
-/// A namespace nobody answered for any player this many times in a row…
-pub const DEAD_AFTER: u8 = 3;
-/// …is asked again only this often.
-pub const DEAD_MS: u64 = 30_000;
 /// Between registrations of the own namespace.
 pub const REGISTER_MS: u64 = 30_000;
 
@@ -43,8 +38,6 @@ pub struct PieLink {
     next_ms: Option<u64>,
     /// The missing PumpkinPIE was written to the log.
     told: bool,
-    /// Per namespace: answers without a value in a row, and until when it rests.
-    dead: BTreeMap<String, (u8, u64)>,
     /// When the own namespace is registered next.
     register_ms: u64,
     /// The registration was written to the log (again after PumpkinPIE was
@@ -125,14 +118,12 @@ impl PieLink {
         };
     }
 
-    /// `/pt reload`: another try with a PumpkinPIE of another protocol, and
-    /// every namespace is asked again.
+    /// `/pt reload`: another try with a PumpkinPIE of another protocol.
     pub fn reset(&mut self) {
         if matches!(self.seen, Seen::Other(..)) {
             self.seen = Seen::NotYet;
             self.next_ms = None;
         }
-        self.dead.clear();
     }
 
     /// The answers to `questions`, in their order.
@@ -148,14 +139,8 @@ impl PieLink {
             }
             return vec![ValueReply::Unresolved; questions.len()];
         }
-        let resting =
-            |ns: &str| self.dead.get(ns).is_some_and(|(misses, until)| *misses >= DEAD_AFTER && now_ms < *until);
-        let asked: Vec<usize> = (0..questions.len())
-            .filter(|i| questions.get(*i).is_some_and(|q| !resting(namespace(&q.placeholder))))
-            .collect();
-        let lines: Vec<pie::Question> = asked
+        let lines: Vec<pie::Question> = questions
             .iter()
-            .filter_map(|i| questions.get(*i))
             .map(|q| pie::Question {
                 text: q.placeholder.written(),
                 viewer: q.player.as_ref().map(|(_, nick)| nick.clone()),
@@ -178,26 +163,17 @@ impl PieLink {
             IpcReply::Bytes(bytes) => pie::answers(&bytes, &texts).ok(),
         };
         let Some(answers) = answers else {
-            for i in sent.iter().filter_map(|i| asked.get(*i)) {
+            for i in &sent {
                 if let Some(reply) = replies.get_mut(*i) {
                     *reply = ValueReply::Failed;
                 }
             }
             return replies;
         };
-        let mut found: BTreeMap<&str, bool> = BTreeMap::new();
-        for (line, answer) in sent.iter().zip(answers) {
-            let Some(at) = asked.get(*line).copied() else { continue };
-            let ns = questions.get(at).map_or("", |q| namespace(&q.placeholder));
-            *found.entry(ns).or_default() |= answer.is_some();
-            if let Some(reply) = replies.get_mut(at) {
+        for (at, answer) in sent.iter().zip(answers) {
+            if let Some(reply) = replies.get_mut(*at) {
                 *reply = answer.map_or(ValueReply::Unresolved, ValueReply::Value);
             }
-        }
-        for (ns, any) in found {
-            let (misses, until) = self.dead.entry(ns.to_string()).or_default();
-            *misses = if any { 0 } else { misses.saturating_add(1) };
-            *until = now_ms + DEAD_MS;
         }
         replies
     }
@@ -262,17 +238,93 @@ mod tests {
     }
 
     #[test]
-    fn dead_namespace_is_asked_every_30_s() {
+    fn unknown_placeholder_is_asked_in_its_interval() {
         let mut stack = alfa("%foo_bar% and %server_online%", Some(FakePie::with(&[("%server_online%", "3")])));
         let asked = |stack: &Stack| {
             let batches = stack.host.pie.as_ref().map(|p| p.batches.clone()).unwrap_or_default();
             batches.iter().filter(|lines| lines.iter().any(|(text, _)| text == "%foo_bar%")).count()
         };
+        let before = asked(&stack);
         stack.ticks(400);
-        assert_eq!(asked(&stack), 3, "three answers without a value, then a rest");
+        assert_eq!(asked(&stack) - before, 20, "once a second, as `refresh-ms` says");
         assert_eq!(header(&stack), "%foo_bar% and 3");
-        stack.ticks(300);
-        assert_eq!(asked(&stack), 4, "asked again 30 s later");
+    }
+
+    /// The real module with these lines in `tablist.toml`.
+    fn tablist(lines: &str, pie: FakePie) -> Stack {
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        state.core.commit(Candidate::from_texts([("tablist.toml".into(), lines.into())])).expect("configured");
+        *stack.state.borrow_mut() = state;
+        stack.host.pie = Some(pie);
+        stack
+    }
+
+    /// What `text` of the client of `who` showed, second by second, without repeats.
+    fn watch(stack: &mut Stack, seconds: u32, text: impl Fn(&Stack) -> String) -> Vec<String> {
+        let mut seen = vec![text(stack)];
+        for _ in 0..seconds {
+            stack.ticks(20);
+            let now = text(stack);
+            if seen.last() != Some(&now) {
+                seen.push(now);
+            }
+        }
+        seen
+    }
+
+    #[test]
+    fn unknown_placeholder_keeps_the_others_of_its_namespace() {
+        // PumpkinPIE has no `%player_foo%`; `%player_ping%` is asked every 5 s,
+        // so three batches in a row carry the unknown one alone.
+        let lines = "header = [\"H %player_foo%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
+        let mut stack = tablist(lines, FakePie::with(&[("%player_ping%", "17")]));
+        let alfa = stack.host.join("Alfa");
+        stack.ticks(40);
+        let seen = watch(&mut stack, 120, |s| s.host.client(alfa).footer.plain_text());
+        assert_eq!(seen, ["Ping 17"]);
+    }
+
+    #[test]
+    fn parse_changes_nothing_players_see() {
+        let lines = "header = []\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
+        let mut stack = tablist(lines, FakePie::with(&[("%player_ping%", "17")]));
+        let alfa = stack.host.join("Alfa");
+        stack.ticks(40);
+        let lang = crate::driver::lang("en");
+        for _ in 0..3 {
+            let args = ["Alfa".to_string(), "%player_health%".to_string()];
+            let reply = crate::driver::commands::parse::reply(&lang, &stack.state, &mut stack.host, None, &args);
+            assert!(reply.plain().contains("Nobody answers"), "{}", reply.plain());
+        }
+        let seen = watch(&mut stack, 40, |s| s.host.client(alfa).footer.plain_text());
+        assert_eq!(seen, ["Ping 17"]);
+    }
+
+    #[test]
+    fn value_of_some_players_only_stays() {
+        let lines = "header = []\nfooter = []\nname = \"%clan_tag%{name}\"\nsort-by = \"\"\n";
+        let mut pie = FakePie::default();
+        pie.per_player.insert(("%clan_tag%".into(), "Alfa".into()), "[C]".into());
+        let mut stack = tablist(lines, pie);
+        let alfa = stack.host.join("Alfa");
+        stack.ticks(7);
+        // Players join one by one, so batches carry one player each.
+        let mut beta = alfa;
+        for nick in ["Beta", "Gamma", "Delta", "Echo"] {
+            let uuid = stack.host.join(nick);
+            if nick == "Beta" {
+                beta = uuid;
+            }
+            stack.ticks(7);
+        }
+        stack.ticks(40);
+        let name_of_alfa = |s: &Stack| {
+            let entry = s.host.client(beta).entries.get(&alfa);
+            entry.map(|e| e.display.as_ref().map_or(e.name.clone(), |c| c.plain_text())).unwrap_or_default()
+        };
+        let seen = watch(&mut stack, 120, name_of_alfa);
+        assert_eq!(seen, ["[C]Alfa"]);
     }
 
     #[test]
