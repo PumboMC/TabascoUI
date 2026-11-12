@@ -1,10 +1,15 @@
 //! `commit`: the one way a configuration replaces the running one, at the
-//! start, on `/pt reload` and later on imports.
+//! start, on `/pt reload` and on `/pt import`.
+
+use std::collections::BTreeMap;
+
+use serde_json::Value;
 
 use super::Core;
 use crate::api::ModuleIn;
 use crate::api::config::{Candidate, Problem, Summary};
 use crate::config::commit::check;
+use crate::config::schema;
 use crate::config::types::Settings;
 
 impl Core {
@@ -28,7 +33,23 @@ impl Core {
         self.retake_rights();
         // Values nothing watches any more go; the others keep what they know.
         self.values.sweep();
+        self.running = candidate;
         Ok(Summary { warnings: checked.warnings })
+    }
+
+    /// The check of [`Core::commit`] alone: nothing changes.
+    pub fn check(&self, candidate: &Candidate) -> Result<Summary, Vec<Problem>> {
+        check(candidate, &self.modules).map(|checked| Summary { warnings: checked.warnings })
+    }
+
+    /// The candidate of the running configuration: what the last commit applied.
+    pub fn running(&self) -> &Candidate {
+        &self.running
+    }
+
+    /// The schema of every config file.
+    pub fn schemas(&self) -> BTreeMap<String, Value> {
+        schema::files(&self.modules)
     }
 
     pub fn settings(&self) -> &Settings {

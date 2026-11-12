@@ -12,8 +12,10 @@
 | `/pt toggle <what> [player]` | Hides a part of the screen for the player, or shows it again: `scoreboard`. Without a player it is the one who sends it. The choice is kept in `data/players.json` and lasts across restarts. | `pumbotabasco:toggle`; for another player also `pumbotabasco:toggle.others` |
 | `/pt cpu` | Where the time of PumboTabasco went since the start, and what waits to be sent. | `pumbotabasco:cpu` |
 | `/pt pack` | Builds the pack of the images in `images/`: `pack/pumbotabasco.zip`, and the same files in `pack/files/`. Prints its SHA-1 and the three keys for `pumpkin.toml`; see [Images](configuration.md#images). | `pumbotabasco:pack` |
+| `/pt export` | Writes the running configuration to one file, `export/pumbotabasco-<date>-<time>.json` (UTC): every config file with its schema, and the name and SHA-1 of each image. The images themselves stay in `images/`. | `pumbotabasco:export` |
+| `/pt import <file>` | Reads a file of `/pt export` from `import/` (`.json` may be left out) and checks it whole. Only then it copies the config files to `backup/<date>-<time>/`, writes the files of the document with a comment above each key, and reads them like `/pt reload`. A file with an error changes nothing and the reply names the error. | `pumbotabasco:import` |
 
-Every player has `pumbotabasco:command` and `pumbotabasco:toggle`: `/pt` lists the commands he may use, and he can run `/pt version` and hide parts of his own screen with `/pt toggle`. Operators of level 3 have every permission. With PumboPerms you give them, or take them, like any other node:
+Every player has `pumbotabasco:command` and `pumbotabasco:toggle`: `/pt` lists the commands he may use, and he can run `/pt version` and hide parts of his own screen with `/pt toggle`. Operators of level 3 have every permission but `pumbotabasco:export` and `pumbotabasco:import`, which write and replace the config files: those are for operators of level 4. With PumboPerms you give them, or take them, like any other node:
 
 ```
 /pp group admin permission set pumbotabasco:reload

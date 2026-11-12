@@ -8,6 +8,7 @@ use pumbo_common::lang::Lang;
 use pumbo_common::rich::Text;
 use pumbo_common::style;
 use pumbo_common::text::Args;
+use pumbo_tabasco_core::api::config::Problem;
 
 use super::Run;
 use crate::driver::files::{self, SHIPPED};
@@ -41,17 +42,21 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
             }
             text
         }
-        Err(problems) => {
-            for problem in &problems {
-                host.log(Level::Warn, &format!("PumboTabasco: {problem}"));
-            }
-            let errors: Vec<_> = problems.iter().filter(|p| !p.warning).collect();
-            let first = errors.first().map(|p| p.to_string()).unwrap_or_default();
-            let mut text = style::error(lang, "command-reload-failed", &Args::new().arg(style::value(first)));
-            if errors.len() > 1 {
-                text.lines.extend(style::error(lang, "reload-more", &Args::new().arg(errors.len() - 1)).lines);
-            }
-            text
-        }
+        Err(problems) => refused(lang, host, "command-reload-failed", &problems),
     }
+}
+
+/// A set of files refused: every problem goes to the log, the reply (the
+/// message `key`) names the first error and counts the rest.
+pub fn refused(lang: &Lang, host: &mut impl Host, key: &str, problems: &[Problem]) -> Text {
+    for problem in problems {
+        host.log(Level::Warn, &format!("PumboTabasco: {problem}"));
+    }
+    let errors: Vec<_> = problems.iter().filter(|p| !p.warning).collect();
+    let first = errors.first().map(|p| p.to_string()).unwrap_or_default();
+    let mut text = style::error(lang, key, &Args::new().arg(style::value(first)));
+    if errors.len() > 1 {
+        text.lines.extend(style::error(lang, "reload-more", &Args::new().arg(errors.len() - 1)).lines);
+    }
+    text
 }
