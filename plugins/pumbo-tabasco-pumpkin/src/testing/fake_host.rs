@@ -3,7 +3,7 @@
 //! [`ClientModel`] of the player, which flags what a vanilla client refuses.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Text;
@@ -57,6 +57,9 @@ pub struct FakeHost {
     pub memory_reads: u32,
     /// Calls of `players()`: each one reads every player of the server.
     pub players_calls: Cell<u32>,
+    /// Clients that stopped reading, and the calls that waited for a client.
+    pub(super) stalled: BTreeSet<Uuid>,
+    pub waiting_calls: u32,
     /// The handler of the plugin for messages of other plugins.
     inbox: Inbox,
 }

@@ -103,6 +103,10 @@ impl HostTab for FakeHost {
         self.tab.entry(player).or_default().latency = ms;
         self.send_to_world(player, Packet::InfoLatency { player, ms });
     }
+
+    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
+        self.forget_waiting(player, entries);
+    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,8 @@
 //! What the driver needs from the server: four small traits and their sum.
 //! The WIT binding implements them with calls of the plugin API and nothing
 //! else; the fake host of the tests implements them with the measured bugs of
-//! Pumpkin. None of these calls waits for a client.
+//! Pumpkin. One call waits for a client, and says so in its name:
+//! `forget_entries_waiting`.
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Text;
@@ -107,6 +108,10 @@ pub trait HostTab {
     fn tab_name(&mut self, player: Uuid, name: Option<&Text>);
     fn tab_order(&mut self, player: Uuid, order: i32);
     fn tab_latency(&mut self, player: Uuid, ms: i32);
+    /// Removes `entries` from the list of `player`. The only call that waits
+    /// for the client (`send-packet`): a client that stopped reading holds it,
+    /// and every plugin with it, for about 50 s (T9).
+    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]);
 }
 
 /// Teams, objectives and scores.

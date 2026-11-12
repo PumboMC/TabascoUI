@@ -8,6 +8,7 @@ pub mod fake_events;
 pub mod fake_host;
 pub mod fake_perms;
 pub mod fake_pie;
+pub mod fake_stall;
 pub mod fake_tab;
 pub mod probe_module;
 pub mod scenario;

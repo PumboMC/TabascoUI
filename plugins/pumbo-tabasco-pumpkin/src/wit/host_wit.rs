@@ -6,6 +6,7 @@ use std::time::Instant;
 use pumbo_common::id::Uuid;
 use pumpkin_plugin_api::common::GameMode as ApiGameMode;
 use pumpkin_plugin_api::ipc;
+use pumpkin_plugin_api::java_packets::{CRemovePlayerInfo, ClientboundPacket};
 use pumpkin_plugin_api::logging::{LogLevel, log};
 use pumpkin_plugin_api::player::ChatMode as ApiChatMode;
 use pumpkin_plugin_api::scoreboard::{
@@ -157,6 +158,19 @@ impl HostTab for WitHost<'_> {
     fn tab_latency(&mut self, player: Uuid, ms: i32) {
         if let Some(p) = self.player(player) {
             p.set_tab_list_latency(ms);
+        }
+    }
+
+    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
+        let players = entries
+            .iter()
+            .map(|e| {
+                let (high, low) = e.high_low();
+                pumpkin_plugin_api::uuid::Uuid { high, low }
+            })
+            .collect();
+        if let Some(java) = self.player(player).and_then(|p| p.as_java()) {
+            java.send_packet(&ClientboundPacket::CRemovePlayerInfo(CRemovePlayerInfo { players }));
         }
     }
 }
