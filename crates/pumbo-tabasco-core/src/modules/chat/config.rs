@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ChatConfig {
+    /// The look of a link a player may click, in codes or tags: its colors and decorations; a click, a hover or a
+    /// font in it stays out. Empty: the look of the text around the link.
+    pub link_style: String,
     /// The formats of a chat line: a message goes out in the first one whose `when` holds for the sender.
     pub formats: Vec<Format>,
     /// `@` and the nick of a player online: he sees his name highlighted.
@@ -44,6 +47,7 @@ pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><cl
 impl Default for ChatConfig {
     fn default() -> Self {
         ChatConfig {
+            link_style: "<white><underlined>".into(),
             formats: vec![Format { when: String::new(), format: SHIPPED.into() }],
             mentions: Mentions::default(),
         }

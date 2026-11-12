@@ -52,9 +52,11 @@ impl Module for Chat {
         schema_of::<ChatConfig>()
     }
 
+    /// The formats, and the look of links, checked like any text.
     fn templates(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
-        config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].format"), f.format)).collect()
+        let formats = config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].format"), f.format));
+        formats.chain([("link-style".to_string(), config.link_style)]).collect()
     }
 
     fn when(&self, section: &Value) -> Vec<(String, String)> {
@@ -164,13 +166,14 @@ impl Chat {
     fn chat(&self, from: PlayerId, message: &str, rights: &[String], out: &mut Vec<ModuleOut>) {
         let held = Rights::of(rights);
         let Some(format) = self.format_of(from) else { return };
-        let Some(line) = format::line(format, &message::markup(message, &held, |_| None)) else { return };
+        let look = message::look(&self.config.link_style);
+        let Some(line) = format::line(format, &message::markup(message, &held, &look, |_| None)) else { return };
         let mut own = Vec::new();
         let highlight = &self.config.mentions.highlight;
         if rights.iter().any(|r| r == mention::NODE) && !highlight.is_empty() {
             for id in mention::mentioned(message, &self.players, from) {
                 let Some(nick) = self.players.get(&id) else { continue };
-                let markup = message::markup(message, &held, |word| mention::highlight(word, nick, highlight));
+                let markup = message::markup(message, &held, &look, |word| mention::highlight(word, nick, highlight));
                 own.extend(format::line(format, &markup).map(|text| (id, text)));
             }
         }
@@ -189,7 +192,7 @@ impl Chat {
 #[cfg(test)]
 mod tests {
     use pumbo_common::id::Uuid;
-    use pumbo_text::{ClickEvent, Component, HoverEvent};
+    use pumbo_text::{ClickEvent, Color, Component, HoverEvent, NamedColor};
 
     use super::*;
     use crate::api::config::Candidate;
@@ -380,6 +383,32 @@ mod tests {
         let lines = say(&mut core, alfa, "hi @Beta");
         assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines.iter().all(|(_, text)| yellow(text).is_empty()), "{lines:?}");
+    }
+
+    #[test]
+    fn link_in_a_gray_message_is_white_and_underlined() {
+        let link = "https://example.com/a";
+        // The shipped look, and one of an admin with a click that stays out: the link opens.
+        let looks = [
+            ("", NamedColor::White, Some(true), None),
+            ("link-style = \"&b&l<click:run_command:'/op'>\"\n", NamedColor::Aqua, None, Some(true)),
+        ];
+        for (look, color, underlined, bold) in looks {
+            let mut core = core(&format!("{look}[[formats]]\nformat = \"{{name}}: &7{{message}}\"\n"), "");
+            let alfa = join(&mut core, "Alfa");
+            answer(&mut core, 0, |_, p| Some((crate::values::permission_node(p)? == message::LINK).to_string()));
+            let lines = say(&mut core, alfa, &format!("see {link} now"));
+            let [(_, text)] = lines.as_slice() else { panic!("one receiver: {lines:?}") };
+            let style = &part(text.component(), link).expect("the link").style;
+            assert_eq!(
+                (style.color, style.underlined, style.bold),
+                (Some(Color::Named(color)), underlined, bold),
+                "{look}"
+            );
+            assert_eq!(style.click_event, Some(ClickEvent::OpenUrl(link.into())), "{look}");
+            let after = &part(text.component(), " now").expect("the text after it").style;
+            assert_eq!((after.color, after.underlined), (Some(Color::Named(NamedColor::Gray)), None), "{look}");
+        }
     }
 
     #[test]

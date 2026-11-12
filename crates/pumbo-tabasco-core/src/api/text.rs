@@ -2,6 +2,7 @@
 
 use pumbo_text::Component;
 
+pub use crate::text::codes::to_tags;
 pub use crate::text::rules::{MAX_BYTES, link_ok, private_use};
 use crate::text::{rules, sanitize};
 

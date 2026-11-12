@@ -8,7 +8,8 @@
 use pumbo_common::text::{self as codes, Style};
 use pumbo_text::template::escape_mini;
 
-use crate::api::text::{link_ok, private_use};
+use crate::api::Text;
+use crate::api::text::{link_ok, private_use, to_tags};
 
 pub const COLOR: &str = "pumbotabasco:chat.color";
 pub const FORMAT: &str = "pumbotabasco:chat.format";
@@ -31,29 +32,53 @@ impl Rights {
 }
 
 /// The message as markup. `word` makes the markup of a word of its own (a
-/// mention); a link and every other word are made here.
-pub fn markup(message: &str, rights: &Rights, word: impl Fn(&str) -> Option<String>) -> String {
+/// mention); a link, in the tags of `look`, and every other word are made here.
+pub fn markup(message: &str, rights: &Rights, look: &[String], word: impl Fn(&str) -> Option<String>) -> String {
     let kept: String = message.chars().filter(|c| *c != '§' && !c.is_control()).collect();
     let kept = if rights.format { kept } else { without_private_use(&kept) };
     let mut out = String::with_capacity(kept.len());
     for span in codes::parse(&allowed(&kept, rights)) {
-        let tags = tags(&span.style);
-        for tag in &tags {
-            out.push_str(&format!("<{tag}>"));
-        }
+        let mut inner = String::new();
         for piece in span.text.split_inclusive(char::is_whitespace) {
             let (text, url) = split(piece, rights);
             let w = text.trim_end_matches(char::is_whitespace);
             if !w.is_empty() {
-                out.push_str(&word(w).unwrap_or_else(|| escape_mini(w)));
+                inner.push_str(&word(w).unwrap_or_else(|| escape_mini(w)));
             }
-            out.push_str(&url.map_or_else(|| escape_mini(text.get(w.len()..).unwrap_or_default()), link));
+            let gap = text.get(w.len()..).unwrap_or_default();
+            inner.push_str(&url.map_or_else(|| escape_mini(gap), |u| link(u, look)));
         }
-        for tag in tags.iter().rev() {
-            out.push_str(&format!("</{}>", tag.split(':').next().unwrap_or_default()));
-        }
+        out.push_str(&wrapped(&tags(&span.style), &inner));
     }
     out
+}
+
+/// The look of a link (`link-style`): the colors and decorations that hold at
+/// the end of the markup of an admin, as tags. A click, a hover, a font or an
+/// insertion in it stays out, so a link opens its own address.
+pub fn look(style: &str) -> Vec<String> {
+    let Ok(text) = Text::new(&to_tags(&format!("{style}x")).0) else { return Vec::new() };
+    let c = text.component();
+    let s = &c.extra.last().unwrap_or(c).style;
+    let color = s.color.map(|c| format!("color:{}", c.serialize()));
+    let decorations = [
+        (s.bold, "bold"),
+        (s.italic, "italic"),
+        (s.underlined, "underlined"),
+        (s.strikethrough, "strikethrough"),
+        (s.obfuscated, "obfuscated"),
+    ];
+    let decorations =
+        decorations.into_iter().filter_map(|(on, tag)| Some(if on? { tag.into() } else { format!("!{tag}") }));
+    color.into_iter().chain(decorations).collect()
+}
+
+/// `inner` in `tags`, each closed again.
+fn wrapped(tags: &[String], inner: &str) -> String {
+    let open: String = tags.iter().map(|tag| format!("<{tag}>")).collect();
+    let close: String =
+        tags.iter().rev().map(|tag| format!("</{}>", tag.split(':').next().unwrap_or_default())).collect();
+    format!("{open}{inner}{close}")
 }
 
 /// The text without the characters of the private use areas. The spaces
@@ -147,13 +172,13 @@ fn tags(style: &Style) -> Vec<String> {
     color.into_iter().chain(styles.into_iter().filter(|(on, _)| *on).map(|(_, tag)| tag.to_string())).collect()
 }
 
-/// A link that passed [`link_ok`], clickable and underlined, and the space
+/// A link that passed [`link_ok`], clickable and in its look, and the space
 /// after it.
-fn link(piece: &str) -> String {
+fn link(piece: &str, look: &[String]) -> String {
     let url = piece.trim_end_matches(char::is_whitespace);
     let quoted = url.replace('\\', "\\\\").replace('\'', "\\'");
     let gap = escape_mini(piece.get(url.len()..).unwrap_or_default());
-    format!("<click:open_url:'{quoted}'><underlined>{}</underlined></click>{gap}", escape_mini(url))
+    format!("<click:open_url:'{quoted}'>{}</click>{gap}", wrapped(look, &escape_mini(url)))
 }
 
 #[cfg(test)]
@@ -171,7 +196,7 @@ mod tests {
     }
 
     fn line(message: &str, rights: Rights) -> Text {
-        text(&markup(message, &rights, |_| None))
+        text(&markup(message, &rights, &[], |_| None))
     }
 
     /// Every click of a component, also inside hover texts.
@@ -220,7 +245,7 @@ mod tests {
         assert_eq!(clicks(t.component()), wanted);
         // Without the node a good link is text too.
         assert_eq!(clicks(line(message, NONE).component()), []);
-        // With colors on too, a code before a link colors it and the `&` of a link stays in it.
+        // With colors on and no look, a code before a link colors it; the `&` of a link stays in it.
         let both = Rights { color: true, link: true, format: false };
         let t = line("&ahttps://example.com/?a=1&b=2 see:https://example.com", both);
         assert_eq!(t.plain(), "https://example.com/?a=1&b=2 see:https://example.com");
@@ -320,7 +345,7 @@ mod tests {
             link: bool,
         ) {
             let message = parts.concat();
-            let markup = markup(&message, &Rights { color, format, link }, |_| None);
+            let markup = markup(&message, &Rights { color, format, link }, &look("<white><underlined>"), |_| None);
             let (_, rejected) = crate::text::sanitize(&markup);
             prop_assert_eq!(rejected, Vec::<String>::new(), "{}", markup);
             if let Ok(t) = Text::new(&markup) {

@@ -157,6 +157,7 @@ The lines of chat, while `features.chat` is on. PumboTabasco cancels the message
 
 | Key | Default | What it does |
 | --- | --- | --- |
+| `link-style` | `"<white><underlined>"` | The look of a link a player may click, in codes or tags: `"&b&n"`, `"<#55ffff><bold>"`. Only its colors and decorations count; a click, a hover or a font in it is left out, so a link always opens its address. Without a color a link takes the color of the text around it; `""` gives it the look of that text. Put it at the top of the file, above the tables. |
 | `formats` | one format | The formats of a chat line, as a list of `[[formats]]` tables. A message goes out in the first format whose `when` holds for the sender; when none holds, the server sends the line itself. |
 | `mentions` | a table | How a mentioned player sees the mention. |
 
@@ -197,7 +198,7 @@ A message is text: tags a player writes show as written. Permissions give more:
 | `pumbotabasco:chat.mention` | every player | Mentions with `@`. |
 | `pumbotabasco:chat.color` | nobody until you give it | Color codes: `&c`, `&#f28c28`. |
 | `pumbotabasco:chat.format` | nobody until you give it | Style codes (`&l`, `&o`, `&n`, `&m`, `&k`) and the characters of the private use areas of Unicode. |
-| `pumbotabasco:chat.link` | nobody until you give it | A link that starts with `http://` or `https://` can be clicked. A link a client would refuse stays text. |
+| `pumbotabasco:chat.link` | nobody until you give it | A link that starts with `http://` or `https://` can be clicked and shows in `link-style`. A link a client would refuse stays text. |
 
 With PumboPerms: `/pp group vip permission set pumbotabasco:chat.color`.
 
