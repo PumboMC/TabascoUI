@@ -36,14 +36,14 @@ impl Template {
             match part {
                 Part::Markup(markup) => out.push_str(markup),
                 Part::Value(p) => match ask(Ask::Value(p)) {
-                    Fill::Value(value) => out.push_str(&rich::mini(&value)),
+                    Fill::Value(value) => out.push_str(&value_markup(&value)),
                     Fill::Unresolved if keep => out.push_str(&escape_mini(&p.written())),
                     Fill::Unresolved => {}
                     Fill::Pending => return None,
                 },
                 // Empty without an answer, also with `keep`.
                 Part::Soft(p) => match ask(Ask::Value(p)) {
-                    Fill::Value(value) => out.push_str(&rich::mini(&value)),
+                    Fill::Value(value) => out.push_str(&value_markup(&value)),
                     Fill::Unresolved => {}
                     Fill::Pending => return None,
                 },
@@ -67,4 +67,10 @@ impl Template {
         }
         Some(out)
     }
+}
+
+/// A value as markup: without `§`, which a vanilla client reads as a code
+/// inside the text of a component, and through `rich::mini`.
+fn value_markup(value: &str) -> String {
+    rich::mini(&value.replace('§', ""))
 }
