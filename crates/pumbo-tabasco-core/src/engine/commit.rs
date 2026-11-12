@@ -17,6 +17,8 @@ impl Core {
         // The modules state everything again into a new state; clients keep
         // what they show until it is complete.
         self.view.begin(&self.roster);
+        let files = self.modules.iter().map(|m| m.file());
+        self.sections = files.zip(&checked.sections).filter_map(|(f, s)| Some((f?, s.clone()))).collect();
         for (i, section) in checked.sections.into_iter().enumerate() {
             self.tell(Some(i), ModuleIn::Configure(section));
         }

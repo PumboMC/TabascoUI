@@ -12,6 +12,7 @@ use super::own::Own;
 use super::ping;
 use super::quirks::{self, Workarounds};
 use super::source::Links;
+use super::waiting::TabForget;
 
 #[derive(Debug)]
 pub struct State {
@@ -29,6 +30,8 @@ pub struct State {
     pub links: Links,
     /// The values of the own placeholders.
     pub own: Own,
+    /// Stale entries to remove, by the tick task (`clean-stale-entries`).
+    pub waiting: Vec<TabForget>,
 }
 
 impl State {
@@ -43,6 +46,7 @@ impl State {
             pings: ping::Sent::new(),
             links: Links::default(),
             own: Own::default(),
+            waiting: Vec::new(),
         }
     }
 }

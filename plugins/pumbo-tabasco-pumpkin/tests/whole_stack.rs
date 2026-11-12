@@ -29,6 +29,7 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
         1 => prop::sample::select(vec![None, Some(PermsMode::Answers), Some(PermsMode::ProxyRules), Some(PermsMode::Busy), Some(PermsMode::Gone)])
             .prop_map(Act::Perms),
         1 => (0..NICKS.len()).prop_map(Act::OnRequest),
+        1 => (0..NICKS.len()).prop_map(Act::Stall),
     ];
     prop::collection::vec(act, 1..len)
 }
@@ -50,6 +51,18 @@ proptest! {
         }
         stack.calm();
         prop_assert_eq!(broken(&stack), Vec::<String>::new());
+    }
+
+    /// Every file the plugin ships, read as at the first start: nothing in
+    /// them waits for a client, also not for one that stopped reading.
+    #[test]
+    fn shipped_files_never_wait_for_a_client(run in acts(40)) {
+        let mut stack = Stack::shipped();
+        for act in &run {
+            stack.act(act);
+        }
+        stack.calm();
+        prop_assert_eq!(stack.host.waiting_calls, 0);
     }
 
     #[test]
@@ -140,6 +153,7 @@ fn acts_cover_every_actor() {
         Act::Restart,
         Act::Pie(None),
         Act::OnRequest(0),
+        Act::Stall(0),
         Act::LeaveSilently(4),
     ];
     for act in acts {
