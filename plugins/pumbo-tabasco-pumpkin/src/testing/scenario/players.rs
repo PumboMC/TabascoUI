@@ -25,6 +25,8 @@ pub enum Act {
     Ticks(u8),
     /// The owner reloads one of the configurations of [`super::reload::CONFIGS`].
     Reload(usize),
+    /// The owner unloads the plugin and loads it again.
+    Restart,
 }
 
 impl Stack {
@@ -68,6 +70,7 @@ impl Stack {
             }
             Act::Ticks(n) => self.ticks(u32::from(*n)),
             Act::Reload(i) => self.reload(*i),
+            Act::Restart => self.restart(),
         }
     }
 }

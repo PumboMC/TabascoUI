@@ -8,12 +8,10 @@ use pumpkin_plugin_api::permissions::{FS_READ_DATA, FS_WRITE_DATA};
 use pumpkin_plugin_api::scheduler::SchedulerExt;
 use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
 
-use super::host_wit::{WitHost, facts};
+use super::host_wit::WitHost;
 use super::{commands, events};
-use crate::driver::files::{self, SHIPPED};
-use crate::driver::host::{HostBase, Level};
-use crate::driver::pump;
-use crate::driver::state::{State, with};
+use crate::driver::state::State;
+use crate::driver::{lifecycle, pump};
 
 thread_local! {
     /// The state of the driver; every entry takes it with `try_borrow_mut`.
@@ -42,27 +40,11 @@ impl Plugin for PumboTabasco {
     fn on_load(&self, context: Context) -> Result<(), String> {
         let dir = context.get_data_folder();
         let server = context.get_server();
-        // The configuration before the commands and the players that need it.
-        STATE.with(|state| {
-            let host = &mut WitHost::new(&server);
-            let version = host.version();
-            let start = |s: &mut State| {
-                *s = State::new(&version);
-                let mut log = files::start(Path::new(&dir), SHIPPED, &mut s.core);
-                log.extend(s.workarounds.warning(&version).map(|line| (Level::Warn, line)));
-                log
-            };
-            for (level, line) in with(state, host, start).unwrap_or_default() {
-                host.log(level, &line);
-            }
-        });
+        // The configuration, then the players online already (`plugin load`
+        // on a running server) with the teams the server holds for them.
+        STATE.with(|state| lifecycle::start(state, &mut WitHost::new(&server), Path::new(&dir)));
         commands::register(&context, &dir);
         events::register(&context)?;
-        // Players online already (`plugin load` on a running server).
-        for player in server.get_all_players() {
-            let facts = facts(&player);
-            STATE.with(|state| pump::joined(state, &mut WitHost::new(&server), &facts));
-        }
         context.schedule_repeating_task(1, 1, |server| {
             STATE.with(|state| pump::tick(state, &mut WitHost::new(&server)));
         });
@@ -77,8 +59,11 @@ impl Plugin for PumboTabasco {
         Ok(())
     }
 
-    fn on_unload(&self, _context: Context) -> Result<(), String> {
+    /// Header, sidebar and names go, one round of calls per player.
+    fn on_unload(&self, context: Context) -> Result<(), String> {
+        let server = context.get_server();
         STATE.with(|state| {
+            lifecycle::stop(state, &mut WitHost::new(&server));
             if let Ok(mut s) = state.try_borrow_mut() {
                 *s = State::default();
             }
