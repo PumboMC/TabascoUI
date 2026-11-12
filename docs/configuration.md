@@ -217,13 +217,14 @@ format = "{prefix}{name}{suffix}&7: &f{message}"
 
 The shipped format adds a hover and a click to the name: the click puts `/msg <nick> ` into the chat box. A format is ready once every value it shows has an answer; a message that comes before that goes out the way the server sends it. Put `{message}` in the text of the line, not inside a tag. A format without `{message}` gets a warning.
 
-`[mentions]` has one key:
+`[mentions]` has two keys:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `highlight` | `"&e"` | The color codes a mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`. `""` turns the highlight and the suggested nicks off. |
+| `highlight` | `"&e"` | The color codes a mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`. `""` turns mentions off: no highlight, no look for the others and no suggested nicks. |
+| `others` | `""` | The color codes everyone else sees the mention in, the sender too: `&f` shows `@Steve` white to all while Steve keeps the highlight. `""`: the color of the message. |
 
-`@` and the nick of a player online mentions him, in any case, when the nick ends there or before a sign that is no letter, digit or `_`: `@Steve,` mentions Steve, `@Steve2` does not. The mentioned player gets the same line with the mention in the highlight; the others see it as written. The sender needs `pumbotabasco:chat.mention`. A mention has no sound: playing one from a plugin stops the plugin on the Pumpkin releases of today.
+`@` and the nick of a player online mentions him, in any case, when the nick ends there or before a sign that is no letter, digit or `_`: `@Steve,` mentions Steve, `@Steve2` does not. The mentioned player gets the same line with the mention in the highlight; the others see it in `others`, or as written when it is empty. A line that mentions two players shows each of them his own mention in the highlight and the other in `others`. The sender needs `pumbotabasco:chat.mention`. A mention has no sound: playing one from a plugin stops the plugin on the Pumpkin releases of today.
 
 After `@` the chat box offers the nicks of the players online, as `@<nick>`. PumboTabasco sends each player his list after a join or a leave, one player per tick, through a call that waits for the client: a player whose connection stalls holds every plugin for about 50 seconds, the same risk as `clean-stale-entries`, and the log names him when it takes longer than 250 ms. With chat off, or with `highlight = ""`, nothing is sent.
 

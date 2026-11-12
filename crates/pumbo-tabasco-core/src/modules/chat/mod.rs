@@ -162,21 +162,25 @@ impl Chat {
     }
 
     /// The line of a message for everyone, and the own line of every player
-    /// it mentions.
+    /// it mentions: his mention in `highlight`, every other in `others`.
     fn chat(&self, from: PlayerId, message: &str, rights: &[String], out: &mut Vec<ModuleOut>) {
         let held = Rights::of(rights);
         let Some(format) = self.format_of(from) else { return };
         let look = message::look(&self.config.link_style);
-        let Some(line) = format::line(format, &message::markup(message, &held, &look, |_| None)) else { return };
-        let mut own = Vec::new();
-        let highlight = &self.config.mentions.highlight;
-        if rights.iter().any(|r| r == mention::NODE) && !highlight.is_empty() {
-            for id in mention::mentioned(message, &self.players, from) {
-                let Some(nick) = self.players.get(&id) else { continue };
-                let markup = message::markup(message, &held, &look, |word| mention::highlight(word, nick, highlight));
-                own.extend(format::line(format, &markup).map(|text| (id, text)));
-            }
-        }
+        let Mentions { highlight, others } = &self.config.mentions;
+        let on = rights.iter().any(|r| r == mention::NODE) && !highlight.is_empty();
+        let mentioned = if on { mention::mentioned(message, &self.players, from) } else { Vec::new() };
+        // `others` empty gives the mention as written, in the color of the message.
+        let line_for = |viewer: Option<PlayerId>| {
+            let nick = |id: &PlayerId| self.players.get(id).map(String::as_str);
+            let markup = message::markup(message, &held, &look, |word| {
+                let own = viewer.as_ref().and_then(nick).and_then(|n| mention::highlight(word, n, highlight));
+                own.or_else(|| mentioned.iter().find_map(|id| mention::highlight(word, nick(id)?, others)))
+            });
+            format::line(format, &markup)
+        };
+        let Some(line) = line_for(None) else { return };
+        let own = mentioned.iter().filter_map(|id| Some((*id, line_for(Some(*id))?))).collect();
         out.push(ModuleOut::Deliver { line, highlight_for: own });
     }
 
@@ -337,9 +341,10 @@ mod tests {
         assert!(lines.iter().all(|(_, t)| t.plain() == "Beta: &cred &lbold" && !red(t)), "{lines:?}");
     }
 
-    /// Alfa, Beta, Gamma and Gamma2 with the shipped highlight; Alfa holds `rights`.
-    fn mentions(rights: &'static [&'static str]) -> (Core, [PlayerId; 4]) {
-        let mut core = core("[[formats]]\nformat = \"{name}: {message}\"\n", "");
+    /// Alfa, Beta, Gamma and Gamma2 with the shipped highlight and `table` in
+    /// `chat.toml`; Alfa holds `rights`.
+    fn mentions(table: &str, rights: &'static [&'static str]) -> (Core, [PlayerId; 4]) {
+        let mut core = core(&format!("{table}[[formats]]\nformat = \"{{name}}: {{message}}\"\n"), "");
         let ids = ["Alfa", "Beta", "Gamma", "Gamma2"].map(|nick| join(&mut core, nick));
         answer(&mut core, 0, |nick, p| {
             let node = crate::values::permission_node(p)?;
@@ -349,20 +354,25 @@ mod tests {
     }
 
     fn yellow(t: &Text) -> Vec<String> {
-        fn walk(c: &Component, out: &mut Vec<String>) {
-            if c.style.color == Some(pumbo_text::Color::Rgb(0xFFFF55)) {
+        colored(t, 0xFFFF55)
+    }
+
+    /// The texts of `t` in the color `rgb`.
+    fn colored(t: &Text, rgb: u32) -> Vec<String> {
+        fn walk(c: &Component, rgb: u32, out: &mut Vec<String>) {
+            if c.style.color == Some(pumbo_text::Color::Rgb(rgb)) {
                 out.push(c.plain_text());
             }
-            c.extra.iter().for_each(|child| walk(child, out));
+            c.extra.iter().for_each(|child| walk(child, rgb, out));
         }
         let mut out = Vec::new();
-        walk(t.component(), &mut out);
+        walk(t.component(), rgb, &mut out);
         out
     }
 
     #[test]
     fn only_the_mentioned_player_gets_the_highlight() {
-        let (mut core, [alfa, ..]) = mentions(&["pumbotabasco:chat.mention"]);
+        let (mut core, [alfa, ..]) = mentions("", &["pumbotabasco:chat.mention"]);
         let lines = say(&mut core, alfa, "hi @beta, @Gamma2 and @Gam @Alfa");
         assert_eq!(lines.len(), 4, "{lines:?}");
         for (nick, text) in &lines {
@@ -379,10 +389,32 @@ mod tests {
 
     #[test]
     fn mention_needs_its_node() {
-        let (mut core, [alfa, ..]) = mentions(&["pumbotabasco:chat.color"]);
+        let (mut core, [alfa, ..]) = mentions("", &["pumbotabasco:chat.color"]);
         let lines = say(&mut core, alfa, "hi @Beta");
         assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines.iter().all(|(_, text)| yellow(text).is_empty()), "{lines:?}");
+    }
+
+    #[test]
+    fn others_see_a_mention_in_a_look_of_their_own() {
+        let white = "[mentions]\nothers = \"&f\"\n";
+        let (mut core, [alfa, ..]) = mentions(white, &["pumbotabasco:chat.mention"]);
+        let lines = say(&mut core, alfa, "hi @beta, @Gamma2 and @Gam @Alfa");
+        assert_eq!(lines.len(), 4, "{lines:?}");
+        for (nick, text) in &lines {
+            // A mentioned player keeps his highlight and sees the other mention as everyone else does.
+            let (own, others): (&[&str], &[&str]) = match nick.as_str() {
+                "Beta" => (&["@beta"], &["@Gamma2"]),
+                "Gamma2" => (&["@Gamma2"], &["@beta"]),
+                _ => (&[], &["@beta", "@Gamma2"]),
+            };
+            assert_eq!(yellow(text), own, "{nick}: {text:?}");
+            assert_eq!(colored(text, 0xFFFFFF), others, "{nick}: {text:?}");
+        }
+        // Without the node of mentions nothing is a mention.
+        let (mut core, [alfa, ..]) = mentions(white, &[]);
+        let lines = say(&mut core, alfa, "hi @Beta");
+        assert!(lines.iter().all(|(_, text)| colored(text, 0xFFFFFF).is_empty()), "{lines:?}");
     }
 
     #[test]

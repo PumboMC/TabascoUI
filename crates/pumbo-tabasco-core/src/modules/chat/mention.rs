@@ -1,8 +1,9 @@
 //! Mentions (decision D6): `@` and the nick of a player online, in any case,
 //! where the nick ends with the word or before a sign that is no letter,
 //! digit or `_`. The mentioned player sees the mention highlighted, the
-//! others see the line as it is. No sound: `play-sound` stops a plugin on
-//! every Pumpkin release, and a packet would wait for the client (T4, T9).
+//! others in the codes of `others`, as written without them. No sound:
+//! `play-sound` stops a plugin on every Pumpkin release, and a packet would
+//! wait for the client (T4, T9).
 
 use std::collections::BTreeMap;
 
@@ -28,10 +29,10 @@ pub fn mentioned(message: &str, players: &BTreeMap<PlayerId, String>, sender: Pl
     players.iter().filter(|(id, nick)| **id != sender && named(nick)).map(|(id, _)| *id).collect()
 }
 
-/// The markup of `word` for the player `nick` when it mentions him: the
-/// mention in the codes of `highlight`, the rest of the word as written.
-pub fn highlight(word: &str, nick: &str, highlight: &str) -> Option<String> {
+/// The markup of `word` when it mentions the player `nick`: the mention in
+/// the color codes `codes`, the rest of the word as written.
+pub fn highlight(word: &str, nick: &str, codes: &str) -> Option<String> {
     let len = at_start(word, nick)?;
     let (mention, rest) = (word.get(..len)?, word.get(len..)?);
-    Some(format!("{}{}", rich::mini(&format!("{highlight}{}", mention.replace('&', "&&"))), escape_mini(rest)))
+    Some(format!("{}{}", rich::mini(&format!("{codes}{}", mention.replace('&', "&&"))), escape_mini(rest)))
 }
