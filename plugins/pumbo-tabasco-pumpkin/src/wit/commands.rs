@@ -20,7 +20,7 @@ use crate::driver::{self, commands};
 const NODE: &str = "pumbotabasco:command";
 /// Nodes of subcommands that change or show what players hold: operators of
 /// level 3 have them.
-const ADMIN: [&str; 3] = ["pumbotabasco:dump", "pumbotabasco:resync", "pumbotabasco:reload"];
+const ADMIN: [&str; 4] = ["pumbotabasco:dump", "pumbotabasco:resync", "pumbotabasco:reload", "pumbotabasco:parse"];
 
 /// Two commands rather than a name and an alias: each root has its own
 /// executor, so Pumpkin checks the node for both names. `dir` is the data
@@ -62,7 +62,8 @@ impl CommandHandler for Pt {
         let lang = driver::lang("en");
         let allowed = |node: &str| sender.has_permission(&server, node);
         let dir = std::path::Path::new(&self.dir);
-        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir };
+        let player = sender.as_player().map(|p| super::host_wit::uuid(&p));
+        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
         let reply = STATE.with(|state| commands::run(&words, &who, state, &mut WitHost::new(&server)));
         if !reply.is_empty() {
             match sender.as_player() {

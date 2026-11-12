@@ -6,6 +6,7 @@ Runs of PumboTabasco on a real Pumpkin, newest first within each section. The li
 
 | Date | Check | Pumpkin | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-11-12 | L6 | 0.2.1, 0.2.2 | 13/13 on both | With PumpkinPIE 0.2.5 the header and the names show its values; without it they stay as written and the log has one line about it; `/pt parse` sent by a bot gives a system message whose text carries the color, font, `run_command` click and the hover inside a hover of the text. |
 | 2026-11-12 | L5 | 0.2.1, 0.2.2 | 23/23 on both | Names reach a player who arrives in a world within 1.1 s of a teleport or a respawn; `/pt reload` of the same files sends nothing; a bot that stops reading leaves `tick gap max` at 54–56 ms; `plugin unload` and `plugin load` with players online. The first two runs on 0.2.1 hung on a teleport into the nether (a known Pumpkin 0.2.1 hang while chunks are generated), so the scenario waits 10 s longer before the first teleport. |
 | 2026-11-12 | L4 | 0.2.1, 0.2.2 | 15/15 on both | First start writes the files; a broken `config.toml` keeps the last good set at `/pt reload` and at a restart. |
 | 2026-11-11 | L1 | 0.2.1, 0.2.2 | 12/12 on both | Join, leave, world change and respawn reach the plugin; `tick gap max` 54 ms for 60 s. |

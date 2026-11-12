@@ -8,7 +8,7 @@ import asyncio, glob, os, re, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
-from mc import join, now, plain  # noqa: E402
+from mc import join, now, plain, texts  # noqa: E402
 from stall import StallBot  # noqa: E402
 
 NETHER, OVERWORLD = 'minecraft:the_nether', 'minecraft:overworld'
@@ -26,26 +26,6 @@ disabled-worlds = [{disabled}]
 
 def tablist(disabled=''):
     return TABLIST.format(styled=STYLED, disabled=disabled)
-
-
-def texts(c, style=None):
-    """(text, style inherited from the parents) of every node of a component."""
-    style = dict(style or {})
-    if isinstance(c, str):
-        yield c, style
-        return
-    if isinstance(c, list):
-        for x in c:
-            yield from texts(x, style)
-        return
-    if not isinstance(c, dict):
-        return
-    for key in ('color', 'font', 'click_event', 'hover_event', 'bold'):
-        if key in c:
-            style[key] = c[key]
-    yield str(c.get('text', c.get('', ''))), style
-    for x in c.get('extra', []):
-        yield from texts(x, style)
 
 
 def styled_ok(header):
