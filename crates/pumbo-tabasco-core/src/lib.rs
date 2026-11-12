@@ -8,6 +8,7 @@ pub mod api;
 pub mod config;
 pub mod engine;
 pub mod modules;
+pub mod perms;
 pub mod pie;
 pub mod roster;
 pub mod template;
