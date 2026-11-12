@@ -6,6 +6,7 @@ Runs of PumboTabasco on a real Pumpkin, newest first within each section. The li
 
 | Date | Check | Pumpkin | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-11-12 | L6p | 0.2.1, 0.2.2 | 33/33 on both | PumboPerms 1.1.0 from its integration branch (the build calls itself 1.0.2), the shipped `tablist.toml`, three bots. Without PumpkinPIE the order packets carry 100, 10 and 0, `/pt parse` shows `[Admin] 100 admin`, a new group changes the order within 5 s. With PumpkinPIE no `pumboperms_*` line went to it in 19–20 batches, `%player_ping%` did. Without PumboPerms the order is 0 for all and the names are the bare nicks, no log line names PumboPerms, and `%pumboperms_rank%` in the header stays as written with one line about it. `fill`: median of 200 calls 50 ms apart 94–97 µs, the first call of a player 74–376 µs. |
 | 2026-11-12 | L6 | 0.2.1, 0.2.2 | 13/13 on both | With PumpkinPIE 0.2.5 the header and the names show its values; without it they stay as written and the log has one line about it; `/pt parse` sent by a bot gives a system message whose text carries the color, font, `run_command` click and the hover inside a hover of the text. |
 | 2026-11-12 | L5 | 0.2.1, 0.2.2 | 23/23 on both | Names reach a player who arrives in a world within 1.1 s of a teleport or a respawn; `/pt reload` of the same files sends nothing; a bot that stops reading leaves `tick gap max` at 54–56 ms; `plugin unload` and `plugin load` with players online. The first two runs on 0.2.1 hung on a teleport into the nether (a known Pumpkin 0.2.1 hang while chunks are generated), so the scenario waits 10 s longer before the first teleport. |
 | 2026-11-12 | L4 | 0.2.1, 0.2.2 | 15/15 on both | First start writes the files; a broken `config.toml` keeps the last good set at `/pt reload` and at a restart. |
@@ -24,3 +25,17 @@ Measured before the build with the measurement plugin (`tools/tabasco-live/probe
 | `ping` | 6–8 | 6–8 |
 
 So one line costs about 2.2 µs for a built-in placeholder and about 10 µs for an extension. The core starts with 3 µs and 15 µs a question and learns the real cost per namespace from the time the answers take (`crates/pumbo-tabasco-core/src/values/portion.rs`). A line longer than 32 KiB makes PumpkinPIE 0.2.5 refuse the whole batch, so such a line is never sent.
+
+## PumboPerms: the cost of `fill`
+
+Measured before the build with the measurement plugin (test T10): PumboPerms 1.1.0 from its integration branch, 10 players, Pumpkin 0.2.1 and 0.2.2, microseconds per call over 500 calls.
+
+| Call | Cost |
+| --- | --- |
+| `fill` with five keys of one player | 10.5–12.6 |
+| `info` of one player | 10.2–14.9 |
+| `hello` | 5.8–7.7 |
+| the same key through PumpkinPIE | about 12 per key |
+
+Five keys of a player asked directly cost as much as one key through PumpkinPIE when the calls come back to back. PumboTabasco asks one player at a time, as values fall due, and calls that far apart cost more: in L6p, with the keys asked every 50 ms, the median of 200 calls was 94–97 µs, of which 86 µs is the IPC call itself (measured once with a build that timed the call alone) and the rest building and reading the JSON. A single call from a console command cost 79–114 µs in T10 too. The first `fill` of a player right after the join is slower still (74–376 µs). With the default interval of 5 s that is about 2 ms a second for 100 players; the core learns the cost and keeps each tick within its budget. L6p holds the median below 150 µs and the first call of a player below 500 µs; the build plan expected 50 µs from the back-to-back numbers.
+

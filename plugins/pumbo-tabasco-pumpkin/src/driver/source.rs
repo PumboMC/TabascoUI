@@ -1,15 +1,21 @@
 //! Where values come from (`ARCHITEKTURA` §7): every question goes to one
-//! source, by its namespace and the state of the links at that moment. Until
-//! PumboPerms has its own link, everything goes to PumpkinPIE.
+//! source, by its namespace and the state of the links at that moment. The
+//! `pumboperms_*` keys of a player go to PumboPerms in one `fill` while it
+//! answers them, also when it answers with an error or "not yet"; they go
+//! through PumpkinPIE only when PumboPerms is missing or speaks another
+//! protocol. Everything else goes to PumpkinPIE; without both, placeholders
+//! stay as written.
 
 use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::values::Placeholder;
 use pumbo_tabasco_core::api::{ValueReply, ValueRequest};
 use pumbo_tabasco_core::roster::Roster;
+use pumbo_tabasco_core::values::portion::namespace;
 
-use super::host::Host;
+use super::host::{Host, Level};
 use super::perms_link::PermsLink;
 use super::pie_link::PieLink;
 use super::state::{State, with};
@@ -40,8 +46,66 @@ pub fn questions(roster: &Roster, requests: Vec<ValueRequest>) -> Vec<Question> 
 
 /// The answers, in the order of the questions.
 pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[Question]) -> Vec<ValueReply> {
-    let all: Vec<&Question> = questions.iter().collect();
-    links.pie.fetch(host, now_ms, &all)
+    let mut replies = vec![ValueReply::Unresolved; questions.len()];
+    // The keys of PumboPerms, by player.
+    let mut ranks: BTreeMap<Uuid, Vec<usize>> = BTreeMap::new();
+    for (i, q) in questions.iter().enumerate() {
+        if let Some((uuid, _)) = q.player.as_ref().filter(|_| namespace(&q.placeholder) == "pumboperms") {
+            ranks.entry(*uuid).or_default().push(i);
+        }
+    }
+    let ranked: BTreeSet<usize> = ranks.values().flatten().copied().collect();
+    let mut to_pie: Vec<usize> = (0..questions.len()).filter(|i| !ranked.contains(i)).collect();
+    // `world.get-name()`, the name PumboPerms uses for a world.
+    let worlds: BTreeMap<Uuid, String> = if ranks.is_empty() {
+        BTreeMap::new()
+    } else {
+        host.players().into_iter().map(|p| (p.uuid, p.world_name)).collect()
+    };
+    // What went where, for the debug line.
+    let mut fills: Vec<String> = Vec::new();
+    for (uuid, at) in ranks {
+        let keys: Vec<String> = at.iter().filter_map(|i| questions.get(*i)).map(|q| q.placeholder.written()).collect();
+        let world = worlds.get(&uuid).map_or("", String::as_str);
+        let start = host.now_us();
+        let filled = links.perms.fill(host, now_ms, uuid, world, &keys);
+        let took = host.now_us().saturating_sub(start);
+        let nick = at.first().and_then(|i| questions.get(*i)).and_then(|q| q.player.as_ref()).map_or("?", |(_, n)| n);
+        match filled {
+            Some(answers) => {
+                fills.push(format!("{nick} {} keys {took} µs", keys.len()));
+                for (i, answer) in at.iter().zip(answers) {
+                    if let Some(reply) = replies.get_mut(*i) {
+                        *reply = answer;
+                    }
+                }
+            }
+            None => to_pie.extend(at),
+        }
+    }
+    to_pie.sort_unstable();
+    let asked: Vec<&Question> = to_pie.iter().filter_map(|i| questions.get(*i)).collect();
+    let start = host.now_us();
+    for (i, answer) in to_pie.iter().zip(links.pie.fetch(host, now_ms, &asked)) {
+        if let Some(reply) = replies.get_mut(*i) {
+            *reply = answer;
+        }
+    }
+    let took = host.now_us().saturating_sub(start);
+    let mut line = Vec::new();
+    if !fills.is_empty() {
+        line.push(format!("PumboPerms fills [{}]", fills.join(", ")));
+    }
+    if !asked.is_empty() {
+        let mut spaces: BTreeMap<&str, usize> = BTreeMap::new();
+        for q in &asked {
+            *spaces.entry(namespace(&q.placeholder)).or_default() += 1;
+        }
+        let spaces: Vec<String> = spaces.iter().map(|(ns, n)| format!("{ns} {n}")).collect();
+        line.push(format!("PumpkinPIE lines [{}] {took} µs", spaces.join(", ")));
+    }
+    host.log(Level::Debug, &format!("PumboTabasco: sources: {}", line.join("; ")));
+    replies
 }
 
 /// From the tick task: the links look for their plugins when it is time.
@@ -51,4 +115,118 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     links.pie.check(host, now_ms);
     links.perms.check(host, now_ms);
     with(state, host, |s| s.links = links);
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_tabasco_core::api::config::Candidate;
+
+    use crate::driver::state::State;
+    use crate::testing::FakeHost;
+    use crate::testing::fake_perms::{FakePerms, PermsMode};
+    use crate::testing::fake_pie::FakePie;
+    use crate::testing::scenario::Stack;
+
+    /// The plugin with a header of `line`, Alfa and Beta online, after a second.
+    fn stack(line: &str, pie: Option<FakePie>, perms: Option<FakePerms>) -> Stack {
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
+        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist)])).expect("configured");
+        *stack.state.borrow_mut() = state;
+        stack.host.pie = pie;
+        stack.host.perms = perms.map(|mut p| {
+            p.rank("Alfa", "&c[Admin]", 100);
+            p.rank("Beta", "&6[VIP]", 10);
+            p
+        });
+        stack.host.join("Alfa");
+        stack.host.join("Beta");
+        stack.ticks(25);
+        stack
+    }
+
+    fn header(stack: &Stack) -> String {
+        stack.host.client(FakeHost::uuid_of("Alfa")).header.plain_text()
+    }
+
+    /// Lines of every batch PumpkinPIE got that ask PumboPerms keys.
+    fn ranks_at_pie(stack: &Stack) -> usize {
+        let batches = stack.host.pie.as_ref().map(|p| p.batches.clone()).unwrap_or_default();
+        batches.iter().flatten().filter(|(text, _)| text.starts_with("%pumboperms_")).count()
+    }
+
+    fn fills(stack: &Stack) -> Vec<Vec<String>> {
+        stack.host.perms.as_ref().map(|p| p.fills.iter().map(|(_, _, keys)| keys.clone()).collect()).unwrap_or_default()
+    }
+
+    #[test]
+    fn pumboperms_keys_never_reach_pumpkinpie_while_pumboperms_answers() {
+        let pie = FakePie::with(&[("%server_online%", "2"), ("%pumboperms_prefix%", "from PumpkinPIE")]);
+        let mut stack = stack("%pumboperms_prefix%%server_online%", Some(pie), Some(FakePerms::default()));
+        assert_eq!(header(&stack), "[Admin]2");
+        for mode in [PermsMode::Busy, PermsMode::ProxyRules, PermsMode::Errors, PermsMode::Answers] {
+            stack.perms(Some(mode));
+            stack.ticks(120);
+        }
+        assert_eq!(ranks_at_pie(&stack), 0);
+        assert_eq!(header(&stack), "[Admin]2");
+    }
+
+    #[test]
+    fn one_message_per_player_for_all_keys() {
+        let stack =
+            stack("%pumboperms_prefix% %pumboperms_rank% %pumboperms_weight%", None, Some(FakePerms::default()));
+        let keys = ["%pumboperms_prefix%", "%pumboperms_rank%", "%pumboperms_weight%"].map(String::from).to_vec();
+        // The first round: one `fill` per player with all its keys; later the
+        // unanswered `rank` comes again after 1 s, alone.
+        assert_eq!(fills(&stack).get(..2), Some(&[keys.clone(), keys][..]));
+        assert_eq!(header(&stack), "[Admin] %pumboperms_rank% 100");
+    }
+
+    #[test]
+    fn without_pumboperms_the_keys_go_to_pumpkinpie() {
+        let pie = FakePie::with(&[("%pumboperms_prefix%", "[PIE]")]);
+        let stack = stack("%pumboperms_prefix%", Some(pie), None);
+        assert_eq!(header(&stack), "[PIE]");
+        assert_eq!(ranks_at_pie(&stack), 2);
+    }
+
+    #[test]
+    fn without_both_the_keys_stay_as_written() {
+        let stack = stack("Rank %pumboperms_rank%", None, None);
+        assert_eq!(header(&stack), "Rank %pumboperms_rank%");
+    }
+
+    #[test]
+    fn pumboperms_error_keeps_the_last_value() {
+        let mut stack = stack("%pumboperms_prefix%", None, Some(FakePerms::default()));
+        assert_eq!(header(&stack), "[Admin]");
+        stack.perms(Some(PermsMode::Errors));
+        stack.ticks(200);
+        assert_eq!(header(&stack), "[Admin]");
+        assert!(fills(&stack).len() > 2, "asked again and failed");
+    }
+
+    #[test]
+    fn handler_step_asks_no_pumboperms_key() {
+        let mut stack = stack("%pumboperms_prefix%", None, Some(FakePerms::default()));
+        let before = fills(&stack).len();
+        // The join is handled at once; its keys wait for the tick task.
+        stack.host.join("Gamma");
+        assert_eq!(fills(&stack).len(), before);
+        stack.ticks(1);
+        assert_eq!(fills(&stack).len(), before + 1);
+    }
+
+    #[test]
+    fn rank_change_shows_within_the_interval() {
+        let mut stack = stack("%pumboperms_prefix%", None, Some(FakePerms::default()));
+        assert_eq!(header(&stack), "[Admin]");
+        if let Some(perms) = stack.host.perms.as_mut() {
+            perms.rank("Alfa", "&a[Mod]", 50);
+        }
+        stack.ticks(101);
+        assert_eq!(header(&stack), "[Mod]", "5 s for `pumboperms_prefix`");
+    }
 }
