@@ -20,6 +20,8 @@ pub struct Settings {
     pub resource_pack: ResourcePack,
     /// How much work one tick may take.
     pub performance: Performance,
+    /// The names of the command.
+    pub commands: Commands,
     /// Keys for testing the plugin: neither in the shipped file nor in the schema.
     #[schemars(skip)]
     #[serde(skip_serializing_if = "DebugKeys::is_empty")]
@@ -34,9 +36,61 @@ impl Default for Settings {
             placeholders: Placeholders::default(),
             resource_pack: ResourcePack::default(),
             performance: Performance::default(),
+            commands: Commands::default(),
             debug: DebugKeys::default(),
         }
     }
+}
+
+/// The command that always works; `commands.aliases` adds short names.
+pub const COMMAND: &str = "pumbotabasco";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Commands {
+    /// Short names of `/pumbotabasco`, which always works; `[]` for none. A change applies after a server restart.
+    pub aliases: Vec<String>,
+}
+
+impl Default for Commands {
+    fn default() -> Self {
+        Commands { aliases: vec!["pt".into()] }
+    }
+}
+
+impl Commands {
+    /// The short names to register, and a warning (key, message) for each one
+    /// left out: not lowercase letters and digits, `/pumbotabasco` itself, a
+    /// second time, or a command of Pumpkin or of another Pumbo plugin.
+    pub fn registered(&self) -> (Vec<String>, Vec<(String, String)>) {
+        let mut names: Vec<String> = Vec::new();
+        let mut warnings = Vec::new();
+        for (i, name) in self.aliases.iter().enumerate() {
+            let why = if name.is_empty() || !name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) {
+                "is not lowercase letters and digits".to_string()
+            } else if name == COMMAND {
+                format!("is /{COMMAND} itself")
+            } else if names.contains(name) {
+                "is in the list twice".to_string()
+            } else if let Some(owner) = owner(name) {
+                format!("belongs to {owner}")
+            } else {
+                names.push(name.clone());
+                continue;
+            };
+            warnings.push((format!("commands.aliases[{i}]"), format!("'{name}' {why}, left out; /{COMMAND} works")));
+        }
+        (names, warnings)
+    }
+}
+
+/// Who else registers `name` on Pumpkin: Pumpkin or a Pumbo plugin. Commands of
+/// other plugins Pumpkin does not tell.
+fn owner(name: &str) -> Option<&'static str> {
+    use pumbo_common::pumpkin::{COMMAND_NODES, UNGUARDED_ALIASES, pumbo_command_owner};
+    let node = format!("minecraft:command.{name}");
+    let builtin = COMMAND_NODES.contains(&node.as_str()) || UNGUARDED_ALIASES.iter().any(|(alias, ..)| *alias == name);
+    if builtin { Some("Pumpkin") } else { pumbo_command_owner(name) }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -221,6 +275,38 @@ mod tests {
         let german = Settings { language: "de".into(), ..Settings::default() };
         assert_eq!(german.problems(), [("language".to_string(), "en or pl".to_string())]);
         assert_eq!(Settings { language: "pl".into(), ..Settings::default() }.problems(), Vec::new());
+    }
+
+    #[test]
+    fn aliases_are_checked() {
+        let given = ["tab", "Tab", "pumbotabasco", "tab", "", "ban", "pf", "t2"];
+        let (names, warnings) = Commands { aliases: given.map(String::from).to_vec() }.registered();
+        assert_eq!(names, ["tab", "t2"]);
+        let warnings: Vec<String> = warnings.into_iter().map(|(key, message)| format!("{key}: {message}")).collect();
+        assert_eq!(
+            warnings,
+            [
+                "commands.aliases[1]: 'Tab' is not lowercase letters and digits, left out; /pumbotabasco works",
+                "commands.aliases[2]: 'pumbotabasco' is /pumbotabasco itself, left out; /pumbotabasco works",
+                "commands.aliases[3]: 'tab' is in the list twice, left out; /pumbotabasco works",
+                "commands.aliases[4]: '' is not lowercase letters and digits, left out; /pumbotabasco works",
+                "commands.aliases[5]: 'ban' belongs to Pumpkin, left out; /pumbotabasco works",
+                "commands.aliases[6]: 'pf' belongs to PumboFilter, left out; /pumbotabasco works",
+            ]
+        );
+        assert_eq!(Commands::default().registered(), (vec!["pt".to_string()], Vec::new()));
+        assert_eq!(Commands { aliases: Vec::new() }.registered(), (Vec::new(), Vec::new()));
+        // A name left out is a warning: the rest of config.toml applies.
+        let candidate = crate::config::candidate::Candidate::from_texts([(
+            "config.toml".to_string(),
+            "language = \"pl\"\n[commands]\naliases = [\"Tab\"]\n".to_string(),
+        )]);
+        let (settings, problems) = crate::config::commit::settings(&candidate).expect("warnings only");
+        assert_eq!(settings.language, "pl");
+        assert_eq!(
+            problems.iter().map(|p| (p.key.as_str(), p.warning)).collect::<Vec<_>>(),
+            [("commands.aliases[0]", true)]
+        );
     }
 
     #[test]

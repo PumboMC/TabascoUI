@@ -1,5 +1,5 @@
-//! `/pumbotabasco` and `/pt`: routing, permissions and the help. One
-//! subcommand per file.
+//! `/pumbotabasco` and its short names: routing, permissions and the help.
+//! One subcommand per file.
 
 pub mod cpu;
 pub mod dump;
@@ -55,12 +55,15 @@ pub struct Sender<'a> {
     pub player: Option<Uuid>,
 }
 
-/// The subcommands; `/pt` and `/pumbotabasco` share them.
-pub fn tree() -> Commands<Run> {
-    Commands::new("tabasco")
-        .label("/pumbotabasco")
-        .short_alias("/pt")
-        .with(Sub::new("version", "command", Run::Version).description("version-description"))
+/// The subcommands; `/pumbotabasco` and its short names share them, and the
+/// help names `alias`, the first short name.
+pub fn tree(alias: Option<&str>) -> Commands<Run> {
+    let tree = Commands::new("tabasco").label("/pumbotabasco");
+    let tree = match alias {
+        Some(a) => tree.short_alias(format!("/{a}")),
+        None => tree,
+    };
+    tree.with(Sub::new("version", "command", Run::Version).description("version-description"))
         .with(dump::sub())
         .with(resync::sub())
         .with(reload::sub())
@@ -92,7 +95,8 @@ pub fn online(host: &impl Host, name: &str) -> Option<(Uuid, String)> {
 
 /// Runs a command line (the words after the command name) and gives the reply.
 pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut impl Host) -> Text {
-    let tree = tree();
+    let alias = state.try_borrow().ok().and_then(|s| s.aliases.first().cloned());
+    let tree = tree(alias.as_deref());
     let allowed = |node: &str| (sender.allowed)(&pumpkin_node(node));
     let lang = sender.lang;
     match tree.dispatch(args, allowed) {
@@ -228,6 +232,43 @@ mod tests {
         drop(stack);
         started(&dir);
         assert_eq!(std::fs::read_to_string(dir.join("lang/en.toml")).expect("there"), now);
+    }
+
+    #[test]
+    fn aliases_change_at_the_next_start() {
+        let dir = folder("aliases");
+        let mut stack = started(&dir);
+        let header =
+            |stack: &mut Stack| pt(stack, &dir, Some("Alfa"), "").lines().next().unwrap_or_default().to_string();
+        assert_eq!(stack.state.borrow().aliases, ["pt"]);
+        assert!(header(&mut stack).ends_with("/pumbotabasco /pt"), "{}", header(&mut stack));
+        let config = dir.join("config.toml");
+        let shipped = std::fs::read_to_string(&config).expect("written on the first start");
+        let edited = shipped.replace("aliases = [\"pt\"]", "aliases = [\"tab\", \"Tab\", \"tab\"]");
+        assert_ne!(edited, shipped);
+        std::fs::write(&config, edited).expect("written");
+        // Every reload until the restart says so, and the commands stay.
+        let later = "commands.aliases: the new list applies after a server restart; until then: /pumbotabasco /pt";
+        let said = |stack: &Stack| stack.host.log.iter().filter(|(_, line)| line.ends_with(later)).count();
+        for times in 1..=2 {
+            assert!(pt(&mut stack, &dir, None, "reload").contains("reloaded"));
+            assert_eq!(said(&stack), times, "{:?}", stack.host.log);
+        }
+        assert_eq!(stack.state.borrow().aliases, ["pt"]);
+        assert!(header(&mut stack).ends_with("/pumbotabasco /pt"));
+        // The next start registers the new list, without the names left out.
+        let mut again = started(&dir);
+        assert_eq!(again.state.borrow().aliases, ["tab"]);
+        assert!(header(&mut again).ends_with("/pumbotabasco /tab"), "{}", header(&mut again));
+        let log: Vec<&str> = again.host.log.iter().map(|(_, line)| line.as_str()).collect();
+        assert!(log.iter().any(|line| line.contains("commands.aliases[1]: 'Tab' is not lowercase")), "{log:?}");
+        assert!(log.iter().any(|line| line.contains("commands.aliases[2]: 'tab' is in the list twice")), "{log:?}");
+        assert_eq!(said(&again), 0);
+        // An empty list leaves /pumbotabasco alone.
+        std::fs::write(&config, "[commands]\naliases = []\n").expect("written");
+        let mut bare = started(&dir);
+        assert!(bare.state.borrow().aliases.is_empty());
+        assert!(header(&mut bare).ends_with("/pumbotabasco"), "{}", header(&mut bare));
     }
 
     #[test]

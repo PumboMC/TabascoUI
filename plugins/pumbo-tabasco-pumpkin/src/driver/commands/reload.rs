@@ -9,6 +9,8 @@ use pumbo_common::rich::Text;
 use pumbo_common::style;
 use pumbo_common::text::Args;
 use pumbo_tabasco_core::api::config::Problem;
+use pumbo_tabasco_core::config::commit::CONFIG;
+use pumbo_tabasco_core::config::types::COMMAND;
 
 use super::Run;
 use crate::driver::files::{self, SHIPPED};
@@ -22,7 +24,19 @@ pub fn sub() -> Sub<Run> {
 /// The reply names the first problem with its file and key; the log has all.
 pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
     let reload = |s: &mut State| {
-        let result = files::reload(dir, SHIPPED, &mut s.core);
+        let mut result = files::reload(dir, SHIPPED, &mut s.core);
+        // The commands stay as registered at the start.
+        if let Ok((summary, log)) = &mut result
+            && s.core.settings().commands.registered().0 != s.aliases
+        {
+            let now: Vec<String> =
+                std::iter::once(COMMAND).chain(s.aliases.iter().map(String::as_str)).map(|n| format!("/{n}")).collect();
+            let message = format!("the new list applies after a server restart; until then: {}", now.join(" "));
+            let warning =
+                Problem { file: CONFIG.into(), key: "commands.aliases".into(), message, line: None, warning: true };
+            log.push((Level::Warn, format!("PumboTabasco: {warning}")));
+            summary.warnings.push(warning);
+        }
         // PumpkinPIE and PumboPerms of another protocol get another try.
         s.links.pie.reset();
         s.links.perms.reset();
