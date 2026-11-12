@@ -1,8 +1,11 @@
 //! From the text of an admin to a [`Template`].
 
+use std::collections::BTreeMap;
+
 use pumbo_text::template::{Segment, Template as Parsed};
 
 use super::{Part, Template, soft};
+use crate::pack::FONT;
 use crate::text::{codes, split_args, tag_at};
 
 /// A compiled template and what validation reports about it.
@@ -14,7 +17,16 @@ pub struct Compiled {
 
 /// Compiles the text of an admin: codes become tags, placeholders, slots and
 /// references are taken apart. An error refuses the text; a warning keeps it.
+/// An image shows nothing; see [`compile_with`].
 pub fn compile(source: &str) -> Result<Compiled, String> {
+    compile_with(source, &BTreeMap::new())
+}
+
+/// [`compile`] with the characters of the images that show
+/// (`pack::glyphs`, none while the pack has no address): `<img:name>` is the
+/// character of `name` in the font of the pack, white, so that the image
+/// keeps its own colors.
+pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Compiled, String> {
     let (markup, in_tags) = codes::to_tags(source);
     let mut warnings: Vec<String> =
         in_tags.into_iter().map(|tag| format!("the color code inside {tag} stays as written")).collect();
@@ -22,7 +34,7 @@ pub fn compile(source: &str) -> Result<Compiled, String> {
     let mut parts = Vec::new();
     for segment in parsed.segments {
         match segment {
-            Segment::Literal(text) => images(&text, &mut parts),
+            Segment::Literal(text) => images(&text, glyphs, &mut parts),
             Segment::Arg(name) => match soft::placeholder(&name) {
                 Some(rank) => parts.push(Part::Soft(rank)),
                 None => parts.push(Part::Slot(name)),
@@ -54,7 +66,7 @@ fn pie_char(c: char) -> bool {
 }
 
 /// Markup with every `<img:name>` taken out as an image.
-fn images(text: &str, parts: &mut Vec<Part>) {
+fn images(text: &str, glyphs: &BTreeMap<String, char>, parts: &mut Vec<Part>) {
     let chars: Vec<char> = text.chars().collect();
     let mut markup = String::new();
     let mut i = 0;
@@ -70,7 +82,8 @@ fn images(text: &str, parts: &mut Vec<Part>) {
                 if !markup.is_empty() {
                     parts.push(Part::Markup(std::mem::take(&mut markup)));
                 }
-                parts.push(Part::Image(name));
+                let glyph = glyphs.get(&name).map(|c| format!("<font:{FONT}><white>{c}</white></font>"));
+                parts.push(Part::Image { name, glyph: glyph.unwrap_or_default() });
                 i = end + 1;
             }
             None => {

@@ -14,6 +14,7 @@ use super::read::{Problem, read};
 use super::types::Settings;
 use crate::api::Module;
 use crate::derived::{self, Derived, animation, condition};
+use crate::pack;
 use crate::template::Template;
 
 pub const CONFIG: &str = "config.toml";
@@ -73,7 +74,14 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
     let animations = tree(candidate, animation::FILE, &mut problems);
     let conditions = tree(candidate, condition::FILE, &mut problems);
     let tables = |tree: &Value| tree.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
-    let names = Names { animations: tables(&animations), conditions: tables(&conditions), ..Names::default() };
+    let images = candidate.images().clone();
+    // Without an address of the pack, images show nothing (`ARCHITEKTURA` §10.2).
+    let glyphs = if settings.resource_pack.url.trim().is_empty() {
+        BTreeMap::new()
+    } else {
+        pack::glyphs(images.iter().map(String::as_str))
+    };
+    let names = Names { animations: tables(&animations), conditions: tables(&conditions), images, glyphs };
     let derived = derived::read(&animations, &conditions, &names, &mut problems);
     let mut sections = Vec::new();
     let mut templates = BTreeMap::new();

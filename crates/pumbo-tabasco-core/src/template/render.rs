@@ -62,8 +62,8 @@ impl Template {
                     Fill::Unresolved => {}
                     Fill::Pending => return None,
                 },
-                // Images come with the resource pack.
-                Part::Image(_) => {}
+                // Markup of the compiler: a glyph of the resource pack.
+                Part::Image { glyph, .. } => out.push_str(glyph),
             }
         }
         Some(out)

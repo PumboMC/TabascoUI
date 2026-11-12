@@ -8,12 +8,20 @@ pub struct Candidate {
     files: BTreeMap<String, String>,
     /// Files whose feature stays off; `config.toml` among them means defaults.
     off: BTreeSet<String>,
+    /// The names of the images in `images/` (`coin` for `coin.png`).
+    images: BTreeSet<String>,
 }
 
 impl Candidate {
     /// File names (`config.toml`, `tablist.toml`, …) with their texts.
     pub fn from_texts(texts: impl IntoIterator<Item = (String, String)>) -> Candidate {
-        Candidate { files: texts.into_iter().collect(), off: BTreeSet::new() }
+        Candidate { files: texts.into_iter().collect(), ..Candidate::default() }
+    }
+
+    /// The same with the images `names` in place of the ones before.
+    pub fn with_images(mut self, names: impl IntoIterator<Item = String>) -> Candidate {
+        self.images = names.into_iter().collect();
+        self
     }
 
     /// The same without `file`: the feature of that file is off.
@@ -29,5 +37,9 @@ impl Candidate {
 
     pub fn text(&self, file: &str) -> Option<&str> {
         self.files.get(file).map(String::as_str)
+    }
+
+    pub fn images(&self) -> &BTreeSet<String> {
+        &self.images
     }
 }

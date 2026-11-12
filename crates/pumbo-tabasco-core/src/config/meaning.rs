@@ -3,12 +3,12 @@
 //! exists; a text that reaches many players with each change does not change
 //! often.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::read::Problem;
 use super::types::Settings;
 use crate::derived::{Derived, Needs};
-use crate::template::{Reference, Template, compile};
+use crate::template::{Reference, Template, compile_with};
 use crate::text::{codes, sanitize};
 use crate::values;
 
@@ -23,13 +23,15 @@ pub struct Names {
     pub animations: BTreeSet<String>,
     pub conditions: BTreeSet<String>,
     pub images: BTreeSet<String>,
+    /// The character of every image while the pack has an address; none without one.
+    pub glyphs: BTreeMap<String, char>,
 }
 
 /// Compiles the template at `key` of `file`; what is wrong goes to `problems`.
 pub fn template(file: &str, key: &str, source: &str, names: &Names, problems: &mut Vec<Problem>) -> Option<Template> {
     let problem =
         |message: String, warning: bool| Problem { file: file.into(), key: key.into(), message, line: None, warning };
-    let compiled = match compile(source) {
+    let compiled = match compile_with(source, &names.glyphs) {
         Ok(compiled) => compiled,
         Err(why) => {
             problems.push(problem(why, false));
@@ -98,10 +100,77 @@ pub fn fast(
 
 #[cfg(test)]
 mod tests {
-    use crate::api::Caps;
-    use crate::api::config::Candidate;
+    use pumbo_common::id::Uuid;
+    use pumbo_text::{Color, Component, Content, NamedColor};
+
+    use crate::api::config::{Candidate, Problem};
+    use crate::api::{Caps, Edition, GameMode, Player, PlayerEvent, Step, Text};
     use crate::engine::Core;
     use crate::modules::tablist::Tablist;
+    use crate::view::Op;
+
+    /// The header a player gets from `header` in `tablist.toml`, with the
+    /// images `images` and `config.toml`.
+    fn header(header: &str, images: &[&str], config: &str) -> Result<Text, Vec<Problem>> {
+        let tablist = format!("header = [\"{header}\"]\nfooter = []\nname = \"{{name}}\"\nsort-by = \"\"\n");
+        let files = [("tablist.toml", tablist.as_str()), ("config.toml", config)];
+        let candidate = Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))
+            .with_images(images.iter().map(|name| name.to_string()));
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(candidate)?;
+        let world = "minecraft:overworld".into();
+        let alfa =
+            Player { uuid: Uuid(1), name: "Alfa".into(), edition: Edition::Java, world, game_mode: GameMode::Survival };
+        core.event(PlayerEvent::Join(alfa));
+        let Step::Apply(ops) = core.step(0, u32::MAX, true) else { panic!("nothing to send") };
+        Ok(ops
+            .into_iter()
+            .find_map(|op| if let Op::HeaderFooter { header, .. } = op { Some(header) } else { None })
+            .expect("a header"))
+    }
+
+    /// The part of a component whose own text is `text`.
+    fn part<'a>(c: &'a Component, text: &str) -> Option<&'a Component> {
+        let own = matches!(&c.content, Content::Text(t) if t == text);
+        if own { Some(c) } else { c.extra.iter().find_map(|child| part(child, text)) }
+    }
+
+    fn fonts(c: &Component) -> usize {
+        usize::from(c.style.font.is_some()) + c.extra.iter().map(fonts).sum::<usize>()
+    }
+
+    const ADDRESS: &str = "[resource-pack]\nurl = \"https://example.com/pumbotabasco.zip\"\n";
+
+    #[test]
+    fn image_becomes_a_white_glyph_in_the_pack_font() {
+        // `a_first` takes the first character, `coin` the next one.
+        let shown = header("&6Gold <img:coin> after", &["a_first", "coin"], ADDRESS).expect("good files");
+        assert_eq!(shown.plain(), "Gold \u{E001} after");
+        let glyph = part(shown.component(), "\u{E001}").expect("the glyph");
+        assert_eq!(glyph.style.font.as_deref(), Some("pumbotabasco:img"));
+        assert_eq!(glyph.style.color, Some(Color::Named(NamedColor::White)));
+        let after = part(shown.component(), " after").expect("the text after it");
+        assert_eq!((after.style.font.as_deref(), fonts(shown.component())), (None, 1), "{shown:?}");
+    }
+
+    #[test]
+    fn unknown_image_is_a_config_error() {
+        assert!(header("<img:coin>", &["coin"], ADDRESS).is_ok());
+        let refused = header("<img:coin> <img:nope>", &["coin"], ADDRESS).map(|_| ()).expect_err("an unknown image");
+        let errors: Vec<String> =
+            refused.iter().filter(|p| !p.warning).map(|p| format!("{}: {}: {}", p.file, p.key, p.message)).collect();
+        assert_eq!(errors, ["tablist.toml: header[0]: there is no image `nope` in images/"]);
+        // Also without an address, so a typo shows before the pack.
+        assert!(header("<img:nope>", &["coin"], "").is_err());
+    }
+
+    #[test]
+    fn without_an_address_an_image_is_empty() {
+        for config in ["", "[resource-pack]\nurl = \"\"\n", "[resource-pack]\nurl = \" \"\n"] {
+            let shown = header("a<img:coin>b", &["coin"], config).expect("good files");
+            assert_eq!((shown.plain(), fonts(shown.component())), ("ab".to_string(), 0), "{config:?}");
+        }
+    }
 
     /// The warnings of a commit with `name` and `header` in `tablist.toml`.
     fn warnings(name: &str, header: &str, config: &str) -> Vec<String> {
