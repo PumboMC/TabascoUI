@@ -140,7 +140,7 @@ Builds before the first release with it called the scoreboard the sidebar. A `si
 
 ## chat.toml
 
-The lines of chat, while `features.chat` is on.
+The lines of chat, while `features.chat` is on. PumboTabasco cancels the message of the player and sends the line itself, to every player whose chat setting shows chat, in every world. The log gets `<chat> <nick>: <message>` for every message PumboTabasco sends. Keep one plugin that formats chat: with two, players get two lines.
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -177,17 +177,22 @@ The shipped format adds a hover and a click to the name: the click puts `/msg <n
 
 A message is text: tags a player writes show as written. Permissions give more:
 
-| Permission | What it gives |
-| --- | --- |
-| `pumbotabasco:chat.color` | Color codes: `&c`, `&#f28c28`. |
-| `pumbotabasco:chat.format` | Style codes (`&l`, `&o`, `&n`, `&m`, `&k`) and the characters of the private use areas of Unicode. |
-| `pumbotabasco:chat.link` | A link that starts with `http://` or `https://` can be clicked. A link a client would refuse stays text. |
+| Permission | Who has it | What it gives |
+| --- | --- | --- |
+| `pumbotabasco:chat.mention` | every player | Mentions with `@`. |
+| `pumbotabasco:chat.color` | nobody until you give it | Color codes: `&c`, `&#f28c28`. |
+| `pumbotabasco:chat.format` | nobody until you give it | Style codes (`&l`, `&o`, `&n`, `&m`, `&k`) and the characters of the private use areas of Unicode. |
+| `pumbotabasco:chat.link` | nobody until you give it | A link that starts with `http://` or `https://` can be clicked. A link a client would refuse stays text. |
+
+With PumboPerms: `/pp group vip permission set pumbotabasco:chat.color`.
 
 `&r` works with either code permission. Without both, every `&` shows as written.
 
 The private use areas are U+E000–U+F8FF and the planes 15 and 16. Servers draw rank badges and logos with these characters in the default font, so a message loses them unless its sender has `pumbotabasco:chat.format`. That way nobody shows a badge that is not his.
 
-The section sign and control characters never get through. PumboTabasco asks the server for these permissions when a player joins, and again after he writes when the last answer is older than 5 seconds. A player who does not write is not asked.
+The section sign and control characters never get through. PumboTabasco asks the server for these permissions when a player joins, and again after he writes when the last answer is older than 5 seconds. A player who does not write is not asked. A new permission works from the second message after it.
+
+The message of a player that PumboAuth or PumboFilter holds (not logged in, in the bot check) or that PumboBans has muted goes to that plugin, which keeps it from everyone; see `INTEGRATION.md`.
 
 ## animations.toml
 

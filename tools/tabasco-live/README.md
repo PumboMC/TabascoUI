@@ -35,4 +35,4 @@ cargo build --release --target wasm32-wasip2 --manifest-path tools/tabasco-live/
 python3 tools/tabasco-live/probe/scenarios/tests.py t1 0.2.1 25705
 ```
 
-`tests.py` runs `t1`–`t8`, `cfgpack.py` the resource pack from `pumpkin.toml` (T9), `perms.py` the messages of PumboPerms (T10), `stall.py` the calls that wait for a client. Scenarios with PumpkinPIE or PumboPerms take their files from `PUMPKIN_PIE_WASM` and `PUMBOPERMS_WASM`.
+`tests.py` runs `t1`–`t8`, `cfgpack.py` the resource pack from `pumpkin.toml` (T9), `perms.py` the messages of PumboPerms (T10), `stall.py` the calls that wait for a client. Scenarios with PumpkinPIE or PumboPerms take their files from `PUMPKIN_PIE_WASM` and `PUMBOPERMS_WASM`. `scenarios/l15.py` takes PumboAuth, PumboFilter and PumboBans from `PUMBOAUTH_WASM`, `PUMBOFILTER_WASM` and `PUMBOBANS_WASM`.

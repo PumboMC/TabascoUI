@@ -44,6 +44,20 @@ PumboTabasco sends `{"op":"ping"}` to `PumpkinPIE` with the first question or on
 
 While PumpkinPIE answers, PumboTabasco registers the namespace `pumbotabasco` with it every 30 seconds, never cached, so a PumpkinPIE loaded again gets it back. Any plugin that asks PumpkinPIE gets the own placeholders of PumboTabasco (the list is in `docs/configuration.md`): PumpkinPIE sends `on_request` and PumboTabasco answers from what it knows, without asking anyone. It declines (`{"ok":true,"on_request":{}}`) an unknown name, a name with an argument, a value of a player without a viewer or for a viewer who is not online, and the memory of the machine before its first reading; the tick task reads the memory after such a question, so the next one gets it.
 
+## Chat
+
+With `features.chat` on, PumboTabasco has a blocking chat handler: the server waits for it, and it cancels the message and sends its own line to the players. Before that it asks the gate plugins of Pumbo about the sender, with the messages of `pumbo-common`:
+
+- `pumboauth` and `pumbofilter`: `{"op":"holding","uuid":"…"}`. Only `"free"` lets the message through. `"holding"`, `"unknown"`, an error and an answer it cannot read leave the message to that plugin.
+- `pumbobans`: `{"op":"check","uuid":"…"}`. An answer with a `mute` leaves the message to PumboBans, and so does an error. With `ipc.allow-queries: false` in the config of PumboBans every answer is an error, so PumboTabasco leaves every message to the server.
+- A plugin that is not installed holds nobody.
+
+A message left to another plugin is neither changed nor cancelled: the plugin that holds the player cancels it in its own handler. An event that another plugin cancelled before PumboTabasco saw it stays as it is. Pumpkin runs blocking handlers in the order the plugins loaded; both orders passed the live test L15 (`docs/test-results.md`).
+
+A player whom PumboAuth or PumboFilter holds still gets the lines of the others, as he gets the line of the server.
+
+Keep one plugin that formats chat. With two, players get two lines.
+
 ## Messages to PumboTabasco
 
 The IPC name is `pumbotabasco`. An answer only reads what PumboTabasco knows: it never sends anything to a client and never asks another plugin, so it is safe from inside a handler of yours.
