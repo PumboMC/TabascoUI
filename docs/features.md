@@ -44,6 +44,7 @@ Off in the shipped file; `features.chat = true` turns it on.
 - **Animations** in `animations.toml` show texts in turn. Every player sees the same frame at the same time. Write `%animation:<name>%` in any text.
 - **Conditions** in `conditions.toml` compare values and check permissions, and show one text or another. Write `%condition:<name>%` in any text; designs and boards choose by them with `when`.
 - **No raw placeholders.** A text with an animation or a condition waits until every value it may show has an answer, so a new frame or a new outcome never shows a placeholder as written.
+- **Gradients.** `<gradient:…>` colors a text character by character, nicks and values included, and an animation can move it along the text.
 
 ## Values of placeholders
 

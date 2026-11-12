@@ -7,6 +7,7 @@
 //! once more as a whole.
 
 pub mod codes;
+pub mod gradient;
 pub mod rules;
 pub mod uri;
 
