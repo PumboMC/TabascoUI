@@ -20,8 +20,8 @@ impl Core {
         for (i, section) in checked.sections.into_iter().enumerate() {
             self.tell(Some(i), ModuleIn::Configure(section));
         }
-        // Every render is done by now.
-        self.view.finish(&self.roster);
+        // A client switches once the renders it shows have their values.
+        self.switch_ready();
         // Values nothing watches any more go; the others keep what they know.
         self.values.sweep();
         Ok(Summary { warnings: checked.warnings })

@@ -109,6 +109,13 @@ impl Default for Performance {
     }
 }
 
+impl Placeholders {
+    /// A placeholder nobody answers shows as written.
+    pub fn keep(&self) -> bool {
+        self.unresolved == Unresolved::Keep
+    }
+}
+
 /// A placeholder is asked at most once per tick.
 const MIN_REFRESH_MS: u32 = 50;
 

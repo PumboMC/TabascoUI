@@ -5,33 +5,60 @@ use pumbo_text::template::escape_mini;
 
 use super::{Ask, Part, Template};
 
+/// What a render gets for a value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fill {
+    Value(String),
+    /// Nobody answers it.
+    Unresolved,
+    /// No answer yet.
+    Pending,
+}
+
 impl Template {
-    /// The markup with every placeholder, slot and reference filled. A value
-    /// goes in through `rich::mini`: its codes become tags that close
-    /// themselves and every `<` stays text, so a value never brings a click, a
-    /// hover or a font. A slot goes in literally. `ask` answers a value or a
-    /// reference; a placeholder nobody answers is written back as it was
-    /// written when `keep` is set. Nothing is scanned a second time.
+    /// The markup with every placeholder, slot and reference filled; an
+    /// unanswered value is unresolved. See [`Template::fill`].
     pub fn render(&self, slots: &[(&str, &str)], keep: bool, mut ask: impl FnMut(Ask) -> Option<String>) -> String {
+        let fill = |a: Ask| ask(a).map_or(Fill::Unresolved, Fill::Value);
+        self.fill(slots, keep, fill).unwrap_or_default()
+    }
+
+    /// The markup with every placeholder, slot and reference filled, or
+    /// `None` while a value is pending. A value goes in through `rich::mini`:
+    /// its codes become tags that close themselves and every `<` stays text,
+    /// so a value never brings a click, a hover or a font. A slot goes in
+    /// literally. An unresolved placeholder is written back as it was
+    /// written when `keep` is set, and left out otherwise. Nothing is scanned
+    /// a second time.
+    pub fn fill(&self, slots: &[(&str, &str)], keep: bool, mut ask: impl FnMut(Ask) -> Fill) -> Option<String> {
         let mut out = String::new();
         for part in &self.parts {
             match part {
                 Part::Markup(markup) => out.push_str(markup),
                 Part::Value(p) => match ask(Ask::Value(p)) {
-                    Some(value) => out.push_str(&rich::mini(&value)),
-                    None if keep => out.push_str(&escape_mini(&p.written())),
-                    None => {}
+                    Fill::Value(value) => out.push_str(&rich::mini(&value)),
+                    Fill::Unresolved if keep => out.push_str(&escape_mini(&p.written())),
+                    Fill::Unresolved => {}
+                    Fill::Pending => return None,
                 },
                 Part::Slot(name) => match slots.iter().find(|(n, _)| n == name) {
                     Some((_, value)) => out.push_str(&escape_mini(value)),
                     None => out.push_str(&format!("{{{name}}}")),
                 },
-                Part::Animation(name) => out.push_str(&ask(Ask::Animation(name)).unwrap_or_default()),
-                Part::Condition(name) => out.push_str(&ask(Ask::Condition(name)).unwrap_or_default()),
+                Part::Animation(name) => {
+                    if let Fill::Value(markup) = ask(Ask::Animation(name)) {
+                        out.push_str(&markup);
+                    }
+                }
+                Part::Condition(name) => {
+                    if let Fill::Value(markup) = ask(Ask::Condition(name)) {
+                        out.push_str(&markup);
+                    }
+                }
                 // Images come with the resource pack.
                 Part::Image(_) => {}
             }
         }
-        out
+        Some(out)
     }
 }

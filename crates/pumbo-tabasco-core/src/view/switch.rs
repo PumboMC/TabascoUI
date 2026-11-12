@@ -39,6 +39,11 @@ impl View {
         }
     }
 
+    /// The clients still showing the state before the commit.
+    pub fn waiting(&self) -> Vec<PlayerId> {
+        self.switch.waiting.iter().copied().collect()
+    }
+
     /// Every client still waiting switches now.
     pub fn finish(&mut self, roster: &Roster) {
         for viewer in std::mem::take(&mut self.switch.waiting) {

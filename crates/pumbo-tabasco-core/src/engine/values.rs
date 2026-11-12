@@ -10,7 +10,7 @@ use pumbo_text::template::escape_mini;
 use super::Core;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{ModuleIn, PlayerId, Scope, SlotId, Text};
-use crate::template::{Ask, Template, compile};
+use crate::template::{Ask, Fill, Template, compile};
 use crate::values::{self, Key, Known, portion};
 
 /// A question without an answer this long is lost and its values may go out again.
@@ -60,21 +60,51 @@ impl Core {
         }
     }
 
-    /// One render with the values the table has; one that is not known yet
-    /// shows as written.
+    /// One render with the values the table has; `None` while one of them
+    /// has no answer yet, so nothing flips from a raw placeholder to its value.
     fn render(&self, watch: &Watched, player: Option<PlayerId>) -> Option<Text> {
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
         let markup = match &watch.template {
-            Some(template) => template.render(&slots, true, |ask| match ask {
+            Some(template) => template.fill(&slots, self.settings.placeholders.keep(), |ask| match ask {
                 Ask::Value(p) => match self.values.known(&values::key(&self.settings, p, player)) {
-                    Some(Known::Value(value)) => Some(value.clone()),
-                    _ => None,
+                    Some(Known::Value(value)) => Fill::Value(value.clone()),
+                    Some(Known::Unresolved) => Fill::Unresolved,
+                    None => Fill::Pending,
                 },
-                Ask::Animation(_) | Ask::Condition(_) => None,
-            }),
+                Ask::Animation(_) | Ask::Condition(_) => Fill::Unresolved,
+            })?,
             None => escape_mini(&watch.source),
         };
         Text::new(&markup).ok()
+    }
+
+    /// A render for `viewer` still waits for a value.
+    fn pending_for(&self, viewer: PlayerId) -> bool {
+        self.watches.iter().any(|((_, _, scope), watch)| {
+            let player = match scope {
+                Scope::Global if watch.per_viewer => Some(viewer),
+                Scope::Global => None,
+                Scope::Viewer(p) | Scope::Target(p) if *p == viewer => Some(viewer),
+                Scope::Viewer(_) | Scope::Target(_) => return false,
+            };
+            self.rows(watch, player).iter().any(|(key, _)| self.values.known(key).is_none())
+        })
+    }
+
+    /// Clients waiting after a reload switch once every render they show has
+    /// its values.
+    pub(super) fn switch_ready(&mut self) {
+        for viewer in self.view.waiting() {
+            if !self.pending_for(viewer) {
+                self.view.ready(&self.roster, viewer);
+            }
+        }
+    }
+
+    /// Lines for the log since the last call: placeholders nobody answers,
+    /// each once.
+    pub fn notes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.notes)
     }
 
     /// `ModuleOut::Watch`: kept, its values taken into use, rendered now. A
@@ -175,6 +205,11 @@ impl Core {
         let mut changed = BTreeSet::new();
         for (key, reply) in keys.into_iter().zip(replies) {
             if self.values.answer(&key, reply) {
+                let unresolved = self.values.known(&key) == Some(&Known::Unresolved);
+                if unresolved && self.logged.insert(key.written.clone()) {
+                    let shown = if self.settings.placeholders.keep() { "stays as written" } else { "is left out" };
+                    self.notes.push(format!("PumboTabasco: nobody answers {}; it {shown}", key.written));
+                }
                 changed.insert(key);
             }
         }
@@ -191,6 +226,7 @@ impl Core {
             }
         }
         self.deliver(out);
+        self.switch_ready();
     }
 }
 
@@ -339,13 +375,13 @@ mod tests {
 
     #[test]
     fn fetch_takes_at_most_half_when_operations_wait() {
-        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\nname = \"\"\n".to_string())];
+        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\n".to_string())];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(file)).expect("a good file");
         for i in 0..300 {
             join(&mut core, &format!("P{i}"), i as u128 + 1);
         }
-        assert!(!core.view.marks.is_empty(), "the headers of 300 players wait");
+        assert!(!core.view.marks.is_empty(), "the names of 300 players wait");
         let (ticket, waiting) = portion(&mut core, 2_000, true);
         assert_eq!(waiting, 1_000 / 15);
         core.values(ticket, vec![ValueReply::Value("v".into()); waiting], 15 * u32::try_from(waiting).unwrap_or(0));
@@ -388,5 +424,71 @@ mod tests {
         core.values(ticket, vec![ValueReply::Value("5".into())], 3);
         let (_, requests) = core.fetch(1, 2_000, true).expect("the extension, from a tick");
         assert_eq!(requests.iter().map(|r| r.placeholder.name.as_str()).collect::<Vec<_>>(), ["pumboperms_prefix"]);
+    }
+
+    /// Alfa online with the tablist module and a header of one line.
+    fn header_of(line: &str, config: &str) -> Core {
+        let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\n");
+        let files = [("tablist.toml".to_string(), tablist), ("config.toml".to_string(), config.to_string())];
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(Candidate::from_texts(files)).expect("good files");
+        join(&mut core, "Alfa", 1);
+        core
+    }
+
+    fn answer(core: &mut Core, now_ms: u64, reply: ValueReply) {
+        let (ticket, requests) = core.fetch(now_ms, u32::MAX, true).expect("a question");
+        core.values(ticket, vec![reply; requests.len()], 0);
+    }
+
+    fn shown(core: &mut Core) -> Vec<String> {
+        let ops = core.serve(u32::MAX);
+        ops.into_iter()
+            .filter_map(|op| if let Op::HeaderFooter { header, .. } = op { Some(header.plain()) } else { None })
+            .collect()
+    }
+
+    #[test]
+    fn nothing_is_shown_while_a_value_is_pending() {
+        let mut core = header_of("Online %server_online%", "");
+        assert_eq!(shown(&mut core), Vec::<String>::new());
+        answer(&mut core, 0, ValueReply::Value("3".into()));
+        assert_eq!(shown(&mut core), ["Online 3"]);
+    }
+
+    #[test]
+    fn unanswered_placeholder_stays_as_written() {
+        let mut core = header_of("Online %server_online%", "");
+        answer(&mut core, 0, ValueReply::Unresolved);
+        assert_eq!(shown(&mut core), ["Online %server_online%"]);
+    }
+
+    #[test]
+    fn hide_removes_an_unresolved_placeholder() {
+        let mut core = header_of("Online %server_online%!", "[placeholders]\nunresolved = \"hide\"\n");
+        answer(&mut core, 0, ValueReply::Unresolved);
+        assert_eq!(shown(&mut core), ["Online !"]);
+    }
+
+    #[test]
+    fn unresolved_is_logged_once() {
+        let mut core = header_of("Online %server_online%", "");
+        answer(&mut core, 0, ValueReply::Unresolved);
+        answer(&mut core, 1_000, ValueReply::Value("3".into()));
+        answer(&mut core, 2_000, ValueReply::Unresolved);
+        assert_eq!(core.notes(), ["PumboTabasco: nobody answers %server_online%; it stays as written"]);
+        assert_eq!(core.notes(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn reload_keeps_the_old_header_until_the_new_value_comes() {
+        let mut core = header_of("Online %server_online%", "");
+        answer(&mut core, 0, ValueReply::Value("3".into()));
+        assert_eq!(shown(&mut core), ["Online 3"]);
+        let tablist = "header = [\"Max %server_max%\"]\nfooter = []\nname = \"\"\n".to_string();
+        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist)])).expect("a good file");
+        assert_eq!(shown(&mut core), Vec::<String>::new(), "the old header stays while %server_max% has no answer");
+        answer(&mut core, 100, ValueReply::Value("20".into()));
+        assert_eq!(shown(&mut core), ["Max 20"]);
     }
 }

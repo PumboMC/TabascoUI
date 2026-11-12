@@ -9,6 +9,7 @@ mod render;
 
 pub use compile::{Compiled, compile};
 pub use pumbo_text::template::Placeholder;
+pub use render::Fill;
 
 /// A compiled template.
 #[derive(Debug, Clone, PartialEq, Eq)]
