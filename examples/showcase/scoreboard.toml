@@ -1,0 +1,76 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · scoreboard.toml · the boards of the showcase
+#  Apply changes:  /pt reload
+# ══════════════════════════════════════════════════════════════
+
+disabled-worlds = []
+
+# A player sees the first board whose condition holds: the nether, the end,
+# his first minute online, then the main board.
+[[boards]]
+when = "in_nether"
+title = "%animation:pepper% <gradient:#FFB030:#E03020><bold>Nether</bold></gradient>"
+lines = [
+  "&8&m                            ",
+  " %condition:badge% &f%player_name%",
+  "",
+  " &#FF5A1F▸ &7Health <img:heart>%condition:health%",
+  " &#FF5A1F▸ &7Ping %condition:ping% &7ms",
+  " &#FF5A1F▸ &7Online for &f%pumbotabasco_time_online%",
+  "",
+  " &#FF5A1F▸ &7Players here &f%pumbotabasco_world_online%",
+  "",
+  "&8&oCareful, it is hot",
+  "&8&m                            ",
+  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+]
+
+[[boards]]
+when = "in_end"
+title = "%animation:pepper% <gradient:#E0C0FF:#8A5CFF><bold>The End</bold></gradient>"
+lines = [
+  "&8&m                            ",
+  " %condition:badge% &f%player_name%",
+  "",
+  " &#B98CFF▸ &7Health <img:heart>%condition:health%",
+  " &#B98CFF▸ &7Ping %condition:ping% &7ms",
+  " &#B98CFF▸ &7Online for &f%pumbotabasco_time_online%",
+  "",
+  " &#B98CFF▸ &7Players here &f%pumbotabasco_world_online%",
+  "",
+  "&8&oMind the void",
+  "&8&m                            ",
+  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+]
+
+[[boards]]
+when = "newcomer"
+title = "%animation:pepper% %animation:title%"
+lines = [
+  "",
+  "&#FFC27A&lWelcome!",
+  " &7Hold &fTab&7 for the list",
+  " &7Hover a nick in chat",
+  " &7Type &f@nick&7 to mention",
+  " &7Click &8»&7 in chat to hide",
+  " &7this board",
+  "",
+  "&8&oThis board shows in",
+  "&8&oyour first minute",
+]
+
+[[boards]]
+when = ""
+title = "%animation:pepper% %animation:title%"
+lines = [
+  "&8&m                            ",
+  " %condition:badge% &f%player_name%",
+  "",
+  " &#FFC27A▸ &7Health <img:heart>%condition:health%",
+  " &#FFC27A▸ &7Ping %condition:ping% &7ms",
+  " &#FFC27A▸ &7Online for &f%pumbotabasco_time_online%",
+  "",
+  " &#FFC27A▸ &7Players &f%pumbotabasco_online%&8/&7%server_max_players%",
+  "&8&m                            ",
+  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+]
