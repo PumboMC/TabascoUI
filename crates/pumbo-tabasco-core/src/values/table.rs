@@ -70,22 +70,39 @@ impl Table {
         self.rows.retain(|key, _| key.player != Some(player));
     }
 
+    pub fn placeholder(&self, key: &Key) -> Option<&Placeholder> {
+        self.rows.get(key).map(|row| &row.placeholder)
+    }
+
     pub fn known(&self, key: &Key) -> Option<&Known> {
         self.rows.get(key)?.known.as_ref()
     }
 
-    /// Rows some text uses whose time has come; they count as asked at `now_ms`.
-    pub fn due(&mut self, now_ms: u64, interval_ms: impl Fn(&Placeholder) -> u64) -> Vec<(Key, Placeholder)> {
-        let mut out = Vec::new();
-        for (key, row) in &mut self.rows {
-            let ready = row.asked_ms.is_none_or(|at| now_ms >= at.saturating_add(interval_ms(&row.placeholder)));
-            if row.uses > 0 && !row.out && ready {
+    /// Rows some text uses whose time has come and that are not asked now.
+    pub fn due(&self, now_ms: u64, interval_ms: impl Fn(&Placeholder) -> u64) -> Vec<(Key, Placeholder)> {
+        let ready =
+            |row: &Row| row.asked_ms.is_none_or(|at| now_ms >= at.saturating_add(interval_ms(&row.placeholder)));
+        let due = self.rows.iter().filter(|(_, row)| row.uses > 0 && !row.out && ready(row));
+        due.map(|(key, row)| (key.clone(), row.placeholder.clone())).collect()
+    }
+
+    /// The rows of `keys` are asked at `now_ms`.
+    pub fn ask(&mut self, keys: &[Key], now_ms: u64) {
+        for key in keys {
+            if let Some(row) = self.rows.get_mut(key) {
                 row.asked_ms = Some(now_ms);
                 row.out = true;
-                out.push((key.clone(), row.placeholder.clone()));
             }
         }
-        out
+    }
+
+    /// Questions that never got an answer may go out again.
+    pub fn lost(&mut self, keys: &[Key]) {
+        for key in keys {
+            if let Some(row) = self.rows.get_mut(key) {
+                row.out = false;
+            }
+        }
     }
 
     /// An answer; `true` when what is known of the row changed.

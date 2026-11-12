@@ -11,7 +11,10 @@ use super::Core;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{ModuleIn, PlayerId, Scope, SlotId, Text};
 use crate::template::{Ask, Template, compile};
-use crate::values::{self, Key, Known};
+use crate::values::{self, Key, Known, portion};
+
+/// A question without an answer this long is lost and its values may go out again.
+pub const LOST_MS: u64 = 5_000;
 
 /// A watch: the module, its slot and the scope it asked for.
 pub(super) type WatchKey = (usize, SlotId, Scope);
@@ -130,19 +133,44 @@ impl Core {
         self.values.forget(id);
     }
 
-    /// The questions whose time has come; their answers go to [`Core::values`].
-    pub fn due(&mut self, now_ms: u64) -> Vec<ValueRequest> {
+    /// The questions whose time has come that fit `budget_us`, or half of it
+    /// while operations wait, under a number; `None` while a question is out.
+    /// A run from an event handler (`ask_extensions` false) asks only what
+    /// PumpkinPIE answers itself. A question without an answer for
+    /// [`LOST_MS`] counts as lost.
+    pub fn fetch(&mut self, now_ms: u64, budget_us: u32, ask_extensions: bool) -> Option<(u32, Vec<ValueRequest>)> {
+        if let Some((_, at, keys)) = &self.asked {
+            if now_ms < at.saturating_add(LOST_MS) {
+                return None;
+            }
+            self.values.lost(keys);
+            self.asked = None;
+        }
         let settings = &self.settings;
-        let due = self.values.due(now_ms, |p| values::interval_ms(settings, p));
-        self.asked = due.iter().map(|(key, _)| key.clone()).collect();
-        due.into_iter().map(|(key, placeholder)| ValueRequest { placeholder, player: key.player }).collect()
+        let mut due = self.values.due(now_ms, |p| values::interval_ms(settings, p));
+        due.retain(|(_, p)| ask_extensions || portion::built_in(portion::namespace(p)));
+        let budget = if self.view.marks.is_empty() { budget_us } else { budget_us / 2 };
+        let picked = portion::pick(due, budget, &self.costs);
+        if picked.is_empty() {
+            return None;
+        }
+        let keys: Vec<Key> = picked.iter().map(|(key, _)| key.clone()).collect();
+        self.values.ask(&keys, now_ms);
+        self.tickets = self.tickets.wrapping_add(1);
+        self.asked = Some((self.tickets, now_ms, keys));
+        let requests = picked.into_iter().map(|(key, placeholder)| ValueRequest { placeholder, player: key.player });
+        Some((self.tickets, requests.collect()))
     }
 
-    /// The answers to the questions of the last [`Core::due`], in their order;
-    /// every render that shows a changed value is made again.
-    pub fn values(&mut self, replies: Vec<ValueReply>) {
+    /// The answers to question `ticket` of [`Core::fetch`], in their order,
+    /// and the time they took; the answer to another question is dropped.
+    /// Every render that shows a changed value is made again.
+    pub fn values(&mut self, ticket: u32, replies: Vec<ValueReply>, took_us: u32) {
+        let Some((_, _, keys)) = self.asked.take_if(|(out, _, _)| *out == ticket) else { return };
+        let asked: Vec<Placeholder> = keys.iter().filter_map(|key| self.values.placeholder(key).cloned()).collect();
+        self.costs.learn(&asked, took_us);
         let mut changed = BTreeSet::new();
-        for (key, reply) in std::mem::take(&mut self.asked).into_iter().zip(replies) {
+        for (key, reply) in keys.into_iter().zip(replies) {
             if self.values.answer(&key, reply) {
                 changed.insert(key);
             }
@@ -208,7 +236,9 @@ mod tests {
     /// The questions at `now_ms`, as `%placeholder% nick`, sorted.
     fn asked(core: &mut Core, now_ms: u64) -> Vec<String> {
         let mut out: Vec<String> = core
-            .due(now_ms)
+            .fetch(now_ms, u32::MAX, true)
+            .map(|(_, requests)| requests)
+            .unwrap_or_default()
             .iter()
             .map(|r| {
                 let who = r.player.and_then(|p| core.roster().get(p)).map_or("all".into(), |p| p.name.clone());
@@ -220,8 +250,8 @@ mod tests {
     }
 
     fn answer_all(core: &mut Core, value: &str) {
-        let n = core.asked.len();
-        core.values(vec![ValueReply::Value(value.into()); n]);
+        let Some((ticket, _, keys)) = core.asked.clone() else { return };
+        core.values(ticket, vec![ValueReply::Value(value.into()); keys.len()], 0);
     }
 
     #[test]
@@ -278,5 +308,82 @@ mod tests {
         assert_eq!(asked(&mut core, 500), Vec::<String>::new(), "known and asked 500 ms ago");
         assert_eq!(header(&mut core), None, "the client has it already");
         assert_eq!(asked(&mut core, 1_000), ["%server_online% all"]);
+    }
+
+    fn many(module: Box<dyn Module>, players: usize) -> Core {
+        let mut core = Core::new(Caps::pumpkin(), vec![module]);
+        for i in 0..players {
+            join(&mut core, &format!("P{i}"), i as u128 + 1);
+        }
+        core
+    }
+
+    fn portion(core: &mut Core, budget_us: u32, ask_extensions: bool) -> (u32, usize) {
+        core.fetch(0, budget_us, ask_extensions).map_or((0, 0), |(ticket, requests)| (ticket, requests.len()))
+    }
+
+    #[test]
+    fn portion_shrinks_when_a_namespace_is_slow() {
+        let mut core = many(Box::new(Watcher("%player_ping%")), 600);
+        let (ticket, first) = portion(&mut core, 2_000, true);
+        assert_eq!(first, portion::MAX, "3 µs a question at the start");
+        // PumpkinPIE took 60 µs a question.
+        let n = u32::try_from(first).expect("a count");
+        core.values(ticket, vec![ValueReply::Value("5".into()); first], n * 60);
+        let (_, second) = portion(&mut core, 2_000, true);
+        assert_eq!(second, 2_000 / 31, "the cost moved half way, to 31 µs");
+    }
+
+    #[test]
+    fn fetch_takes_at_most_half_when_operations_wait() {
+        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\nname = \"\"\n".to_string())];
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(Candidate::from_texts(file)).expect("a good file");
+        for i in 0..300 {
+            join(&mut core, &format!("P{i}"), i as u128 + 1);
+        }
+        assert!(!core.view.marks.is_empty(), "the headers of 300 players wait");
+        let (ticket, waiting) = portion(&mut core, 2_000, true);
+        assert_eq!(waiting, 1_000 / 15);
+        core.values(ticket, vec![ValueReply::Value("v".into()); waiting], 15 * u32::try_from(waiting).unwrap_or(0));
+        while !core.serve(u32::MAX).is_empty() {}
+        assert_eq!(portion(&mut core, 2_000, true).1, 2_000 / 15);
+    }
+
+    #[test]
+    fn answer_with_an_old_ticket_is_dropped() {
+        let mut core = many(Box::new(Watcher("%a_b%")), 1);
+        let (ticket, _) = portion(&mut core, 2_000, true);
+        let key = |core: &Core| {
+            core.values
+                .known(&Key { written: "%a_b%".into(), player: core.roster().iter().next().map(|(id, _)| id) })
+                .cloned()
+        };
+        core.values(ticket.wrapping_add(1), vec![ValueReply::Value("old".into())], 10);
+        assert_eq!(key(&core), None);
+        core.values(ticket, vec![ValueReply::Value("new".into())], 10);
+        assert_eq!(key(&core), Some(Known::Value("new".into())));
+    }
+
+    #[test]
+    fn no_second_question_while_one_is_out() {
+        let mut core = many(Box::new(Watcher("%a_b%")), 2);
+        let first = core.fetch(0, 2_000, true).expect("a question");
+        assert_eq!(first.1.len(), 2);
+        join(&mut core, "Late", 99);
+        assert_eq!(core.fetch(10, 2_000, true), None, "the first one is out");
+        core.values(first.0, vec![ValueReply::Value("1".into()); 2], 20);
+        assert_eq!(core.fetch(20, 2_000, true).map(|(_, r)| r.len()), Some(1));
+    }
+
+    #[test]
+    fn handler_step_asks_no_extension() {
+        let mut core = many(Box::new(Watcher("%player_ping% %pumboperms_prefix%")), 1);
+        let (ticket, requests) = core.fetch(0, 2_000, false).expect("a question");
+        let names: Vec<String> = requests.iter().map(|r| r.placeholder.name.clone()).collect();
+        assert_eq!(names, ["player_ping"]);
+        core.values(ticket, vec![ValueReply::Value("5".into())], 3);
+        let (_, requests) = core.fetch(1, 2_000, true).expect("the extension, from a tick");
+        assert_eq!(requests.iter().map(|r| r.placeholder.name.as_str()).collect::<Vec<_>>(), ["pumboperms_prefix"]);
     }
 }
