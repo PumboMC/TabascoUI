@@ -10,7 +10,8 @@ pub struct TablistConfig {
     pub header: Vec<String>,
     /// Lines below the player list.
     pub footer: Vec<String>,
-    /// The name of every player in the list; `{name}` is the nick. Empty: the plain name.
+    /// The name of every player in the list; `{name}` is the nick, `{prefix}` and `{suffix}`
+    /// the rank texts from PumboPerms, empty without it. Empty: the plain name.
     pub name: String,
     /// A placeholder that orders the list: higher first, then by name; by name when nobody answers it.
     pub sort_by: String,
@@ -23,7 +24,7 @@ impl Default for TablistConfig {
         TablistConfig {
             header: vec!["&6&lMy server".into(), "&7Online: &f%server_online%".into()],
             footer: vec!["&7Ping: &f%player_ping% ms".into()],
-            name: "{name}".into(),
+            name: "{prefix}{name}".into(),
             sort_by: "%pumboperms_weight%".into(),
             disabled_worlds: Vec::new(),
         }
