@@ -5,6 +5,13 @@
 
 use std::collections::BTreeMap;
 
+/// "Not yet" is asked again this soon…
+pub const LATER_MS: u64 = 1_000;
+/// …this many times; then it ends like an error of the source…
+pub const LATER_TRIES: u8 = 5;
+/// …and a source that keeps saying it is asked this often.
+pub const LATER_REST_MS: u64 = 30_000;
+
 use crate::api::PlayerId;
 use crate::api::values::{Placeholder, ValueReply};
 
@@ -35,6 +42,8 @@ struct Row {
     uses: u32,
     /// Uses by watches that are not quiet.
     loud: u32,
+    /// "Not yet" answers in a row.
+    later: u8,
 }
 
 #[derive(Debug, Default)]
@@ -52,6 +61,7 @@ impl Table {
             out: false,
             uses: 0,
             loud: 0,
+            later: 0,
         });
         row.uses += 1;
         row.loud += u32::from(!quiet);
@@ -90,8 +100,12 @@ impl Table {
 
     /// Rows some text uses whose time has come and that are not asked now.
     pub fn due(&self, now_ms: u64, interval_ms: impl Fn(&Placeholder) -> u64) -> Vec<(Key, Placeholder)> {
-        let ready =
-            |row: &Row| row.asked_ms.is_none_or(|at| now_ms >= at.saturating_add(interval_ms(&row.placeholder)));
+        let wait = |row: &Row| match row.later {
+            0 => interval_ms(&row.placeholder),
+            n if n < LATER_TRIES => LATER_MS,
+            _ => interval_ms(&row.placeholder).max(LATER_REST_MS),
+        };
+        let ready = |row: &Row| row.asked_ms.is_none_or(|at| now_ms >= at.saturating_add(wait(row)));
         let due = self.rows.iter().filter(|(_, row)| row.uses > 0 && !row.out && ready(row));
         due.map(|(key, row)| (key.clone(), row.placeholder.clone())).collect()
     }
@@ -119,10 +133,16 @@ impl Table {
     pub fn answer(&mut self, key: &Key, reply: ValueReply) -> bool {
         let Some(row) = self.rows.get_mut(key) else { return false };
         row.out = false;
+        row.later = match reply {
+            ValueReply::Later => row.later.saturating_add(1),
+            _ => 0,
+        };
         let known = match reply {
             ValueReply::Value(value) => Known::Value(value),
             ValueReply::Unresolved => Known::Unresolved,
-            ValueReply::Failed => match &row.known {
+            ValueReply::Later if row.later < LATER_TRIES => return false,
+            // Five times "not yet" ends like an error of the source.
+            ValueReply::Failed | ValueReply::Later => match &row.known {
                 Some(_) => return false,
                 None => Known::Unresolved,
             },
