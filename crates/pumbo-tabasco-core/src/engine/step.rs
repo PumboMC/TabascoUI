@@ -3,6 +3,7 @@
 use super::Core;
 use crate::api::Step;
 use crate::view::Op;
+use crate::view::audience::FIRST;
 
 impl Core {
     /// Takes in the queued events, then gives the next piece of work that
@@ -18,8 +19,10 @@ impl Core {
         // A new frame of an animation renders the texts that show it.
         self.animate(before);
         self.view.tick(&self.roster, now_ms);
-        // Questions and operations take turns while both wait.
-        let turn = !self.fetched || self.view.marks.is_empty();
+        // Questions and operations take turns while both wait; a run from a
+        // handler sends first images before it asks anything (A §3.7).
+        let first = !ask_extensions && self.view.marks.values().any(|mark| mark.class == FIRST);
+        let turn = !first && (!self.fetched || self.view.marks.is_empty());
         if turn && let Some((ticket, requests)) = self.fetch(now_ms, budget_us, ask_extensions) {
             self.fetched = true;
             return Step::Fetch { ticket, requests };
@@ -55,6 +58,48 @@ mod tests {
         }));
         assert_eq!(core.step(50, 2_000, false), Step::Idle);
         assert_eq!(core.roster().len(), 1);
+    }
+
+    #[test]
+    fn handler_run_sends_a_first_image_before_it_asks() {
+        use crate::api::ValueReply;
+        use crate::api::config::Candidate;
+        use crate::modules::tablist::Tablist;
+        use crate::view::Op;
+
+        let player = |name: &str, uuid: u128| Player {
+            uuid: Uuid(uuid),
+            name: name.into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        };
+        // Alfa sees the header; at 1.5 s its value is due again and Beta joins.
+        let ready = || {
+            let mut core = Core::new(crate::api::Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+            let file = "header = [\"Online %server_online%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+            core.commit(Candidate::from_texts([("tablist.toml".to_string(), file.to_string())])).expect("a good file");
+            core.event(PlayerEvent::Join(player("Alfa", 1)));
+            loop {
+                match core.step(0, u32::MAX, true) {
+                    Step::Fetch { ticket, requests } => {
+                        core.values(ticket, vec![ValueReply::Value("1".into()); requests.len()], 0);
+                    }
+                    Step::Apply(_) => {}
+                    Step::Idle => break,
+                }
+            }
+            core.event(PlayerEvent::Join(player("Beta", 2)));
+            core
+        };
+        // The run of the handler of the join sends Beta his header first.
+        let step = ready().step(1_500, 500, false);
+        assert!(
+            matches!(&step, Step::Apply(ops) if ops.iter().any(|op| matches!(op, Op::HeaderFooter { .. }))),
+            "{step:?}"
+        );
+        // The tick task still asks in its turn.
+        assert!(matches!(ready().step(1_500, 500, true), Step::Fetch { .. }));
     }
 
     #[test]
