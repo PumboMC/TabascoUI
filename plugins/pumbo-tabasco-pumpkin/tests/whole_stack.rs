@@ -1,5 +1,5 @@
-//! Random runs of joins, leaves, world changes, respawns and teams of others
-//! (with players and with the entries of scoreboard lines) through the core with
+//! Random runs of joins, leaves, world changes, respawns, chat and teams of
+//! others (with players and with the entries of scoreboard lines) through the core with
 //! the probe module, the driver and the fake host, read by a model of a
 //! vanilla client for every player.
 
@@ -12,6 +12,7 @@ use pumbo_tabasco_pumpkin::testing::fake_perms::PermsMode;
 use pumbo_tabasco_pumpkin::testing::fake_pie::PieMode;
 use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
+use pumbo_tabasco_pumpkin::testing::scenario::chat::MESSAGES;
 use pumbo_tabasco_pumpkin::testing::scenario::players::{Act, NICKS};
 use pumbo_tabasco_pumpkin::testing::scenario::reload::CONFIGS;
 use pumbo_tabasco_pumpkin::testing::scenario::teams::{Owner, TeamAct};
@@ -40,6 +41,7 @@ fn act() -> impl Strategy<Value = Act> {
             .prop_map(Act::Perms),
         1 => (0..NICKS.len()).prop_map(Act::OnRequest),
         1 => (0..NICKS.len()).prop_map(Act::Stall),
+        1 => (0..NICKS.len(), 0..MESSAGES.len()).prop_map(|(i, m)| Act::Chat(i, m)),
     ]
 }
 
@@ -214,6 +216,7 @@ fn acts_cover_every_actor() {
         Act::Pie(None),
         Act::OnRequest(0),
         Act::Stall(0),
+        Act::Chat(4, 1),
         Act::Team(Owner::World(false), TeamAct::Join(0)),
         Act::Team(Owner::Player(0), TeamAct::Join(0)),
         Act::Team(Owner::World(false), TeamAct::Empty),
@@ -228,4 +231,6 @@ fn acts_cover_every_actor() {
     stack.calm();
     assert_eq!(broken(&stack), Vec::<String>::new());
     assert_eq!(stack.host.online().count(), 1);
+    let lines: Vec<String> = stack.host.clients().flat_map(|(_, c)| c.chat.iter().map(|t| t.plain_text())).collect();
+    assert!(lines.iter().any(|l| l.starts_with("alfa: <red>&chi @Beta")), "{lines:?}");
 }

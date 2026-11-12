@@ -2,6 +2,7 @@
 //! event, a world change and a respawn.
 
 use super::Stack;
+use super::chat::MESSAGES;
 use super::teams::{Owner, TeamAct};
 use crate::testing::FakeHost;
 use crate::testing::fake_perms::PermsMode;
@@ -42,6 +43,8 @@ pub enum Act {
     Team(Owner, TeamAct),
     /// The entry of a scoreboard line joins (`true`) or leaves such a team.
     Line(Owner, u8, bool),
+    /// A player writes one of [`MESSAGES`] in chat.
+    Chat(usize, usize),
 }
 
 impl Stack {
@@ -94,6 +97,9 @@ impl Stack {
             Act::Stall(i) => self.stall(nick(i)),
             Act::Team(owner, what) => self.team(*owner, *what),
             Act::Line(owner, line, join) => self.line_entry(*owner, *line, *join),
+            Act::Chat(i, m) => {
+                self.say(nick(i), MESSAGES.get(*m).copied().unwrap_or("hello"));
+            }
         }
     }
 }

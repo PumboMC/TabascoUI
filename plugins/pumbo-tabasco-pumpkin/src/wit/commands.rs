@@ -31,6 +31,15 @@ const ADMIN: [&str; 6] = [
     "pumbotabasco:cpu",
 ];
 
+/// Nodes of chat: a mention is for every player; colors, styles and links
+/// are given to whom the owner wants.
+const CHAT: [(&str, &str, bool); 4] = [
+    ("pumbotabasco:chat.mention", "mentions in chat", true),
+    ("pumbotabasco:chat.color", "color codes in chat", false),
+    ("pumbotabasco:chat.format", "style codes and private use characters in chat", false),
+    ("pumbotabasco:chat.link", "clickable links in chat", false),
+];
+
 /// Two commands rather than a name and an alias: each root has its own
 /// executor, so Pumpkin checks the node for both names. `dir` is the data
 /// folder of the plugin.
@@ -40,7 +49,8 @@ pub fn register(context: &Context, dir: &str) {
     let everyone =
         [(NODE, "/pumbotabasco and /pt"), (TOGGLE, "/pt toggle")].map(|(n, d)| (n, d, PermissionDefault::Allow));
     let admins = ADMIN.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Three)));
-    for (node, description, default) in everyone.into_iter().chain(admins) {
+    let chat = CHAT.map(|(n, d, on)| (n, d, if on { PermissionDefault::Allow } else { PermissionDefault::Deny }));
+    for (node, description, default) in everyone.into_iter().chain(admins).chain(chat) {
         let _ = context.register_permission(&Permission {
             node: node.into(),
             description: format!("PumboTabasco: {description}"),
