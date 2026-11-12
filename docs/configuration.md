@@ -145,6 +145,7 @@ The lines of chat, while `features.chat` is on.
 | Key | Default | What it does |
 | --- | --- | --- |
 | `formats` | one format | The formats of a chat line, as a list of `[[formats]]` tables. A message goes out in the first format whose `when` holds for the sender; when none holds, the server sends the line itself. |
+| `mentions` | a table | How a mentioned player sees the mention. |
 
 Each format has two keys:
 
@@ -163,6 +164,14 @@ format = "{prefix}{name}{suffix}&7: &f{message}"
 ```
 
 The shipped format adds a hover and a click to the name: the click puts `/msg <nick> ` into the chat box. A format is ready once every value it shows has an answer; a message that comes before that goes out the way the server sends it. Put `{message}` in the text of the line, not inside a tag. A format without `{message}` gets a warning.
+
+`[mentions]` has one key:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `highlight` | `"&e"` | The color codes a mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`. `""` turns the highlight off. |
+
+`@` and the nick of a player online mentions him, in any case, when the nick ends there or before a sign that is no letter, digit or `_`: `@Steve,` mentions Steve, `@Steve2` does not. The mentioned player gets the same line with the mention in the highlight; the others see it as written. The sender needs `pumbotabasco:chat.mention`. A mention has no sound: playing one from a plugin stops the plugin on the Pumpkin releases of today.
 
 ### What players may write
 

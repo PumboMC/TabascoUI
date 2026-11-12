@@ -8,6 +8,22 @@ use serde::{Deserialize, Serialize};
 pub struct ChatConfig {
     /// The formats of a chat line: a message goes out in the first one whose `when` holds for the sender.
     pub formats: Vec<Format>,
+    /// `@` and the nick of a player online: he sees his name highlighted.
+    pub mentions: Mentions,
+}
+
+/// How a mentioned player sees a mention of himself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Mentions {
+    /// The color codes the mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`; empty: no highlight.
+    pub highlight: String,
+}
+
+impl Default for Mentions {
+    fn default() -> Self {
+        Mentions { highlight: "&e".into() }
+    }
 }
 
 /// One format of a chat line.
@@ -27,6 +43,9 @@ pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><cl
 
 impl Default for ChatConfig {
     fn default() -> Self {
-        ChatConfig { formats: vec![Format { when: String::new(), format: SHIPPED.into() }] }
+        ChatConfig {
+            formats: vec![Format { when: String::new(), format: SHIPPED.into() }],
+            mentions: Mentions::default(),
+        }
     }
 }
