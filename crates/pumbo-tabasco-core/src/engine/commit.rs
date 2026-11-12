@@ -14,11 +14,14 @@ impl Core {
         let checked = check(&candidate, &self.modules)?;
         self.settings = checked.settings;
         self.templates = checked.templates;
+        // The modules state everything again into a new state; clients keep
+        // what they show until it is complete.
+        self.view.begin(&self.roster);
         for (i, section) in checked.sections.into_iter().enumerate() {
-            if !section.is_null() {
-                self.tell(Some(i), ModuleIn::Configure(section));
-            }
+            self.tell(Some(i), ModuleIn::Configure(section));
         }
+        // Every render is done by now.
+        self.view.finish(&self.roster);
         Ok(Summary { warnings: checked.warnings })
     }
 
@@ -38,7 +41,7 @@ mod tests {
     use serde_json::Value;
 
     use crate::api::config::{Candidate, Problem, read_tree};
-    use crate::api::{Caps, Module, ModuleIn, ModuleOut};
+    use crate::api::{Caps, Module, ModuleIn, ModuleOut, Step};
     use crate::engine::Core;
 
     #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -140,6 +143,55 @@ mod tests {
         assert_eq!((warning.file.as_str(), warning.key.as_str()), ("lines.toml", "header[1]"));
         assert!(warning.message.contains("open_file"), "{}", warning.message);
         assert!(configured.borrow().is_some());
+    }
+
+    #[test]
+    fn one_changed_line_is_one_operation_per_viewer() {
+        use crate::modules::tablist::Tablist;
+        use crate::view::Op;
+
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let tablist = |line: &str| candidate(&[("tablist.toml", &format!("header = [\"A\", \"{line}\"]\n"))]);
+        core.commit(tablist("B")).expect("a good file");
+        for (i, name) in ["Alfa", "Beta", "Gamma"].into_iter().enumerate() {
+            core.event(crate::api::PlayerEvent::Join(crate::api::Player {
+                uuid: pumbo_common::id::Uuid(i as u128 + 1),
+                name: name.into(),
+                edition: crate::api::Edition::Java,
+                world: "minecraft:overworld".into(),
+                game_mode: crate::api::GameMode::Survival,
+            }));
+        }
+        core.step(0, u32::MAX, true);
+        core.commit(tablist("C")).expect("a good file");
+        let Step::Apply(ops) = core.step(50, u32::MAX, true) else { panic!("nothing to send") };
+        assert_eq!(ops.len(), 3, "{ops:?}");
+        assert!(
+            ops.iter().all(|op| matches!(op, Op::HeaderFooter { header, .. } if header.plain() == "A\nC")),
+            "{ops:?}"
+        );
+    }
+
+    #[test]
+    fn switched_off_feature_takes_its_objects_away() {
+        use crate::modules::tablist::Tablist;
+        use crate::view::Op;
+
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(candidate(&[("tablist.toml", "header = [\"A\"]\n")])).expect("a good file");
+        core.event(crate::api::PlayerEvent::Join(crate::api::Player {
+            uuid: pumbo_common::id::Uuid(1),
+            name: "Alfa".into(),
+            edition: crate::api::Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: crate::api::GameMode::Survival,
+        }));
+        core.step(0, u32::MAX, true);
+        core.commit(candidate(&[("config.toml", "[features]\ntablist = false\n")])).expect("a good file");
+        let Step::Apply(ops) = core.step(50, u32::MAX, true) else { panic!("nothing to send") };
+        let header = ops.iter().any(|op| matches!(op, Op::HeaderFooter { header, .. } if header.plain().is_empty()));
+        let name = ops.iter().any(|op| matches!(op, Op::TabName { name: None, .. }));
+        assert!(header && name, "{ops:?}");
     }
 
     proptest! {

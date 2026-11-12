@@ -39,8 +39,9 @@ impl Module for Probe {
                     player.1.clone_from(world);
                 }
             }
-            // No file of its own: nothing to configure.
-            ModuleIn::Player(PlayerChange::GameMode { .. }) | ModuleIn::Configure(_) => return,
+            ModuleIn::Player(PlayerChange::GameMode { .. }) => return,
+            // No file of its own; after a commit it states everything again.
+            ModuleIn::Configure(_) => {}
             ModuleIn::Rendered { slot, scope, text } => {
                 if *slot == NAME {
                     out.push(ModuleOut::Put { object: Object::TabName(text.clone()), scope: *scope });

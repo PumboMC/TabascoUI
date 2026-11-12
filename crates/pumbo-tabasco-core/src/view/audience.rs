@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use super::diff;
 use super::mirror::Mirror;
 use super::op::Op;
+use super::switch::Switch;
 use super::teams::{TeamNames, Teams};
 use crate::api::{Caps, Delivery, Edition, Object, ObjectKey, PlayerId, Scope};
 use crate::roster::Roster;
@@ -87,10 +88,10 @@ pub struct Client {
 
 #[derive(Debug)]
 pub struct View {
-    caps: Caps,
-    wanted: BTreeMap<(ObjectKey, Scope), Object>,
+    pub(super) caps: Caps,
+    pub(super) wanted: BTreeMap<(ObjectKey, Scope), Object>,
     pub(crate) clients: BTreeMap<PlayerId, Client>,
-    names: TeamNames,
+    pub(super) names: TeamNames,
     pub(crate) marks: BTreeMap<Item, Mark>,
     next: u64,
     /// Portions served, for the turn of the lower classes.
@@ -99,6 +100,8 @@ pub struct View {
     again: Vec<(u64, PlayerId)>,
     /// Per world: when its names went again last, and when they go next.
     world_names: BTreeMap<String, (Option<u64>, Option<u64>)>,
+    /// The state clients show while a reload builds the new one.
+    pub(super) switch: Switch,
 }
 
 /// The content one viewer should see: its own, else the one for everyone.
@@ -118,6 +121,7 @@ impl View {
             portions: 0,
             again: Vec::new(),
             world_names: BTreeMap::new(),
+            switch: Switch::default(),
         }
     }
 
@@ -200,6 +204,7 @@ impl View {
     /// tag leaves the scoreboards of the others first of all.
     pub fn left(&mut self, roster: &Roster, id: PlayerId) {
         self.clients.remove(&id);
+        self.switch.waiting.remove(&id);
         self.marks.retain(|item, _| item.player() != id);
         self.wanted.retain(|(_, scope), _| !matches!(scope, Scope::Viewer(p) | Scope::Target(p) if *p == id));
         let Some(team) = self.names.free(id) else { return };
@@ -231,6 +236,7 @@ impl View {
 
     /// Names whose time has come go again.
     pub fn tick(&mut self, roster: &Roster, now_ms: u64) {
+        self.switch_due(roster, now_ms);
         let due: Vec<PlayerId> = self.again.iter().filter(|(at, _)| *at <= now_ms).map(|(_, id)| *id).collect();
         self.again.retain(|(at, _)| *at > now_ms);
         for id in due.into_iter().filter(|id| roster.get(*id).is_some()) {
@@ -298,7 +304,7 @@ impl View {
 
     /// Marks an item. A mark already there keeps its age and takes the
     /// higher class; everything a fresh client gets is its first image.
-    fn mark(&mut self, item: Item, class: u8) {
+    pub(super) fn mark(&mut self, item: Item, class: u8) {
         let fresh = !item.is_entry() && self.clients.get(&item.player()).is_some_and(|c| c.fresh);
         let class = if fresh { FIRST } else { class };
         let since = self.next;
@@ -317,7 +323,9 @@ impl View {
     pub fn diff(&mut self, roster: &Roster, item: &Item) -> Vec<Op> {
         self.marks.remove(item);
         let mut out = Vec::new();
-        let (wanted, names) = (&self.wanted, &self.names);
+        // A client waiting for a switch keeps the state before the commit.
+        let waiting = self.switch.waiting.contains(&item.player());
+        let (wanted, names) = (if waiting { &self.switch.old } else { &self.wanted }, &self.names);
         let Some(client) = self.clients.get_mut(&item.player()) else { return out };
         if !item.is_entry() {
             client.fresh = false;

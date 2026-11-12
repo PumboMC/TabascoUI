@@ -49,7 +49,9 @@ pub enum PlayerChange {
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ModuleIn {
-    /// The section of the module from a candidate that passed every check.
+    /// The section of the module from a candidate that passed every check;
+    /// `null` when the module has no file or its feature is off. The core
+    /// starts the new state empty, so a module states all its content again.
     Configure(Value),
     Player(PlayerChange),
     /// A watched template, rendered for `scope`.

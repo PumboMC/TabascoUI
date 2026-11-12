@@ -212,7 +212,9 @@ mod tests {
         }
 
         fn handle(&mut self, message: &ModuleIn, _: &mut Vec<ModuleOut>) {
-            if let ModuleIn::Configure(section) = message {
+            if let ModuleIn::Configure(section) = message
+                && !section.is_null()
+            {
                 *self.got.borrow_mut() = Some(section.clone());
             }
         }
