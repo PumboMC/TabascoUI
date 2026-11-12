@@ -1,6 +1,7 @@
 //! One render of a [`Template`]: markup for [`crate::api::Text::new`].
 
 use pumbo_common::rich;
+use pumbo_common::text as codes;
 use pumbo_text::template::escape_mini;
 
 use super::{Ask, Part, Template};
@@ -43,9 +44,31 @@ fn fill_parts(
     ask: &mut dyn FnMut(Ask<'_>) -> Fill,
 ) -> Option<String> {
     let mut out = String::new();
+    // The tags of every open `<style:…>`, the last one last.
+    let mut styles: Vec<Vec<String>> = Vec::new();
     for part in parts {
         match part {
             Part::Markup(markup) => out.push_str(markup),
+            Part::Style(p, fallback) => {
+                let codes = match (ask(Ask::Value(p)), fallback) {
+                    (Fill::Pending, _) => return None,
+                    (Fill::Value(value), _) if !value.is_empty() => value,
+                    (Fill::Value(_) | Fill::Unresolved, Some(fallback)) => fallback.clone(),
+                    (Fill::Unresolved, None) if keep => {
+                        out.push_str(&escape_mini(&p.written()));
+                        String::new()
+                    }
+                    (Fill::Value(_) | Fill::Unresolved, None) => String::new(),
+                };
+                let tags = style_tags(&codes);
+                tags.iter().for_each(|tag| out.push_str(&format!("<{tag}>")));
+                styles.push(tags);
+            }
+            Part::StyleEnd => {
+                for tag in styles.pop().unwrap_or_default().iter().rev() {
+                    out.push_str(&format!("</{}>", tag.split(':').next().unwrap_or_default()));
+                }
+            }
             Part::Value(p, fallback) => match (ask(Ask::Value(p)), fallback) {
                 (Fill::Pending, _) => return None,
                 (Fill::Value(value), Some(fallback)) if value.is_empty() => {
@@ -90,4 +113,21 @@ fn fill_parts(
 /// through `rich::mini`.
 fn value_markup(value: &str) -> String {
     rich::mini(&value.replace(['§', '\u{0}'], ""))
+}
+
+/// The colors and decorations in force at the end of a value, as tags. Only
+/// its `&` codes count, so a value never brings a click, a hover, a font or
+/// an insertion, and its text does not show.
+fn style_tags(value: &str) -> Vec<String> {
+    let spans = codes::parse(&format!("{}x", value.replace(['§', '\u{0}'], "")));
+    let Some(style) = spans.last().map(|span| &span.style) else { return Vec::new() };
+    let color = style.color.map(|c| format!("color:#{:06x}", c.rgb()));
+    let decorations = [
+        (style.bold, "bold"),
+        (style.italic, "italic"),
+        (style.underlined, "underlined"),
+        (style.strikethrough, "strikethrough"),
+        (style.obfuscated, "obfuscated"),
+    ];
+    color.into_iter().chain(decorations.into_iter().filter(|(on, _)| *on).map(|(_, tag)| tag.into())).collect()
 }

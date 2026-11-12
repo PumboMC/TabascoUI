@@ -20,9 +20,13 @@ Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values
 
 A meta key that neither the player nor his groups have in PumboPerms (`%pumboperms_meta:<key>%`) is empty. Any other placeholder nobody answers, a typo for example, stays as written so you see it, or is left out with `placeholders.unresolved = "hide"`.
 
+### A style from a value
+
+`<style:%placeholder%>…</style>` gives the text up to `</style>` the colors and decorations of a value. With the meta `namecolor` of PumboPerms set to `&#3fd0ff&l`, `<style:%pumboperms_meta:namecolor%>{name}</style>` shows the nick in that color, bold. Only the `&` codes of the value count, those in force at its end; its text does not show, and a value never brings a click, a hover or a font. A fallback counts the same way: `<style:%pumboperms_meta:namecolor|&f%>` gives white to players without the meta. Without `</style>` the style lasts to the end of the text.
+
 ### Gradients
 
-`<gradient:#3fd0ff:#a855f7>…</gradient>` colors the characters between the tags from the first color to the last. More colors may stand between them, and colors may have names: `<gradient:red:gold:green>`. A gradient covers whatever stands between the tags once the text is filled in, values and `{name}` too: `<gradient:#3fd0ff:#a855f7>{prefix}{name}</gradient>`. Inside a gradient other colors do not show; bold and the other decorations do, and images keep their own colors. `<reset>` ends a gradient, and a gradient with fewer than two colors stays as written.
+`<gradient:#3fd0ff:#a855f7>…</gradient>` colors the characters between the tags from the first color to the last. More colors may stand between them, and colors may have names: `<gradient:red:gold:green>`. A gradient covers whatever stands between the tags once the text is filled in, values and `{name}` too: `<gradient:#3fd0ff:#a855f7>{prefix}{name}</gradient>`. Inside a gradient other colors do not show; bold and the other decorations do, those of `<style:…>` too, and images keep their own colors. `<reset>` ends a gradient, and a gradient with fewer than two colors stays as written.
 
 A number after the colors moves the gradient along the text: `0` is the gradient as written, `1` the same gradient backwards, `2` as written again. An animation can give the number, and the gradient moves:
 

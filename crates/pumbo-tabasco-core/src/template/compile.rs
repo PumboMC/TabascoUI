@@ -39,9 +39,10 @@ pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Com
     let mut parts = Vec::new();
     // The number of the next placeholder, in the order of the parser.
     let mut number = 0;
-    for segment in parsed.segments {
+    let mut segments = parsed.segments.into_iter().peekable();
+    while let Some(segment) = segments.next() {
         match segment {
-            Segment::Literal(text) => images(&text, glyphs, &mut parts),
+            Segment::Literal(text) => literal(&text, glyphs, &mut parts),
             Segment::Arg(name) => match soft::placeholder(&name) {
                 Some(rank) => parts.push(Part::Soft(rank)),
                 None => parts.push(Part::Slot(name)),
@@ -65,6 +66,11 @@ pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Com
                                 p.written()
                             ));
                         }
+                        // Only the codes of the value count, and those of the fallback.
+                        if style_tag(&mut parts, segments.peek_mut()) {
+                            parts.push(Part::Style(p, fallback));
+                            continue;
+                        }
                         // Text of the admin without a `%`, so without a fallback of its own.
                         let fallback = fallback.map(|f| compile_with(&f, glyphs)).transpose()?;
                         let fallback = fallback.map(|f| {
@@ -85,25 +91,46 @@ fn pie_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | ':' | '/')
 }
 
-/// Markup with every `<img:name>` taken out as an image.
-fn images(text: &str, glyphs: &BTreeMap<String, char>, parts: &mut Vec<Part>) {
+/// Whether a placeholder stands in `<style:…>`: the markup before it ends
+/// with `<style:`, not escaped, and the literal after it starts with `>`.
+/// Both are taken off.
+fn style_tag(parts: &mut [Part], next: Option<&mut Segment>) -> bool {
+    const OPEN: &str = "<style:";
+    let (Some(Part::Markup(before)), Some(Segment::Literal(after))) = (parts.last_mut(), next) else { return false };
+    let Some(at) = before.len().checked_sub(OPEN.len()) else { return false };
+    let opens = before.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(OPEN));
+    let escapes = before.get(..at).unwrap_or_default().chars().rev().take_while(|c| *c == '\\').count();
+    let Some(rest) = after.strip_prefix('>').filter(|_| opens && escapes % 2 == 0) else { return false };
+    *after = rest.to_string();
+    before.truncate(at);
+    true
+}
+
+/// Markup with every `<img:name>` taken out as an image and every
+/// `</style>` as the end of a style.
+fn literal(text: &str, glyphs: &BTreeMap<String, char>, parts: &mut Vec<Part>) {
     let chars: Vec<char> = text.chars().collect();
     let mut markup = String::new();
     let mut i = 0;
     while let Some(&c) = chars.get(i) {
-        let image = (c == '<').then(|| tag_at(&chars, i)).flatten().and_then(|(end, body)| {
+        let part = (c == '<').then(|| tag_at(&chars, i)).flatten().and_then(|(end, body)| {
+            if body.eq_ignore_ascii_case("/style") {
+                return Some((end, Part::StyleEnd));
+            }
             match split_args(&body).as_slice() {
-                [tag, name] if tag.eq_ignore_ascii_case("img") && !name.is_empty() => Some((end, name.clone())),
+                [tag, name] if tag.eq_ignore_ascii_case("img") && !name.is_empty() => {
+                    let glyph = glyphs.get(name).map(|c| format!("<font:{FONT}><white>{c}</white></font>"));
+                    Some((end, Part::Image { name: name.clone(), glyph: glyph.unwrap_or_default() }))
+                }
                 _ => None,
             }
         });
-        match image {
-            Some((end, name)) => {
+        match part {
+            Some((end, part)) => {
                 if !markup.is_empty() {
                     parts.push(Part::Markup(std::mem::take(&mut markup)));
                 }
-                let glyph = glyphs.get(&name).map(|c| format!("<font:{FONT}><white>{c}</white></font>"));
-                parts.push(Part::Image { name, glyph: glyph.unwrap_or_default() });
+                parts.push(part);
                 i = end + 1;
             }
             None => {
