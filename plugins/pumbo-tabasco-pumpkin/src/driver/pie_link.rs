@@ -90,7 +90,8 @@ impl PieLink {
             self.ping(host, now_ms);
         }
         if !matches!(self.seen, Seen::Ready(_)) {
-            if !self.told {
+            // Only a placeholder written in a text makes the missing PumpkinPIE news.
+            if !self.told && questions.iter().any(|q| !q.quiet) {
                 self.told = true;
                 host.log(Level::Info, "PumboTabasco: PumpkinPIE is not installed: placeholders stay as written");
             }

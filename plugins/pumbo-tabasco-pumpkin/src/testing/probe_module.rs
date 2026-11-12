@@ -82,6 +82,7 @@ impl Probe {
             put.push((Object::TabOrder(i32::from(nether)), Scope::Target(*id)));
             let args = vec![("world".into(), (if nether { "N" } else { "O" }).into()), ("name".into(), name.clone())];
             out.push(ModuleOut::Watch {
+                quiet: false,
                 slot: NAME,
                 // A value of PumpkinPIE, so the random run asks for values too.
                 template: "&7[{world}] {name} %player_ping%".into(),

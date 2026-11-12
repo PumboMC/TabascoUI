@@ -10,6 +10,8 @@ pub struct ValueRequest {
     pub placeholder: Placeholder,
     /// `None` for a placeholder with one value for all (`server_*`).
     pub player: Option<PlayerId>,
+    /// Only quiet watches use it: a missing source is no news for the log.
+    pub quiet: bool,
 }
 
 /// The answer to one question.

@@ -153,8 +153,9 @@ mod tests {
         use crate::view::Op;
 
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        let tablist =
-            |line: &str| candidate(&[("tablist.toml", &format!("header = [\"A\", \"{line}\"]\nfooter = []\n"))]);
+        let tablist = |line: &str| {
+            candidate(&[("tablist.toml", &format!("header = [\"A\", \"{line}\"]\nfooter = []\nsort-by = \"\"\n"))])
+        };
         core.commit(tablist("B")).expect("a good file");
         for (i, name) in ["Alfa", "Beta", "Gamma"].into_iter().enumerate() {
             core.event(crate::api::PlayerEvent::Join(crate::api::Player {
@@ -181,7 +182,8 @@ mod tests {
         use crate::view::Op;
 
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        core.commit(candidate(&[("tablist.toml", "header = [\"A\"]\nfooter = []\n")])).expect("a good file");
+        core.commit(candidate(&[("tablist.toml", "header = [\"A\"]\nfooter = []\nsort-by = \"\"\n")]))
+            .expect("a good file");
         core.event(crate::api::PlayerEvent::Join(crate::api::Player {
             uuid: pumbo_common::id::Uuid(1),
             name: "Alfa".into(),

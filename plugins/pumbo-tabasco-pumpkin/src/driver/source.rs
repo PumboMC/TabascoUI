@@ -19,6 +19,8 @@ pub struct Question {
     pub placeholder: Placeholder,
     /// UUID and nick; `None` for a value of everyone.
     pub player: Option<(Uuid, String)>,
+    /// Only a quiet watch uses it: a missing source is no news for the log.
+    pub quiet: bool,
 }
 
 /// The sources and what the plugin knows of them.
@@ -31,7 +33,7 @@ pub struct Links {
 /// borrow of the state as the step.
 pub fn questions(roster: &Roster, requests: Vec<ValueRequest>) -> Vec<Question> {
     let player = |r: &ValueRequest| r.player.and_then(|id| roster.get(id)).map(|p| (p.uuid, p.name.clone()));
-    requests.into_iter().map(|r| Question { player: player(&r), placeholder: r.placeholder }).collect()
+    requests.into_iter().map(|r| Question { player: player(&r), quiet: r.quiet, placeholder: r.placeholder }).collect()
 }
 
 /// The answers, in the order of the questions.

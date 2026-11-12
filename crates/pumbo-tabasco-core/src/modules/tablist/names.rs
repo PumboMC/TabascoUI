@@ -16,7 +16,7 @@ impl Tablist {
             return;
         }
         let args = vec![("name".to_string(), seen.name.clone())];
-        out.push(ModuleOut::Watch { slot: NAME, template: self.config.name.clone(), scope, args });
+        out.push(ModuleOut::Watch { slot: NAME, template: self.config.name.clone(), scope, args, quiet: false });
     }
 
     /// The name of `id` as rendered last; the plain one in a disabled world.

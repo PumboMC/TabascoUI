@@ -100,7 +100,7 @@ mod tests {
     fn stack() -> Stack {
         let stack = Stack::new();
         let mut state = State::new(&stack.host.version);
-        let tablist = "header = []\nfooter = []\nname = \"[{name}]\"\n";
+        let tablist = "header = []\nfooter = []\nname = \"[{name}]\"\nsort-by = \"\"\n";
         state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
         *stack.state.borrow_mut() = state;
         stack
