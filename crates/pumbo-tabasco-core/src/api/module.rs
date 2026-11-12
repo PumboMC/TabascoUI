@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::config::Problem;
 use super::player::{GameMode, Player, PlayerId};
 use super::text::Text;
-use super::view::{Object, ObjectKey, Scope};
+use super::view::{Kind, Object, ObjectKey, Scope};
 
 /// A text a module watches, by a number the module picks.
 pub type SlotId = u32;
@@ -39,6 +39,13 @@ pub trait Module: Debug {
     /// of `conditions.toml`, checked before anything changes.
     fn when(&self, _section: &Value) -> Vec<(String, String)> {
         Vec::new()
+    }
+
+    /// The kind of object a player may hide with `/pt toggle`. While he hides
+    /// it, the core renders no watch of the module for him, asks none of its
+    /// values for him, and his client shows none of it.
+    fn toggle(&self) -> Option<Kind> {
+        None
     }
 
     /// What is wrong in a section, apart from its templates; pure. A section

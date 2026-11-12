@@ -10,7 +10,7 @@ use pumbo_text::template::escape_mini;
 use super::Core;
 use crate::api::text::MAX_BYTES;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
-use crate::api::{ModuleIn, PlayerId, Scope, SlotId, Text};
+use crate::api::{Kind, ModuleIn, PlayerId, Scope, SlotId, Text};
 use crate::derived::Needs;
 use crate::template::{Fill, Template, compile};
 use crate::values::{self, Key, Known, portion};
@@ -52,9 +52,22 @@ fn owner(scope: Scope) -> Option<PlayerId> {
 }
 
 impl Core {
-    /// The scopes `watch` is rendered in.
-    fn renders(&self, scope: Scope, watch: &Watched) -> Vec<Scope> {
-        if watch.per_viewer { self.roster.iter().map(|(id, _)| Scope::Viewer(id)).collect() } else { vec![scope] }
+    /// The module of a watch shows what `player` hid (`/pt toggle`).
+    fn skips(&self, module: usize, player: PlayerId) -> bool {
+        let kind = self.modules.get(module).and_then(|m| m.toggle());
+        kind.is_some_and(|kind| self.roster.hides(player, kind))
+    }
+
+    /// The scopes `watch` is rendered in; none for a player who hid what it shows.
+    fn renders(&self, (module, _, scope): WatchKey, watch: &Watched) -> Vec<Scope> {
+        if watch.per_viewer {
+            let shown = self.roster.iter().filter(|(id, _)| !self.skips(module, *id));
+            return shown.map(|(id, _)| Scope::Viewer(id)).collect();
+        }
+        match scope {
+            Scope::Viewer(player) if self.skips(module, player) => Vec::new(),
+            scope => vec![scope],
+        }
     }
 
     /// The rows a render for `player` uses.
@@ -100,7 +113,10 @@ impl Core {
 
     /// A render for `viewer` still waits for a value.
     fn pending_for(&self, viewer: PlayerId) -> bool {
-        self.watches.iter().any(|((_, _, scope), watch)| {
+        self.watches.iter().any(|((module, _, scope), watch)| {
+            if self.skips(*module, viewer) {
+                return false;
+            }
             let player = match scope {
                 Scope::Global if watch.per_viewer => Some(viewer),
                 Scope::Global => None,
@@ -158,7 +174,7 @@ impl Core {
         let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
         let mut watch = Watched { what, args, per_viewer, needs, taken: Vec::new() };
         let mut out = Vec::new();
-        for scope in self.renders(at.2, &watch) {
+        for scope in self.renders(at, &watch) {
             self.take(&mut watch, owner(scope));
             out.extend(self.give(&watch, at.1, scope));
         }
@@ -178,7 +194,8 @@ impl Core {
     /// a render for it.
     pub(super) fn watch_joined(&mut self, id: PlayerId) -> VecDeque<(Option<usize>, ModuleIn)> {
         let mut out = VecDeque::new();
-        let keys: Vec<WatchKey> = self.watches.iter().filter(|(_, w)| w.per_viewer).map(|(k, _)| *k).collect();
+        let keys = self.watches.iter().filter(|(at, w)| w.per_viewer && !self.skips(at.0, id)).map(|(at, _)| *at);
+        let keys: Vec<WatchKey> = keys.collect();
         for at in keys {
             let Some(mut watch) = self.watches.remove(&at) else { continue };
             self.take(&mut watch, Some(id));
@@ -200,9 +217,36 @@ impl Core {
             if !watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
                 continue;
             }
-            for scope in self.renders(at.2, watch) {
+            for scope in self.renders(*at, watch) {
                 out.extend(self.give(watch, at.1, scope).map(|given| (Some(at.0), given)));
             }
+        }
+        self.deliver(out);
+    }
+
+    /// `id` hid (`hidden`) what the modules of `kind` show, or shows it
+    /// again: the rows of his renders of their watches are given back, or
+    /// taken and rendered.
+    pub(super) fn toggled(&mut self, id: PlayerId, kind: Kind, hidden: bool) {
+        let of_kind = |at: &WatchKey| self.modules.get(at.0).and_then(|m| m.toggle()) == Some(kind);
+        let his = |at: &WatchKey, watch: &Watched| watch.per_viewer || at.2 == Scope::Viewer(id);
+        let keys: Vec<WatchKey> =
+            self.watches.iter().filter(|(at, w)| of_kind(at) && his(at, w)).map(|(at, _)| *at).collect();
+        let mut out = VecDeque::new();
+        for at in keys {
+            let Some(mut watch) = self.watches.remove(&at) else { continue };
+            if hidden {
+                for (key, _, quiet) in self.rows(&watch, Some(id)) {
+                    self.values.give_back(&key, quiet);
+                    if let Some(i) = watch.taken.iter().position(|taken| *taken == (key.clone(), quiet)) {
+                        watch.taken.swap_remove(i);
+                    }
+                }
+            } else {
+                self.take(&mut watch, Some(id));
+                out.extend(self.give(&watch, at.1, Scope::Viewer(id)).map(|given| (Some(at.0), given)));
+            }
+            self.watches.insert(at, watch);
         }
         self.deliver(out);
     }
@@ -299,7 +343,7 @@ impl Core {
         }
         let mut out = VecDeque::new();
         for (at, watch) in &self.watches {
-            for scope in self.renders(at.2, watch) {
+            for scope in self.renders(*at, watch) {
                 let shows = self.rows(watch, owner(scope)).iter().any(|(key, _, _)| changed.contains(key));
                 if shows && let Some(given) = self.give(watch, at.1, scope) {
                     out.push_back((Some(at.0), given));
@@ -312,416 +356,4 @@ impl Core {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeMap;
-
-    use pumbo_common::id::Uuid;
-
-    use super::*;
-    use crate::api::config::Candidate;
-    use crate::api::{Caps, Edition, GameMode, Module, ModuleOut, Player, PlayerChange, PlayerEvent};
-    use crate::modules::tablist::Tablist;
-    use crate::view::Op;
-
-    /// Watches one text for each player who joins, as long as its game mode stays.
-    #[derive(Debug)]
-    struct Watcher(&'static str);
-
-    impl Module for Watcher {
-        fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
-            match message {
-                ModuleIn::Player(PlayerChange::Joined { id, .. }) => out.push(ModuleOut::Watch {
-                    slot: 1,
-                    template: self.0.into(),
-                    scope: Scope::Target(*id),
-                    args: Vec::new(),
-                    quiet: false,
-                }),
-                ModuleIn::Player(PlayerChange::GameMode { id, .. }) => {
-                    out.push(ModuleOut::Unwatch { slot: 1, scope: Scope::Target(*id) })
-                }
-                _ => {}
-            }
-        }
-    }
-
-    fn join(core: &mut Core, name: &str, uuid: u128) {
-        core.event(PlayerEvent::Join(Player {
-            uuid: Uuid(uuid),
-            name: name.into(),
-            edition: Edition::Java,
-            world: "minecraft:overworld".into(),
-            game_mode: GameMode::Survival,
-        }));
-        core.step(0, 0, true);
-    }
-
-    /// The questions at `now_ms`, as `%placeholder% nick`, sorted.
-    fn asked(core: &mut Core, now_ms: u64) -> Vec<String> {
-        let mut out: Vec<String> = core
-            .fetch(now_ms, u32::MAX, true)
-            .map(|(_, requests)| requests)
-            .unwrap_or_default()
-            .iter()
-            .map(|r| {
-                let who = r.player.and_then(|p| core.roster().get(p)).map_or("all".into(), |p| p.name.clone());
-                format!("{} {who}", r.placeholder.written())
-            })
-            .collect();
-        out.sort();
-        out
-    }
-
-    fn answer_all(core: &mut Core, value: &str) {
-        let Some((ticket, _, keys)) = core.asked.clone() else { return };
-        core.values(ticket, vec![ValueReply::Value(value.into()); keys.len()], 0);
-    }
-
-    #[test]
-    fn unused_placeholder_is_never_asked() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Watcher("x %a_b% %server_online%"))]);
-        assert_eq!(asked(&mut core, 0), Vec::<String>::new());
-        join(&mut core, "Alfa", 1);
-        assert_eq!(asked(&mut core, 0), ["%a_b% Alfa", "%server_online% all"]);
-        answer_all(&mut core, "1");
-        core.event(PlayerEvent::GameMode { uuid: Uuid(1), game_mode: GameMode::Creative });
-        core.step(0, 0, true);
-        assert_eq!(asked(&mut core, 10_000), Vec::<String>::new());
-    }
-
-    #[test]
-    fn value_is_asked_again_after_its_interval() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Watcher("%a_b% %player_ping%"))]);
-        join(&mut core, "Alfa", 1);
-        assert_eq!(asked(&mut core, 0), ["%a_b% Alfa", "%player_ping% Alfa"]);
-        answer_all(&mut core, "1");
-        assert_eq!(asked(&mut core, 999), Vec::<String>::new());
-        assert_eq!(asked(&mut core, 1_000), ["%a_b% Alfa"]);
-        answer_all(&mut core, "2");
-        // `player_ping` has its own interval of 5 s.
-        assert_eq!(asked(&mut core, 5_000), ["%a_b% Alfa", "%player_ping% Alfa"]);
-    }
-
-    #[test]
-    fn server_placeholders_are_asked_once_for_all() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Watcher("%server_online% %player_ping%"))]);
-        for (i, name) in ["Alfa", "Beta", "Gamma"].into_iter().enumerate() {
-            join(&mut core, name, i as u128 + 1);
-        }
-        let all = ["%player_ping% Alfa", "%player_ping% Beta", "%player_ping% Gamma", "%server_online% all"];
-        assert_eq!(asked(&mut core, 0), all);
-    }
-
-    #[test]
-    fn values_survive_a_commit() {
-        let file = [(
-            "tablist.toml".to_string(),
-            "header = [\"Online %server_online%\"]\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n".to_string(),
-        )];
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        core.commit(Candidate::from_texts(file.clone())).expect("a good file");
-        join(&mut core, "Alfa", 1);
-        assert_eq!(asked(&mut core, 0), ["%server_online% all"]);
-        answer_all(&mut core, "7");
-        let header = |core: &mut Core| {
-            core.serve(u32::MAX).into_iter().find_map(|op| match op {
-                Op::HeaderFooter { header, .. } => Some(header.plain()),
-                _ => None,
-            })
-        };
-        assert_eq!(header(&mut core).as_deref(), Some("Online 7"));
-        core.commit(Candidate::from_texts(file)).expect("the same file");
-        assert_eq!(asked(&mut core, 500), Vec::<String>::new(), "known and asked 500 ms ago");
-        assert_eq!(header(&mut core), None, "the client has it already");
-        assert_eq!(asked(&mut core, 1_000), ["%server_online% all"]);
-    }
-
-    fn many(module: Box<dyn Module>, players: usize) -> Core {
-        let mut core = Core::new(Caps::pumpkin(), vec![module]);
-        for i in 0..players {
-            join(&mut core, &format!("P{i}"), i as u128 + 1);
-        }
-        core
-    }
-
-    fn portion(core: &mut Core, budget_us: u32, ask_extensions: bool) -> (u32, usize) {
-        core.fetch(0, budget_us, ask_extensions).map_or((0, 0), |(ticket, requests)| (ticket, requests.len()))
-    }
-
-    #[test]
-    fn portion_shrinks_when_a_namespace_is_slow() {
-        let mut core = many(Box::new(Watcher("%player_ping%")), 600);
-        let (ticket, first) = portion(&mut core, 2_000, true);
-        assert_eq!(first, portion::MAX, "3 µs a question at the start");
-        // PumpkinPIE took 60 µs a question.
-        let n = u32::try_from(first).expect("a count");
-        core.values(ticket, vec![ValueReply::Value("5".into()); first], n * 60);
-        let (_, second) = portion(&mut core, 2_000, true);
-        assert_eq!(second, 2_000 / 31, "the cost moved half way, to 31 µs");
-    }
-
-    #[test]
-    fn fetch_takes_at_most_half_when_operations_wait() {
-        let file = [(
-            "tablist.toml".to_string(),
-            "header = [\"%x_y%\"]\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n".to_string(),
-        )];
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        core.commit(Candidate::from_texts(file)).expect("a good file");
-        for i in 0..300 {
-            join(&mut core, &format!("P{i}"), i as u128 + 1);
-        }
-        assert!(!core.view.marks.is_empty(), "the names of 300 players wait");
-        let (ticket, waiting) = portion(&mut core, 2_000, true);
-        assert_eq!(waiting, 1_000 / 15);
-        core.values(ticket, vec![ValueReply::Value("v".into()); waiting], 15 * u32::try_from(waiting).unwrap_or(0));
-        while !core.serve(u32::MAX).is_empty() {}
-        assert_eq!(portion(&mut core, 2_000, true).1, 2_000 / 15);
-    }
-
-    #[test]
-    fn answer_with_an_old_ticket_is_dropped() {
-        let mut core = many(Box::new(Watcher("%a_b%")), 1);
-        let (ticket, _) = portion(&mut core, 2_000, true);
-        let key = |core: &Core| {
-            core.values
-                .known(&Key { written: "%a_b%".into(), player: core.roster().iter().next().map(|(id, _)| id) })
-                .cloned()
-        };
-        core.values(ticket.wrapping_add(1), vec![ValueReply::Value("old".into())], 10);
-        assert_eq!(key(&core), None);
-        core.values(ticket, vec![ValueReply::Value("new".into())], 10);
-        assert_eq!(key(&core), Some(Known::Value("new".into())));
-    }
-
-    #[test]
-    fn no_second_question_while_one_is_out() {
-        let mut core = many(Box::new(Watcher("%a_b%")), 2);
-        let first = core.fetch(0, 2_000, true).expect("a question");
-        assert_eq!(first.1.len(), 2);
-        join(&mut core, "Late", 99);
-        assert_eq!(core.fetch(10, 2_000, true), None, "the first one is out");
-        core.values(first.0, vec![ValueReply::Value("1".into()); 2], 20);
-        assert_eq!(core.fetch(20, 2_000, true).map(|(_, r)| r.len()), Some(1));
-    }
-
-    #[test]
-    fn handler_step_asks_no_extension() {
-        let mut core = many(Box::new(Watcher("%player_ping% %pumboperms_prefix%")), 1);
-        let (ticket, requests) = core.fetch(0, 2_000, false).expect("a question");
-        let names: Vec<String> = requests.iter().map(|r| r.placeholder.name.clone()).collect();
-        assert_eq!(names, ["player_ping"]);
-        core.values(ticket, vec![ValueReply::Value("5".into())], 3);
-        let (_, requests) = core.fetch(1, 2_000, true).expect("the extension, from a tick");
-        assert_eq!(requests.iter().map(|r| r.placeholder.name.as_str()).collect::<Vec<_>>(), ["pumboperms_prefix"]);
-    }
-
-    /// Alfa online with the tablist module and a header of one line.
-    fn header_of(line: &str, config: &str) -> Core {
-        let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
-        let files = [("tablist.toml".to_string(), tablist), ("config.toml".to_string(), config.to_string())];
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        core.commit(Candidate::from_texts(files)).expect("good files");
-        join(&mut core, "Alfa", 1);
-        core
-    }
-
-    fn answer(core: &mut Core, now_ms: u64, reply: ValueReply) {
-        let (ticket, requests) = core.fetch(now_ms, u32::MAX, true).expect("a question");
-        core.values(ticket, vec![reply; requests.len()], 0);
-    }
-
-    fn shown(core: &mut Core) -> Vec<String> {
-        let ops = core.serve(u32::MAX);
-        ops.into_iter()
-            .filter_map(|op| if let Op::HeaderFooter { header, .. } = op { Some(header.plain()) } else { None })
-            .collect()
-    }
-
-    #[test]
-    fn nothing_is_shown_while_a_value_is_pending() {
-        let mut core = header_of("Online %server_online%", "");
-        assert_eq!(shown(&mut core), Vec::<String>::new());
-        answer(&mut core, 0, ValueReply::Value("3".into()));
-        assert_eq!(shown(&mut core), ["Online 3"]);
-    }
-
-    #[test]
-    fn unanswered_placeholder_stays_as_written() {
-        let mut core = header_of("Online %server_online%", "");
-        answer(&mut core, 0, ValueReply::Unresolved);
-        assert_eq!(shown(&mut core), ["Online %server_online%"]);
-    }
-
-    #[test]
-    fn hide_removes_an_unresolved_placeholder() {
-        let mut core = header_of("Online %server_online%!", "[placeholders]\nunresolved = \"hide\"\n");
-        answer(&mut core, 0, ValueReply::Unresolved);
-        assert_eq!(shown(&mut core), ["Online !"]);
-    }
-
-    #[test]
-    fn unresolved_is_logged_once() {
-        let mut core = header_of("Online %server_online%", "");
-        answer(&mut core, 0, ValueReply::Unresolved);
-        answer(&mut core, 1_000, ValueReply::Value("3".into()));
-        answer(&mut core, 2_000, ValueReply::Unresolved);
-        assert_eq!(core.notes(), ["PumboTabasco: nobody answers %server_online%; it stays as written"]);
-        assert_eq!(core.notes(), Vec::<String>::new());
-    }
-
-    #[test]
-    fn reload_keeps_the_old_header_until_the_new_value_comes() {
-        let mut core = header_of("Online %server_online%", "");
-        answer(&mut core, 0, ValueReply::Value("3".into()));
-        assert_eq!(shown(&mut core), ["Online 3"]);
-        let tablist = "header = [\"Max %server_max%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n".to_string();
-        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist)])).expect("a good file");
-        assert_eq!(shown(&mut core), Vec::<String>::new(), "the old header stays while %server_max% has no answer");
-        answer(&mut core, 100, ValueReply::Value("20".into()));
-        assert_eq!(shown(&mut core), ["Max 20"]);
-    }
-
-    /// Answers the question of `now_ms`, if there is one; the number of rows asked.
-    fn reply_at(core: &mut Core, now_ms: u64, reply: ValueReply) -> usize {
-        let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) else { return 0 };
-        core.values(ticket, vec![reply; requests.len()], 0);
-        requests.len()
-    }
-
-    #[test]
-    fn not_yet_is_asked_again_after_1_s() {
-        let mut core = many(Box::new(Watcher("%pumboperms_prefix%")), 1);
-        assert_eq!(reply_at(&mut core, 0, ValueReply::Later), 1);
-        assert_eq!(reply_at(&mut core, 999, ValueReply::Later), 0);
-        assert_eq!(reply_at(&mut core, 1_000, ValueReply::Value("[A]".into())), 1);
-        // Back to its own interval of 5 s.
-        assert_eq!(reply_at(&mut core, 2_000, ValueReply::Later), 0);
-        assert_eq!(reply_at(&mut core, 6_000, ValueReply::Later), 1);
-    }
-
-    #[test]
-    fn object_stays_hidden_until_the_value_arrives() {
-        let mut core = header_of("Rank %pumboperms_rank%", "");
-        reply_at(&mut core, 0, ValueReply::Later);
-        assert_eq!(shown(&mut core), Vec::<String>::new());
-        reply_at(&mut core, 1_000, ValueReply::Value("Admin".into()));
-        assert_eq!(shown(&mut core), ["Rank Admin"]);
-    }
-
-    #[test]
-    fn later_keeps_a_value_that_is_already_shown() {
-        let mut core = header_of("Rank %pumboperms_rank%", "");
-        reply_at(&mut core, 0, ValueReply::Value("Admin".into()));
-        assert_eq!(shown(&mut core), ["Rank Admin"]);
-        for at in [1_000, 2_000, 3_000, 4_000, 5_000, 6_000] {
-            reply_at(&mut core, at, ValueReply::Later);
-        }
-        assert_eq!(shown(&mut core), Vec::<String>::new(), "the client keeps `Rank Admin`");
-    }
-
-    #[test]
-    fn five_misses_end_like_a_source_error() {
-        let mut core = header_of("Rank %pumboperms_rank%", "");
-        for at in [0, 1_000, 2_000, 3_000] {
-            reply_at(&mut core, at, ValueReply::Later);
-            assert_eq!(shown(&mut core), Vec::<String>::new(), "still waiting at {at} ms");
-        }
-        reply_at(&mut core, 4_000, ValueReply::Later);
-        assert_eq!(shown(&mut core), ["Rank %pumboperms_rank%"]);
-    }
-
-    #[test]
-    fn source_that_always_says_later_is_asked_every_30_s() {
-        let mut core = header_of("Rank %pumboperms_rank%", "");
-        let asked: Vec<u64> =
-            (0..=70).map(|s| s * 1_000).filter(|at| reply_at(&mut core, *at, ValueReply::Later) > 0).collect();
-        assert_eq!(asked, [0, 1_000, 2_000, 3_000, 4_000, 34_000, 64_000]);
-    }
-
-    #[test]
-    fn keys_of_one_player_stay_together_in_a_portion() {
-        let mut core = many(Box::new(Watcher("%pumboperms_prefix% %pumboperms_suffix% %pumboperms_weight%")), 20);
-        let (_, requests) = core.fetch(0, 100, true).expect("a portion");
-        let mut per_player: BTreeMap<Option<PlayerId>, usize> = BTreeMap::new();
-        for r in &requests {
-            *per_player.entry(r.player).or_default() += 1;
-        }
-        assert!(per_player.len() >= 2, "{per_player:?}");
-        assert!(per_player.values().all(|n| *n == 3), "{per_player:?}");
-    }
-
-    #[test]
-    fn one_changed_value_renders_one_text() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        let tablist =
-            "header = [\"H %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"{name}\"\nsort-by = \"\"\n";
-        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
-        for i in 0..50 {
-            join(&mut core, &format!("P{i}"), i + 1);
-        }
-        answer_all(&mut core, "17");
-        while core.fetch(0, u32::MAX, true).is_some() {
-            answer_all(&mut core, "17");
-        }
-        // 6 s later every ping is asked again; only the ping of P7 changed.
-        let (ticket, requests) = core.fetch(6_000, u32::MAX, true).expect("the pings are due");
-        let p7 = core.roster().iter().find(|(_, p)| p.name == "P7").map(|(id, _)| id);
-        let replies = requests
-            .iter()
-            .map(|r| {
-                ValueReply::Value(
-                    if r.player == p7 && r.placeholder.name == "player_ping" { "33" } else { "17" }.into(),
-                )
-            })
-            .collect();
-        let before = core.render_count();
-        core.values(ticket, replies, 0);
-        assert_eq!(core.render_count() - before, 1, "the footer of P7 alone");
-    }
-
-    #[test]
-    fn nobody_waits_forever_under_load() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        let tablist = "header = []\nfooter = []\nname = \"%slow_rank%{name}\"\nsort-by = \"\"\n";
-        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
-        for i in 0..400 {
-            join(&mut core, &format!("P{i}"), i + 1);
-        }
-        // 30 s of ticks 50 ms apart; the source takes 500 µs a line, so a
-        // tick of 2 ms takes the least portion.
-        let mut asked: BTreeMap<String, u32> = BTreeMap::new();
-        for tick in 0..600_u64 {
-            if let Some((ticket, requests)) = core.fetch(tick * 50, 2_000, true) {
-                for r in &requests {
-                    let nick = r.player.and_then(|p| core.roster().get(p)).map(|p| p.name.clone()).unwrap_or_default();
-                    *asked.entry(nick).or_default() += 1;
-                }
-                let took = u32::try_from(requests.len() * 500).unwrap_or(u32::MAX);
-                core.values(ticket, vec![ValueReply::Value("[R]".into()); requests.len()], took);
-            }
-            while !core.serve(u32::MAX).is_empty() {}
-        }
-        let never = (0..400).filter(|i| !asked.contains_key(&format!("P{i}"))).count();
-        assert_eq!(never, 0, "players never asked in 30 s");
-    }
-
-    #[test]
-    fn long_value_is_named() {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        let tablist = "header = []\nfooter = []\nname = \"%clan_tag%{name}\"\nsort-by = \"\"\n";
-        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
-        join(&mut core, "Alfa", 1);
-        assert!(core.fetch(0, u32::MAX, true).is_some());
-        answer_all(&mut core, "[C]");
-        let first = core.serve(u32::MAX);
-        assert!(first.iter().any(|op| matches!(op, Op::TabName { name: Some(n), .. } if n.plain() == "[C]Alfa")));
-        let (ticket, requests) = core.fetch(2_000, u32::MAX, true).expect("asked again");
-        core.values(ticket, vec![ValueReply::Value("y".repeat(9_000)); requests.len()], 0);
-        let names = core.serve(u32::MAX);
-        assert!(names.is_empty(), "the name stays: {names:?}");
-        let notes = core.notes();
-        assert_eq!(notes.len(), 1, "{notes:?}");
-        assert!(notes.iter().all(|n| n.contains("%clan_tag%") && n.contains("9000")), "{notes:?}");
-    }
-}
+mod tests;

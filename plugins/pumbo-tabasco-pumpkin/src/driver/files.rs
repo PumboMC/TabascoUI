@@ -4,11 +4,13 @@
 //! for byte: one nobody changed follows a new template, a changed one is kept
 //! and the keys it lacks are named.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::Path;
 
+use pumbo_common::id::Uuid;
+use pumbo_tabasco_core::api::Kind;
 use pumbo_tabasco_core::api::config::{Candidate, Problem, Summary};
 use pumbo_tabasco_core::config::format;
 use pumbo_tabasco_core::engine::Core;
@@ -31,6 +33,8 @@ const RENAMED: &[(&str, &str)] = &[("sidebar.toml", "scoreboard.toml")];
 
 /// Copies of what the plugin wrote.
 const GENERATED: &str = ".generated";
+/// What players hid (`/pt toggle`): the names of the parts by UUID.
+pub const PLAYERS: &str = "data/players.json";
 /// The whole set that worked last.
 const LAST_GOOD: &str = "config.last-good";
 
@@ -232,6 +236,50 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         log.push((Level::Warn, format!("PumboTabasco: {file} has an error, its feature is off until /pt reload")));
     }
     log
+}
+
+/// The kept choices to hide (`/pt toggle`), by the names of `names`. A file
+/// that is no JSON object is moved to `players.json.broken` and named in the
+/// log, so the next choice does not lose it in silence.
+pub fn load_hidden(dir: &Path, names: &[(&str, Kind)]) -> (Vec<(Uuid, Kind)>, Log) {
+    let path = dir.join(PLAYERS);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return (Vec::new(), Vec::new()),
+        Err(e) => return (Vec::new(), vec![(Level::Warn, format!("PumboTabasco cannot read {PLAYERS}: {e}"))]),
+    };
+    let Ok(Value::Object(players)) = serde_json::from_str::<Value>(&text) else {
+        let kept = path.with_extension("json.broken");
+        let moved = match fs::rename(&path, &kept) {
+            Ok(()) => "kept as players.json.broken".to_string(),
+            Err(e) => format!("left where it is ({e})"),
+        };
+        let line =
+            format!("PumboTabasco: {PLAYERS} is no JSON object, so no choice of a player applies; it is {moved}");
+        return (Vec::new(), vec![(Level::Warn, line)]);
+    };
+    let mut out = Vec::new();
+    for (uuid, hidden) in &players {
+        let Some(uuid) = Uuid::parse(uuid) else { continue };
+        for name in hidden.as_array().into_iter().flatten().filter_map(Value::as_str) {
+            out.extend(names.iter().filter(|(n, _)| *n == name).map(|(_, kind)| (uuid, *kind)));
+        }
+    }
+    (out, Vec::new())
+}
+
+/// Keeps the choices to hide; a half written file never replaces the last one.
+pub fn save_hidden(dir: &Path, hidden: &[(Uuid, Kind)], names: &[(&str, Kind)]) -> io::Result<()> {
+    let mut players: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for (uuid, kind) in hidden {
+        for (name, _) in names.iter().filter(|(_, k)| k == kind) {
+            players.entry(uuid.to_string()).or_default().push(name);
+        }
+    }
+    let text = serde_json::to_string_pretty(&players).map_err(io::Error::other)?;
+    let (path, new) = (dir.join(PLAYERS), dir.join(format!("{PLAYERS}.new")));
+    write(&new, &(text + "\n"))?;
+    fs::rename(&new, &path)
 }
 
 /// `/pt reload`: the files as they are now; a set with an error changes nothing.

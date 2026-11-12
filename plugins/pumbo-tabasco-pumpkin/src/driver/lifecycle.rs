@@ -8,6 +8,7 @@ use std::path::Path;
 
 use pumbo_tabasco_core::api::PlayerEvent;
 
+use super::commands::toggle;
 use super::files::{self, SHIPPED};
 use super::host::{Board, Host, Level};
 use super::own::Own;
@@ -23,6 +24,12 @@ pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
         *s = State::new(&version);
         s.own = Own::new(&version, loaded_ms, speed);
         let mut log = files::start(dir, SHIPPED, &mut s.core);
+        // The choices of players come before anyone joins.
+        let (hidden, more) = files::load_hidden(dir, toggle::NAMES);
+        for (uuid, kind) in hidden {
+            s.core.hide(uuid, kind, true);
+        }
+        log.extend(more);
         log.extend(s.workarounds.warning(&version).map(|line| (Level::Warn, line)));
         log
     };
