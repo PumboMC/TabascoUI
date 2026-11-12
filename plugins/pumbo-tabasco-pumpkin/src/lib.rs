@@ -4,5 +4,6 @@
 //! Pumpkin plugin API: [`wit`] is the WebAssembly binding and only exists in
 //! the plugin file.
 
+pub mod driver;
 #[cfg(target_arch = "wasm32")]
 mod wit;

@@ -1,0 +1,132 @@
+//! `/pumbotabasco` and `/pt`: registration with Pumpkin and the reply. What a
+//! command does is decided in `driver::commands`.
+
+use pumbo_common::rich::{Click, Segment, Text};
+use pumbo_common::text::{Color, Named};
+use pumpkin_plugin_api::command::{
+    Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, ConsumedArgs, StringType,
+};
+use pumpkin_plugin_api::commands::CommandHandler;
+use pumpkin_plugin_api::common::{NamedColor, RgbColor};
+use pumpkin_plugin_api::permission::{Permission, PermissionDefault, PermissionLevel};
+use pumpkin_plugin_api::text::TextComponent;
+use pumpkin_plugin_api::{Context, Server};
+
+use crate::driver::{self, commands};
+
+/// The node of both commands.
+const NODE: &str = "pumbotabasco:command";
+
+/// Two commands rather than a name and an alias: each root has its own
+/// executor, so Pumpkin checks the node for both names.
+pub fn register(context: &Context) {
+    // A second registration of the node (after `plugin unload` and `plugin
+    // load`) is an error in Pumpkin; the node is there either way.
+    let _ = context.register_permission(&Permission {
+        node: NODE.into(),
+        description: "PumboTabasco: /pumbotabasco and /pt".into(),
+        default: PermissionDefault::Op(PermissionLevel::Three),
+        children: vec![],
+    });
+    for name in ["pumbotabasco", "pt"] {
+        let command = Command::new(&[name.to_string()], "PumboTabasco")
+            .then(CommandNode::argument("args", &ArgumentType::String(StringType::Greedy)).execute(Pt { args: true }))
+            .execute(Pt { args: false });
+        context.register_command(command, NODE);
+    }
+}
+
+struct Pt {
+    args: bool,
+}
+
+impl CommandHandler for Pt {
+    fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+        let line = match self.args.then(|| args.get_value("args")) {
+            Some(Arg::Simple(s) | Arg::Msg(s)) => s,
+            _ => String::new(),
+        };
+        let words: Vec<String> = line.split_whitespace().map(String::from).collect();
+        let lang = driver::lang("en");
+        let allowed = |node: &str| sender.has_permission(&server, node);
+        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed };
+        let reply = commands::run(&words, &who, &server.get_sys_info().pumpkin_version);
+        if !reply.is_empty() {
+            match sender.as_player() {
+                Some(player) => player.send_system_message(component(&reply), false),
+                None => sender.send_message(TextComponent::text(&reply.plain())),
+            }
+        }
+        Ok(1)
+    }
+}
+
+/// Rich text as one component: lines joined by line breaks.
+fn component(text: &Text) -> TextComponent {
+    let mut root = TextComponent::text("");
+    for (i, line) in text.lines.iter().enumerate() {
+        if i > 0 {
+            root = root.add_child(TextComponent::text("\n"));
+        }
+        for segment in &line.segments {
+            root = root.add_child(styled(segment));
+        }
+    }
+    root
+}
+
+fn styled(segment: &Segment) -> TextComponent {
+    let mut c = TextComponent::text(&segment.text);
+    match segment.style.color {
+        Some(Color::Named(n)) => c = c.color_named(named(n)),
+        Some(Color::Rgb(rgb)) => {
+            let [_, r, g, b] = rgb.to_be_bytes();
+            c = c.color_rgb(RgbColor { r, g, b });
+        }
+        None => {}
+    }
+    let style = segment.style;
+    for (on, set) in [
+        (style.bold, TextComponent::bold as fn(TextComponent, bool) -> TextComponent),
+        (style.italic, TextComponent::italic),
+        (style.underlined, TextComponent::underlined),
+        (style.strikethrough, TextComponent::strikethrough),
+        (style.obfuscated, TextComponent::obfuscated),
+    ] {
+        if on {
+            c = set(c, true);
+        }
+    }
+    match &segment.click {
+        Some(Click::Suggest(s)) => c = c.click_suggest_command(s),
+        Some(Click::Run(s)) => c = c.click_run_command(s),
+        Some(Click::Copy(s)) => c = c.click_copy_to_clipboard(s),
+        Some(Click::Url(s)) => c = c.click_open_url(s),
+        None => {}
+    }
+    if let Some(hover) = &segment.hover {
+        c = c.hover_show_text(component(hover));
+    }
+    c
+}
+
+fn named(n: Named) -> NamedColor {
+    match n {
+        Named::Black => NamedColor::Black,
+        Named::DarkBlue => NamedColor::DarkBlue,
+        Named::DarkGreen => NamedColor::DarkGreen,
+        Named::DarkAqua => NamedColor::DarkAqua,
+        Named::DarkRed => NamedColor::DarkRed,
+        Named::DarkPurple => NamedColor::DarkPurple,
+        Named::Gold => NamedColor::Gold,
+        Named::Gray => NamedColor::Gray,
+        Named::DarkGray => NamedColor::DarkGray,
+        Named::Blue => NamedColor::Blue,
+        Named::Green => NamedColor::Green,
+        Named::Aqua => NamedColor::Aqua,
+        Named::Red => NamedColor::Red,
+        Named::LightPurple => NamedColor::LightPurple,
+        Named::Yellow => NamedColor::Yellow,
+        Named::White => NamedColor::White,
+    }
+}

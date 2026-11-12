@@ -1,6 +1,9 @@
 //! Registration of the plugin with Pumpkin.
 
-use pumpkin_plugin_api::{Plugin, PluginMetadata, register_plugin};
+use pumpkin_plugin_api::logging::{LogLevel, log};
+use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
+
+use super::commands;
 
 pub struct PumboTabasco;
 
@@ -18,6 +21,19 @@ impl Plugin for PumboTabasco {
             dependencies: vec![],
             permissions: vec![],
         }
+    }
+
+    fn on_load(&self, context: Context) -> Result<(), String> {
+        commands::register(&context);
+        let pumpkin = context.get_server().get_sys_info().pumpkin_version;
+        log(
+            LogLevel::Info,
+            &format!(
+                "PumboTabasco {} loaded on Pumpkin {pumpkin} (commands /pumbotabasco, /pt)",
+                env!("CARGO_PKG_VERSION")
+            ),
+        );
+        Ok(())
     }
 }
 
