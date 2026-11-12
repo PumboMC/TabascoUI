@@ -1,0 +1,14 @@
+# Gamma goes from the overworld to the nether, where Delta is.
+## at once
+Alfa: Gamma removed
+Beta: Gamma removed
+Delta: entry of Gamma
+Gamma: entry of Delta
+Gamma: name of Gamma: [Gamma]
+Delta: name of Gamma: [Gamma]
+## within 1 s
+Gamma: name of Delta: [Delta]
+Delta: name of Delta: [Delta]
+Gamma: name of Gamma: [Gamma]
+Delta: name of Gamma: [Gamma]
+## later

@@ -9,6 +9,7 @@ pub mod files;
 pub mod host;
 pub mod players;
 pub mod pump;
+pub mod quirks;
 pub mod state;
 
 use std::sync::OnceLock;

@@ -45,9 +45,12 @@ impl Plugin for PumboTabasco {
         // The configuration before the commands and the players that need it.
         STATE.with(|state| {
             let host = &mut WitHost::new(&server);
-            for (level, line) in
-                with(state, host, |s| files::start(Path::new(&dir), SHIPPED, &mut s.core)).unwrap_or_default()
-            {
+            let version = host.version();
+            let start = |s: &mut State| {
+                *s = State::new(&version);
+                files::start(Path::new(&dir), SHIPPED, &mut s.core)
+            };
+            for (level, line) in with(state, host, start).unwrap_or_default() {
                 host.log(level, &line);
             }
         });

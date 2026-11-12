@@ -3,11 +3,12 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use pumbo_tabasco_core::api::{Caps, PlayerEvent};
+use pumbo_tabasco_core::api::PlayerEvent;
 use pumbo_tabasco_core::engine::Core;
 use pumbo_tabasco_core::modules;
 
 use super::host::{HostBase, Level};
+use super::quirks;
 
 #[derive(Debug)]
 pub struct State {
@@ -19,15 +20,21 @@ pub struct State {
     pub clock: Clock,
 }
 
-impl Default for State {
-    /// The core with every module of the plugin.
-    fn default() -> Self {
+impl State {
+    /// Every module of the plugin, with the workarounds Pumpkin `version` needs.
+    pub fn new(version: &str) -> State {
         State {
-            core: Core::new(Caps::pumpkin(), modules::all()),
+            core: Core::new(quirks::caps(version), modules::all()),
             queue: VecDeque::new(),
             running: false,
             clock: Clock::default(),
         }
+    }
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State::new("")
     }
 }
 
