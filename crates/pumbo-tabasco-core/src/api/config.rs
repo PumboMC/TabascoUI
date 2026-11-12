@@ -3,6 +3,7 @@
 
 pub use crate::config::candidate::Candidate;
 pub use crate::config::read::{Problem, Read, read_tree};
+pub use crate::config::schema::schema_of;
 
 /// What a commit applied.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
