@@ -13,15 +13,25 @@ use crate::config::types::Settings;
 const PERMISSION: &str = "has-permission";
 /// A permission is asked again this often: like a rank, it changes rarely.
 pub const PERMISSION_MS: u64 = 5_000;
+/// A right is a permission under a name of its own: it is asked when its
+/// player joins and again only when he acts on it (a chat message, with an
+/// answer older than [`PERMISSION_MS`]), so a silent player is never asked
+/// (`ARCHITEKTURA` §3.4).
+const RIGHT: &str = "has-right";
 
 /// The question whether a player holds `node`.
 pub fn permission(node: &str) -> Placeholder {
     Placeholder { name: PERMISSION.into(), arg: Some(node.into()), context: None }
 }
 
-/// The node of a question for a permission.
+/// The question for a right: whether a player holds `node`.
+pub fn right(node: &str) -> Placeholder {
+    Placeholder { name: RIGHT.into(), arg: Some(node.into()), context: None }
+}
+
+/// The node of a question for a permission or a right.
 pub fn permission_node(placeholder: &Placeholder) -> Option<&str> {
-    placeholder.arg.as_deref().filter(|_| placeholder.name == PERMISSION)
+    placeholder.arg.as_deref().filter(|_| placeholder.name == PERMISSION || placeholder.name == RIGHT)
 }
 
 /// The names a setting may give a placeholder: with its argument
@@ -39,8 +49,12 @@ pub fn global(settings: &Settings, placeholder: &Placeholder) -> bool {
 }
 
 /// How often a placeholder is asked again: `placeholders.refresh.<name:arg>`,
-/// `placeholders.refresh.<name>`, else `refresh-ms`; a permission every 5 s.
+/// `placeholders.refresh.<name>`, else `refresh-ms`; a permission every 5 s,
+/// a right never by itself.
 pub fn interval_ms(settings: &Settings, placeholder: &Placeholder) -> u64 {
+    if placeholder.name == RIGHT {
+        return u64::MAX;
+    }
     if permission_node(placeholder).is_some() {
         return PERMISSION_MS;
     }

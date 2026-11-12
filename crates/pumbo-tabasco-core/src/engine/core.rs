@@ -45,6 +45,8 @@ pub struct Core {
     pub(super) sections: BTreeMap<&'static str, serde_json::Value>,
     /// The line a module made of the chat message in hand.
     pub(super) delivered: Option<Lines>,
+    /// The rights the modules need for every player (`Module::rights`).
+    pub(super) rights: Vec<String>,
 }
 
 impl Default for Core {
@@ -75,6 +77,7 @@ impl Core {
             renders: std::cell::Cell::new(0),
             sections: BTreeMap::new(),
             delivered: None,
+            rights: Vec::new(),
         }
     }
 
@@ -106,6 +109,7 @@ impl Core {
                     self.gone(old);
                 }
                 let id = self.roster.join(player.clone());
+                self.take_rights(id);
                 self.view.joined(&self.roster, id);
                 self.tell(None, ModuleIn::Player(PlayerChange::Joined { id, player }));
                 let renders = self.watch_joined(id);

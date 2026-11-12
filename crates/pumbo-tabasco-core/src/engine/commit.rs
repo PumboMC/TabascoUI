@@ -25,6 +25,7 @@ impl Core {
         }
         // A client switches once the renders it shows have their values.
         self.switch_ready();
+        self.retake_rights();
         // Values nothing watches any more go; the others keep what they know.
         self.values.sweep();
         Ok(Summary { warnings: checked.warnings })

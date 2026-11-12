@@ -121,6 +121,17 @@ impl Table {
         }
     }
 
+    /// The row of `key` is asked again soon when its answer is at least
+    /// `age_ms` old at `now_ms` and no question for it is out.
+    pub fn again(&mut self, key: &Key, now_ms: u64, age_ms: u64) {
+        if let Some(row) = self.rows.get_mut(key)
+            && !row.out
+            && row.asked_ms.is_some_and(|at| now_ms >= at.saturating_add(age_ms))
+        {
+            row.asked_ms = None;
+        }
+    }
+
     /// Questions that never got an answer may go out again.
     pub fn lost(&mut self, keys: &[Key]) {
         for key in keys {
