@@ -55,6 +55,8 @@ pub struct FakeHost {
     /// Used and total memory of the machine; `None` without `sys.info.ram`.
     pub machine_memory: Option<(u64, u64)>,
     pub memory_reads: u32,
+    /// Calls of `players()`: each one reads every player of the server.
+    pub players_calls: Cell<u32>,
     /// The handler of the plugin for messages of other plugins.
     inbox: Inbox,
 }
@@ -228,7 +230,12 @@ impl HostBase for FakeHost {
     }
 
     fn players(&self) -> Vec<PlayerFacts> {
+        self.players_calls.set(self.players_calls.get() + 1);
         self.players.iter().map(|p| p.facts.clone()).collect()
+    }
+
+    fn world_name(&self, player: Uuid) -> Option<String> {
+        self.player(player).map(|p| p.facts.world_name.clone())
     }
 
     fn speed(&self) -> (f64, f64) {
