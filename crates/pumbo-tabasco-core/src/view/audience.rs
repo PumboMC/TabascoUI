@@ -374,13 +374,28 @@ impl View {
     }
 
     /// Marks an item. A mark already there keeps its age and takes the
-    /// higher class; everything a fresh client gets is its first image.
+    /// higher class. Everything a fresh client gets is its first image, and so
+    /// are the first header, scoreboard, action bar and own name tag of a
+    /// client: they wait for the values of its player and can come after the
+    /// rest of its first image went (`ARCHITEKTURA` §12).
     pub(super) fn mark(&mut self, item: Item, class: u8) {
-        let fresh = !item.is_entry() && self.clients.get(&item.player()).is_some_and(|c| c.fresh);
-        let class = if fresh { FIRST } else { class };
+        let first =
+            !item.is_entry() && self.clients.get(&item.player()).is_some_and(|c| c.fresh || self.lacks(c, &item));
+        let class = if first { FIRST } else { class };
         let (since, at_ms) = (self.next, self.now_ms);
         self.next += 1;
         self.marks.entry(item).and_modify(|m| m.class = m.class.min(class)).or_insert(Mark { class, since, at_ms });
+    }
+
+    /// `client` never got this object about its own player.
+    fn lacks(&self, client: &Client, item: &Item) -> bool {
+        match item {
+            Item::Header(_) => client.mirror.header.is_none(),
+            Item::Scoreboard(_) => client.mirror.scoreboard.is_none(),
+            Item::ActionBar(_) => client.mirror.action_bar.is_none(),
+            Item::Team(viewer, team) => !client.teams.holds(team) && self.names.owner(team) == Some(*viewer),
+            Item::TabName(_) | Item::TabOrder(_) => false,
+        }
     }
 
     /// The marked items, oldest first.

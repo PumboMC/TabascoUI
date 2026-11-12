@@ -116,6 +116,34 @@ mod tests {
     }
 
     #[test]
+    fn own_objects_of_a_newcomer_go_with_his_first_image() {
+        let (mut roster, mut view, alfa, beta) = calm();
+        // Name tags wait, then Gamma joins and gets what is there already.
+        tag(&roster, &mut view, alfa, "A");
+        tag(&roster, &mut view, beta, "B");
+        let gamma = join(&mut roster, &mut view, "Gamma");
+        let first = view.serve(&roster, 3 * OP_US);
+        assert!(first.iter().all(|op| viewer(op) == Some(gamma)), "{first:?}");
+        // His values come: the header of everyone changes, and he gets his scoreboard and his own name tag.
+        header(&roster, &mut view, "Online 3");
+        view.put(&roster, Object::Scoreboard { title: t("Me"), lines: vec![t("Gamma")] }, Scope::Viewer(gamma));
+        tag(&roster, &mut view, gamma, "g");
+        // They go before the headers of the others and before the name tags that wait.
+        let ops = view.serve(&roster, u32::MAX);
+        let at = |found: &dyn Fn(&Op) -> bool| ops.iter().position(found).unwrap_or(usize::MAX);
+        let board = at(&|op| matches!(op, Op::ScoreboardOpen { viewer, .. } if *viewer == gamma));
+        let own =
+            at(&|op| matches!(op, Op::TeamCreate { viewer, team, .. } if *viewer == gamma && team == "tb_ngamma"));
+        let others = at(&|op| matches!(op, Op::HeaderFooter { viewer, .. } if *viewer != gamma));
+        let waiting = at(&|op| matches!(op, Op::TeamUpdate { .. }));
+        assert!(board < others && own < others && others < waiting, "{ops:?}");
+        // A change of the name tag later is a name tag like any other.
+        tag(&roster, &mut view, gamma, "G");
+        let class = view.marks.get(&Item::Team(gamma, "tb_ngamma".into())).map(|m| m.class);
+        assert_eq!(class, Some(crate::view::audience::TAGS));
+    }
+
+    #[test]
     fn own_objects_go_before_tab_entries() {
         let (roster, mut view, alfa, _) = calm();
         view.put(&roster, Object::TabName(t("[A] Alfa")), Scope::Target(alfa));
