@@ -233,6 +233,15 @@ mod tests {
     }
 
     #[test]
+    fn missing_meta_shows_nothing_and_a_typo_stays() {
+        let line = "[%pumboperms_meta:tag%] %pumboperms_nope% %pumboperms_meta:tag|none% %pumboperms_meta:rank|-%";
+        let mut perms = FakePerms::default();
+        perms.values.entry("Alfa".into()).or_default().insert("meta:rank".into(), "&6Gold".into());
+        let stack = stack(line, None, Some(perms));
+        assert_eq!(header(&stack), "[] %pumboperms_nope% none Gold");
+    }
+
+    #[test]
     fn without_pumboperms_the_keys_go_to_pumpkinpie() {
         let pie = FakePie::with(&[("%pumboperms_prefix%", "[PIE]")]);
         let stack = stack("%pumboperms_prefix%", Some(pie), None);

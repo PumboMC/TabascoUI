@@ -80,9 +80,15 @@ pub enum Filled {
     Replies(Vec<ValueReply>),
 }
 
-/// The answer to a `fill` of `keys`: a key that came back unchanged is
-/// unresolved; another number of parts than keys fails the player; a busy
-/// PumboPerms and `proxy-rules` (behind a proxy, before the data of the
+/// A meta key, `%pumboperms_meta:<key>%`. PumboPerms gives it back unchanged
+/// when neither the player nor his groups have that meta.
+const META: &str = "%pumboperms_meta:";
+
+/// The answer to a `fill` of `keys`: a meta key that came back unchanged has
+/// no value (empty, or the fallback of its text); any other key that came
+/// back unchanged (a typo, `weight` on an older PumboPerms) is unresolved, so
+/// the admin sees it; another number of parts than keys fails the player; a
+/// busy PumboPerms and `proxy-rules` (behind a proxy, before the data of the
 /// player arrived) mean "not yet".
 pub fn fill_answer(answer: Answer, keys: &[String]) -> Filled {
     let all = |reply: ValueReply| Filled::Replies(vec![reply; keys.len()]);
@@ -102,10 +108,15 @@ pub fn fill_answer(answer: Answer, keys: &[String]) -> Filled {
     if parts.len() != keys.len() {
         return all(ValueReply::Failed);
     }
-    let replies = parts
-        .iter()
-        .zip(keys)
-        .map(|(part, key)| if part == key { ValueReply::Unresolved } else { ValueReply::Value((*part).to_string()) });
+    let replies = parts.iter().zip(keys).map(|(part, key)| {
+        if part != key {
+            ValueReply::Value((*part).to_string())
+        } else if key.starts_with(META) {
+            ValueReply::Value(String::new())
+        } else {
+            ValueReply::Unresolved
+        }
+    });
     Filled::Replies(replies.collect())
 }
 
@@ -144,14 +155,14 @@ mod tests {
 
     #[test]
     fn unchanged_key_counts_as_unresolved() {
-        // An unknown name and a missing meta come back as they were written (T10).
-        let wanted = keys(&["prefix", "nope", "meta:none"]);
-        let reply = br#"{"ok":true,"text":"\u0001%pumboperms_nope%\u0001%pumboperms_meta:none%"}"#;
+        // An unknown name and a missing meta come back as they were written (T10). A meta the
+        // player and his groups lack is an answer without a value; any other key stays unresolved.
+        let wanted = keys(&["prefix", "nope", "meta:none", "meta"]);
+        let reply =
+            br#"{"ok":true,"text":"\u0001%pumboperms_nope%\u0001%pumboperms_meta:none%\u0001%pumboperms_meta%"}"#;
         let got = fill_answer(Answer::Bytes(reply), &wanted);
-        assert_eq!(
-            got,
-            Filled::Replies(vec![ValueReply::Value(String::new()), ValueReply::Unresolved, ValueReply::Unresolved])
-        );
+        let empty = ValueReply::Value(String::new());
+        assert_eq!(got, Filled::Replies(vec![empty.clone(), ValueReply::Unresolved, empty, ValueReply::Unresolved]));
     }
 
     #[test]

@@ -1,10 +1,12 @@
 //! Templates: text of an admin with placeholders (`%namespace_key%`,
-//! `%namespace_key:arg%`), slots (`{name}`) and references to animations
-//! (`%animation:name%`), conditions (`%condition:name%`) and images
-//! (`<img:name>`). A template is compiled once ([`compile`]) and rendered in
-//! one pass whenever a value changes ([`Template::render`]).
+//! `%namespace_key:arg%`, `%namespace_key|fallback%`), slots (`{name}`) and
+//! references to animations (`%animation:name%`), conditions
+//! (`%condition:name%`) and images (`<img:name>`). A template is compiled
+//! once ([`compile`]) and rendered in one pass whenever a value changes
+//! ([`Template::render`]).
 
 mod compile;
+mod fallback;
 pub mod parse_command;
 mod render;
 pub mod soft;
@@ -23,8 +25,9 @@ pub struct Template {
 enum Part {
     /// Text of the admin, codes already turned into tags.
     Markup(String),
-    /// A value from outside: untrusted.
-    Value(Placeholder),
+    /// A value from outside: untrusted. With the parts of its fallback, shown
+    /// instead of an empty value or one nobody answers.
+    Value(Placeholder, Option<Vec<Part>>),
     /// Filled by the module; shown literally.
     Slot(String),
     /// `{prefix}` or `{suffix}`: a value of the player that is empty without an answer.
@@ -57,8 +60,19 @@ pub enum Reference<'a> {
 }
 
 impl Template {
+    /// Every part, those of fallbacks too (a fallback holds no fallback).
+    fn every(&self) -> impl Iterator<Item = &Part> {
+        self.parts.iter().flat_map(|part| {
+            let fallback = match part {
+                Part::Value(_, Some(fallback)) => fallback.as_slice(),
+                _ => &[],
+            };
+            std::iter::once(part).chain(fallback)
+        })
+    }
+
     pub fn references(&self) -> impl Iterator<Item = Reference<'_>> {
-        self.parts.iter().filter_map(|p| match p {
+        self.every().filter_map(|p| match p {
             Part::Animation(name) => Some(Reference::Animation(name)),
             Part::Condition(name) => Some(Reference::Condition(name)),
             Part::Image { name, .. } => Some(Reference::Image(name)),
@@ -68,15 +82,15 @@ impl Template {
 
     /// The placeholders whose values the template shows.
     pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
-        self.parts.iter().filter_map(|p| match p {
-            Part::Value(placeholder) => Some(placeholder),
+        self.every().filter_map(|p| match p {
+            Part::Value(placeholder, _) => Some(placeholder),
             _ => None,
         })
     }
 
     /// The placeholders behind its `{prefix}` and `{suffix}`.
     pub fn soft(&self) -> impl Iterator<Item = &Placeholder> {
-        self.parts.iter().filter_map(|p| match p {
+        self.every().filter_map(|p| match p {
             Part::Soft(placeholder) => Some(placeholder),
             _ => None,
         })
@@ -166,6 +180,42 @@ mod tests {
         assert_eq!(compiled.warnings.len(), 1, "{:?}", compiled.warnings);
         assert!(compiled.warnings.iter().all(|w| w.contains("%pumboperms_meta:a!b%")));
         assert!(compile("%pumboperms_meta:color%").expect("compiles").warnings.is_empty());
+    }
+
+    #[test]
+    fn fallback_shows_without_a_value() {
+        let template = compile("&6%x_y|&cnone {name}% after").expect("compiles").template;
+        let shown = |fill: &Fill, keep: bool| {
+            let markup = template.fill(&[("name", "Bob")], keep, |_| fill.clone()).expect("nothing waits");
+            Text::new(&markup).expect("a text")
+        };
+        assert_eq!(shown(&Fill::Value("7".into()), true).plain(), "7 after");
+        // An empty value and one nobody answers give way to the fallback, with `keep` too.
+        for fill in [Fill::Value(String::new()), Fill::Unresolved] {
+            for keep in [true, false] {
+                let t = shown(&fill, keep);
+                assert_eq!(t.plain(), "none Bob after", "{fill:?} {keep}");
+                let color =
+                    |text: &str| t.component().extra.iter().find(|c| c.plain_text() == text).map(|c| c.style.color);
+                assert_eq!(color("none Bob"), Some(Some(Color::Named(NamedColor::Red))), "{:?}", t.component());
+                assert_eq!(color(" after"), Some(Some(Color::Named(NamedColor::Gold))), "{:?}", t.component());
+            }
+        }
+        assert_eq!(template.fill(&[], true, |_| Fill::Pending), None);
+        // An empty fallback shows nothing.
+        assert_eq!(compile("[%x_y|%]").expect("compiles").template.render(&[], true, |_| None), "[]");
+    }
+
+    #[test]
+    fn fallback_belongs_to_its_placeholder() {
+        let template = compile("%a_b% %a_b|x% 50%% %c_d:1|y:z% %e_f%").expect("compiles").template;
+        assert_eq!(template.render(&[], true, |_| None), "%a_b% x 50% y:z %e_f%");
+        let asked: Vec<String> = template.placeholders().map(Placeholder::written).collect();
+        assert_eq!(asked, ["%a_b%", "%a_b%", "%c_d:1%", "%e_f%"]);
+        // Only a placeholder has one, and a code inside a placeholder may not move the count.
+        assert!(compile("%animation:wave|x%").is_err());
+        assert!(compile("%x&r_y% %a_b|z%").is_err());
+        assert!(compile("%x&r_y% %a_b%").is_ok(), "no fallback, nothing to move");
     }
 
     #[test]

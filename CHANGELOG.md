@@ -14,6 +14,7 @@ First release: the player list, name tags, the scoreboard and chat.
 - Ping bars that follow the real ping.
 - Names that come back within a second after a world change or a respawn.
 - Values straight from PumboPerms and from PumpkinPIE, each at its own interval; texts wait for their values instead of showing raw placeholders.
+- `%placeholder|fallback%`: a text of its own for a placeholder without a value. A meta key PumboPerms does not have for a player shows nothing instead of the raw placeholder.
 - `disabled-worlds` for worlds that keep the list of the server.
 - `/pt reload`, `/pt parse`, `/pt dump`, `/pt resync` and `/pt version`.
 - Name tags: prefix, suffix and the color of the nick above heads, in teams of their own next to the teams of other plugins.
