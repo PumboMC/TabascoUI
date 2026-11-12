@@ -9,6 +9,7 @@ pub mod files;
 pub mod host;
 pub mod ipc;
 pub mod lifecycle;
+pub mod members;
 pub mod own;
 pub mod perms_link;
 pub mod pie_link;

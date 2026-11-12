@@ -63,7 +63,7 @@ pub fn adopt(state: &RefCell<State>, host: &mut impl Host) {
         players::resolve(s.core.roster(), ops)
     });
     if let Some(calls) = calls {
-        apply::run(host, calls);
+        apply::run(state, host, calls);
     }
 }
 
@@ -74,7 +74,7 @@ pub fn stop(state: &RefCell<State>, host: &mut impl Host) {
         players::resolve(s.core.roster(), ops)
     });
     if let Some(calls) = calls {
-        apply::run(host, calls);
+        apply::run(state, host, calls);
     }
 }
 

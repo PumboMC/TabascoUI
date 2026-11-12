@@ -235,6 +235,10 @@ impl HostBoards for WitHost<'_> {
         self.scoreboard(board).map(|sb| sb.get_teams()).unwrap_or_default()
     }
 
+    fn worlds(&self) -> Vec<String> {
+        self.server.get_all_worlds().iter().map(|w| w.get_dimension()).collect()
+    }
+
     fn team_members(&self, board: &Board, team: &str) -> Vec<String> {
         self.scoreboard(board).map(|sb| sb.get_team_players(team)).unwrap_or_default()
     }

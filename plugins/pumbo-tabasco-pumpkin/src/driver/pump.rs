@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, own, ping, players, source, waiting};
+use super::{apply, members, own, ping, players, source, waiting};
 
 /// Work of one run of the tick task with the default `performance.max-ms-per-tick`.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -34,6 +34,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     if run.check_roster {
         check_roster(state, host);
         ping::check(state, host);
+        members::check(state, host);
     }
     // The only call that may wait for a client goes last.
     waiting::run(state, host);
@@ -116,7 +117,7 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
             }
         });
         match work {
-            Some(Some(Work::Apply(calls))) => apply::run(host, calls),
+            Some(Some(Work::Apply(calls))) => apply::run(state, host, calls),
             // The links leave the state for the calls to other plugins.
             Some(Some(Work::Fetch(ticket, questions, mut links))) => {
                 let start = host.now_us();

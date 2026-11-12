@@ -122,6 +122,8 @@ pub trait HostBoards {
     fn team_remove(&mut self, board: &Board, team: &str);
     fn team_of(&self, board: &Board, entry: &str) -> Option<String>;
     fn teams(&self, board: &Board) -> Vec<String>;
+    /// The dimensions of every world: each one has a board.
+    fn worlds(&self) -> Vec<String>;
     fn team_members(&self, board: &Board, team: &str) -> Vec<String>;
     fn objective_add(&mut self, board: &Board, objective: &str, title: &Text);
     fn objective_title(&mut self, board: &Board, objective: &str, title: &Text);

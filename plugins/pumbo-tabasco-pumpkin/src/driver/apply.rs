@@ -1,17 +1,24 @@
 //! Operations of the core as calls of the server (`ARCHITEKTURA` §5.4).
 
+use std::cell::RefCell;
+
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{Tag, Text};
 use pumbo_tabasco_core::view::Op;
 use pumbo_text::NamedColor;
 
 use super::host::{Board, Host, TeamLook};
+use super::members::Adds;
+use super::state::State;
 
-/// Carries out operations, each for the player of its UUID.
-pub fn run(host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
+/// Carries out operations, each for the player of its UUID. Members join
+/// teams through [`Adds`]: the core learns of those left out.
+pub fn run(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
+    let mut adds = Adds::default();
     for (uuid, op) in calls {
-        one(host, uuid, op);
+        one(host, &mut adds, uuid, op);
     }
+    adds.report(state, host);
 }
 
 fn look(tag: &Tag) -> TeamLook {
@@ -23,23 +30,23 @@ fn line(line: u8) -> (String, String) {
     (format!("tb_l{line}"), format!("§{line:x}"))
 }
 
-fn one(host: &mut impl Host, uuid: Uuid, op: Op) {
+fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
     let board = Board::Player(uuid);
     match op {
         Op::HeaderFooter { header, footer, .. } => host.header_footer(uuid, &header, &footer),
         Op::TabName { name, .. } => host.tab_name(uuid, name.as_ref()),
         Op::TabOrder { order, .. } => host.tab_order(uuid, order),
-        Op::TeamCreate { team, tag, members, .. } => {
+        Op::TeamCreate { viewer, team, tag, members } => {
             host.team_create(&board, &team, &look(&tag));
             for member in &members {
-                host.team_add(&board, &team, member);
+                adds.add(host, viewer, uuid, &team, member);
             }
         }
         // The server forgets the members on an update (T1).
-        Op::TeamUpdate { team, tag, members, .. } => {
+        Op::TeamUpdate { viewer, team, tag, members } => {
             host.team_update(&board, &team, &look(&tag));
             for member in &members {
-                host.team_add(&board, &team, member);
+                adds.add(host, viewer, uuid, &team, member);
             }
         }
         Op::TeamDrop { team, .. } => host.team_remove(&board, &team),
@@ -48,18 +55,18 @@ fn one(host: &mut impl Host, uuid: Uuid, op: Op) {
             host.sidebar_show(&board, &objective);
         }
         Op::SidebarTitle { objective, title, .. } => host.objective_title(&board, &objective, &title),
-        Op::SidebarLine { objective, line: n, text, new, .. } => {
+        Op::SidebarLine { viewer, objective, line: n, text, new } => {
             let Ok(empty) = Text::new("") else { return };
             let (team, entry) = line(n);
             let look = TeamLook { prefix: text, suffix: empty, color: NamedColor::White };
             if new {
                 host.team_create(&board, &team, &look);
-                host.team_add(&board, &team, &entry);
+                adds.add(host, viewer, uuid, &team, &entry);
                 // Line 0 at the top: the highest score.
                 host.score_set(&board, &entry, &objective, 15 - i32::from(n));
             } else {
                 host.team_update(&board, &team, &look);
-                host.team_add(&board, &team, &entry);
+                adds.add(host, viewer, uuid, &team, &entry);
             }
         }
         Op::SidebarResize { objective, keep, had, .. } => {
