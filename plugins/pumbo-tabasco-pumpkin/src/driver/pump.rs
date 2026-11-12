@@ -12,7 +12,7 @@ use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
 use super::{apply, own, ping, players, source};
 
-/// Work of one run of the tick task.
+/// Work of one run of the tick task with the default `performance.max-ms-per-tick`.
 pub const TICK_BUDGET_US: u32 = 2_000;
 /// Work of one run from an event handler, without asking other plugins.
 pub const HANDLER_BUDGET_US: u32 = 500;
@@ -20,7 +20,8 @@ pub const HANDLER_BUDGET_US: u32 = 500;
 /// The task that Pumpkin calls once per tick.
 pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     let now = host.now_us();
-    let Some(run) = with(state, host, |s| s.clock.tick(now)) else { return };
+    let budget = |s: &State| s.core.settings().performance.max_ms_per_tick.saturating_mul(1_000);
+    let Some((run, budget_us)) = with(state, host, |s| (s.clock.tick(now), budget(s))) else { return };
     if let Some(line) = run.report {
         host.log(Level::Debug, &line);
     }
@@ -29,7 +30,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     }
     source::check(state, host);
     own::check(state, host);
-    pump(state, host, TICK_BUDGET_US, true);
+    pump(state, host, budget_us, true);
     if run.check_roster {
         check_roster(state, host);
         ping::check(state, host);
@@ -363,5 +364,31 @@ mod tests {
         );
         assert_eq!(host.client(alfa).header.plain_text(), "Online 2");
         assert_eq!(host.client(alfa).footer.plain_text(), "Ping 17");
+    }
+
+    #[test]
+    fn max_ms_per_tick_is_read() {
+        use pumbo_tabasco_core::api::config::Candidate;
+
+        let mut taken = Vec::new();
+        for ms in [2, 10] {
+            let state = RefCell::new(State::default());
+            let config = format!("[performance]\nmax-ms-per-tick = {ms}\n");
+            state
+                .borrow_mut()
+                .core
+                .commit(Candidate::from_texts([("config.toml".into(), config)]))
+                .expect("configured");
+            let mut host = FakeHost::new();
+            for i in 0..400 {
+                state.borrow_mut().queue.push_back(join(&host, &format!("P{i}")));
+            }
+            // A clock that moves on 100 µs with every look at it.
+            host.drift_us = 100;
+            host.now_us = 50_000;
+            tick(&state, &mut host);
+            taken.push(players(&state));
+        }
+        assert!(taken.get(1) > taken.first().map(|n| n * 3).as_ref(), "{taken:?}");
     }
 }
