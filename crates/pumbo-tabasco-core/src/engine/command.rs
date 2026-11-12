@@ -11,24 +11,24 @@ use crate::view::{Op, diff};
 pub struct Held {
     /// Name tag teams on its scoreboard, with their members.
     pub teams: Vec<(String, Vec<String>)>,
-    /// The sidebar objective and its number of lines.
-    pub sidebar: Option<(String, usize)>,
-    /// The team of each sidebar line, with its entry unless it was left out.
+    /// The scoreboard objective and its number of lines.
+    pub scoreboard: Option<(String, usize)>,
+    /// The team of each scoreboard line, with its entry unless it was left out.
     pub lines: Vec<(String, Vec<String>)>,
 }
 
 impl Core {
     pub fn dump(&self, player: PlayerId) -> Option<Held> {
         let client = self.view.clients.get(&player)?;
-        let sidebar = client.mirror.sidebar.as_ref().map(|s| (s.objective.clone(), s.lines.len()));
+        let scoreboard = client.mirror.scoreboard.as_ref().map(|s| (s.objective.clone(), s.lines.len()));
         let mut lines = Vec::new();
-        if let Some(open) = &client.mirror.sidebar {
+        if let Some(open) = &client.mirror.scoreboard {
             for n in (0..open.lines.len()).map(|i| u8::try_from(i).unwrap_or(u8::MAX)) {
                 let (team, entry) = line(n);
                 lines.push((team, if open.skipped.contains(&n) { Vec::new() } else { vec![entry] }));
             }
         }
-        Some(Held { teams: client.teams.list(), sidebar, lines })
+        Some(Held { teams: client.teams.list(), scoreboard, lines })
     }
 
     /// The driver left `member` out of `team` on the scoreboard of `viewer`:
@@ -55,13 +55,13 @@ impl Core {
     }
 
     /// What the plugin takes off every client when it unloads: header,
-    /// sidebar and names it set, one round per player. Name tag teams stay
+    /// scoreboard and names it set, one round per player. Name tag teams stay
     /// until the player leaves or the plugin loads again and adopts them.
     pub fn unload(&mut self) -> Vec<Op> {
         let mut out = Vec::new();
         for (id, client) in &mut self.view.clients {
             diff::header(*id, None, &mut client.mirror, &mut out);
-            diff::sidebar(*id, None, &mut client.mirror, &mut out);
+            diff::scoreboard(*id, None, &mut client.mirror, &mut out);
             diff::tab_name(*id, None, &mut client.mirror, &mut out);
         }
         out

@@ -1,12 +1,12 @@
-//! `sidebar.toml`. The defaults are the shipped file.
+//! `scoreboard.toml`. The defaults are the shipped file.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
-pub struct SidebarConfig {
-    /// Worlds whose players see no sidebar: `the_nether` or `minecraft:the_nether`.
+pub struct ScoreboardConfig {
+    /// Worlds whose players see no scoreboard: `the_nether` or `minecraft:the_nether`.
     pub disabled_worlds: Vec<String>,
     /// The boards: a player sees the first one whose `when` holds for him.
     pub boards: Vec<Board>,
@@ -21,13 +21,13 @@ pub struct Board {
     /// The text above the lines.
     pub title: String,
     /// Up to 15 texts, the top one first; an empty text is an empty line. A board without lines
-    /// shows no sidebar.
+    /// shows no scoreboard.
     pub lines: Vec<String>,
 }
 
-impl Default for SidebarConfig {
+impl Default for ScoreboardConfig {
     fn default() -> Self {
-        SidebarConfig {
+        ScoreboardConfig {
             disabled_worlds: Vec::new(),
             boards: vec![Board {
                 when: String::new(),
@@ -43,7 +43,7 @@ impl Default for SidebarConfig {
     }
 }
 
-impl SidebarConfig {
+impl ScoreboardConfig {
     /// `world` is a dimension, `minecraft:the_nether`; the list may leave out `minecraft:`.
     pub fn disabled(&self, world: &str) -> bool {
         let short = world.strip_prefix("minecraft:").unwrap_or(world);

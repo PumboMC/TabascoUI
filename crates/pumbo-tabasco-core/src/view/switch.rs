@@ -67,7 +67,7 @@ impl View {
         let mut items = Vec::new();
         for (kind, item) in [
             (Kind::HeaderFooter, Item::Header(viewer)),
-            (Kind::Sidebar, Item::Sidebar(viewer)),
+            (Kind::Scoreboard, Item::Scoreboard(viewer)),
             (Kind::ActionBar, Item::ActionBar(viewer)),
         ] {
             if to(kind) == Delivery::Viewer {

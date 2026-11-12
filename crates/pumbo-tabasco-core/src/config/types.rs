@@ -41,8 +41,8 @@ pub struct Features {
     pub tablist: bool,
     /// Prefix and suffix above heads (`nametags.toml`).
     pub nametags: bool,
-    /// The sidebar (`sidebar.toml`).
-    pub sidebar: bool,
+    /// The scoreboard on the right of the screen (`scoreboard.toml`).
+    pub scoreboard: bool,
     /// The action bar (`actionbar.toml`).
     pub actionbar: bool,
     /// The format of chat lines (`chat.toml`).
@@ -51,7 +51,7 @@ pub struct Features {
 
 impl Default for Features {
     fn default() -> Self {
-        Features { tablist: true, nametags: true, sidebar: true, actionbar: false, chat: false }
+        Features { tablist: true, nametags: true, scoreboard: true, actionbar: false, chat: false }
     }
 }
 

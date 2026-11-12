@@ -1,6 +1,6 @@
 # PumboTabasco
 
-The player list for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank and ping bars that follow the real ping. Name tags, the sidebar, the action bar and chat come in later releases.
+The player list for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank and ping bars that follow the real ping. Name tags, the scoreboard, the action bar and chat come in later releases.
 
 ## Features
 

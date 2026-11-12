@@ -30,8 +30,8 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, name: &s
         return style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name)));
     };
     let teams: Vec<String> = held.teams.iter().map(|(team, _)| team.clone()).collect();
-    let sidebar = held.sidebar.as_ref().map_or("-".into(), |(objective, lines)| format!("{objective} ({lines})"));
-    let args = Args::new().arg(style::value(&nick)).arg(list(&teams)).arg(sidebar);
+    let scoreboard = held.scoreboard.as_ref().map_or("-".into(), |(objective, lines)| format!("{objective} ({lines})"));
+    let args = Args::new().arg(style::value(&nick)).arg(list(&teams)).arg(scoreboard);
     let mut text = style::info(lang, "dump-holds", &args);
     let (lost, extra) = compare(&held, host, uuid);
     if lost.is_empty() && extra.is_empty() {

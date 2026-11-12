@@ -24,14 +24,21 @@ pub enum Kind {
     TabName,
     TabOrder,
     Nametag,
-    Sidebar,
+    Scoreboard,
     ActionBar,
     Chat,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 7] =
-        [Kind::HeaderFooter, Kind::TabName, Kind::TabOrder, Kind::Nametag, Kind::Sidebar, Kind::ActionBar, Kind::Chat];
+    pub const ALL: [Kind; 7] = [
+        Kind::HeaderFooter,
+        Kind::TabName,
+        Kind::TabOrder,
+        Kind::Nametag,
+        Kind::Scoreboard,
+        Kind::ActionBar,
+        Kind::Chat,
+    ];
 }
 
 /// How a platform gets a thing of one kind to a client.

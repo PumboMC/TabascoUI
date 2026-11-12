@@ -1,11 +1,12 @@
-//! The sidebar on the own scoreboard of a player (`ARCHITEKTURA` §3.6, §5.4,
-//! T1): the objective `tb_sb` (`tb_sb2`, … after a repair) in the sidebar
-//! slot, and for each line a team `tb_l<n>` whose prefix is the text and
-//! whose one member is the entry `§<n>`, with the score `15 - n`. A new
-//! connection gets an empty scoreboard, and the core builds the sidebar of a
-//! player who comes back from nothing. A changed text updates the team of its
-//! line; the server forgets the members of a team on an update (T1), so the
-//! entry joins it again, through the one way a member joins a team.
+//! The scoreboard of a player, on his own board of the server (`ARCHITEKTURA`
+//! §3.6, §5.4, T1): the objective `tb_sb` (`tb_sb2`, … after a repair) in the
+//! sidebar slot of the client, and for each line a team `tb_l<n>` whose prefix
+//! is the text and whose one member is the entry `§<n>`, with the score
+//! `15 - n`. A new connection gets an empty board, and the core builds the
+//! scoreboard of a player who comes back from nothing. A changed text updates
+//! the team of its line; the server forgets the members of a team on an
+//! update (T1), so the entry joins it again, through the one way a member
+//! joins a team.
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{PlayerId, Text};
@@ -121,17 +122,17 @@ mod tests {
         stack.host.clients().flat_map(|(_, client)| client.broken.clone()).collect()
     }
 
-    /// `/pt reload` with another `sidebar.toml`, then time for the switch.
-    fn reload(stack: &mut Stack, sidebar: &str) {
+    /// `/pt reload` with another `scoreboard.toml`, then time for the switch.
+    fn reload(stack: &mut Stack, scoreboard: &str) {
         let files = SHIPPED.iter().map(|(name, text)| (name.to_string(), (*text).to_string()));
-        let files =
-            files.map(|(name, text)| if name == "sidebar.toml" { (name, sidebar.to_string()) } else { (name, text) });
+        let files = files
+            .map(|(name, text)| if name == "scoreboard.toml" { (name, scoreboard.to_string()) } else { (name, text) });
         let done = with(&stack.state, &mut stack.host, |s| s.core.commit(Candidate::from_texts(files)).is_ok());
         assert_eq!(done, Some(true));
         stack.ticks(60);
     }
 
-    /// Packets of sidebars since `from`, one line each, receivers by nick.
+    /// Packets of scoreboards since `from`, one line each, receivers by nick.
     fn packets(host: &FakeHost, from: usize) -> String {
         let nick =
             |uuid: &Uuid| host.online().find(|p| p.facts.uuid == *uuid).map_or("?".into(), |p| p.facts.name.clone());
@@ -187,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn rejoin_builds_the_sidebar_again() {
+    fn rejoin_builds_the_scoreboard_again() {
         let mut stack = stack();
         let alfa = FakeHost::uuid_of("Alfa");
         let before = stack.host.client(alfa).sidebar_lines();
@@ -207,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn golden_sidebar() {
+    fn golden_scoreboard() {
         let mut stack = shipped();
         let mut run = String::from(
             "# Alfa and Beta join, Alfa gets a new rank, the owner reloads a shorter board, Alfa comes back.\n",
@@ -235,7 +236,7 @@ mod tests {
             s.calm();
         });
         assert_eq!(broken(&stack), Vec::<String>::new());
-        golden("sidebar", &run);
+        golden("scoreboard", &run);
     }
 
     /// The console holds the entry of a line in its team: the line leaves it
@@ -258,7 +259,7 @@ mod tests {
         assert_eq!(dump(&stack, alfa), (vec![], vec![]), "an entry left out is no loss");
         let named: Vec<&String> = stack.host.log.iter().map(|(_, line)| line).filter(|l| l.contains("red")).collect();
         assert_eq!(named.len(), 1, "{named:?}");
-        assert!(named.iter().all(|l| l.contains("sidebar line 1") && !l.contains('§')), "{named:?}");
+        assert!(named.iter().all(|l| l.contains("scoreboard line 1") && !l.contains('§')), "{named:?}");
         // `team leave` of the console; the next check brings the entry back.
         stack.host.foreign_team_leave(&world, "red", "§0");
         stack.ticks(100);

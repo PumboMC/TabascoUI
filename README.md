@@ -1,6 +1,6 @@
 <h1 align="center">PumboTabasco</h1>
 
-<p align="center">Player list, name tags, sidebar, action bar and chat for Pumpkin servers.</p>
+<p align="center">Player list, name tags, scoreboard, action bar and chat for Pumpkin servers.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta">
 </p>
 
-The first release brings the player list: a header and a footer, names with the rank prefix of each player, the order by the weight of the rank, and ping bars that follow the real ping. Ranks come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), every other placeholder from PumpkinPIE, and the list works without both. Name tags, the sidebar, the action bar and chat follow in later releases.
+The first release brings the player list: a header and a footer, names with the rank prefix of each player, the order by the weight of the rank, and ping bars that follow the real ping. Ranks come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), every other placeholder from PumpkinPIE, and the list works without both. Name tags, the scoreboard, the action bar and chat follow in later releases.
 
 > [!WARNING]
 > `clean-stale-entries` in `tablist.toml` removes players who stay in the list after a world change on Pumpkin 0.2.1 and 0.2.2. It is off, and it is a stopgap until Pumpkin keeps one list for the whole server. It works through the only call of the plugin that waits for a client: a player whose connection stalls right after a world change holds PumboTabasco and every other plugin for about 50 seconds. Turn it on only with players you trust.

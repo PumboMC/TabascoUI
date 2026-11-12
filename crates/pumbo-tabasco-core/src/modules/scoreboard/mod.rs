@@ -1,4 +1,4 @@
-//! `sidebar`: the board on the right of the screen, a title over up to 15
+//! `scoreboard`: the board on the right of the screen, a title over up to 15
 //! lines. Every text is a template of its own, for everyone; a player sees
 //! the first board whose `when` holds for him, and none in a world of
 //! `disabled-worlds`. What one player sees is one object for him, its own
@@ -10,20 +10,20 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-pub use self::config::{Board, SidebarConfig};
+pub use self::config::{Board, ScoreboardConfig};
 use crate::api::config::{Problem, read_tree};
 use crate::api::view::MAX_LINES;
 use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
 
-const FILE: &str = "sidebar.toml";
+const FILE: &str = "scoreboard.toml";
 /// The slot of the choice of a board; the texts of board `b` start at `(b + 1) << 16`.
 const WHEN: SlotId = 0;
 
 #[derive(Debug, Default)]
-pub struct Sidebar {
+pub struct Scoreboard {
     /// Off until a configuration comes, and while its feature is off.
     on: bool,
-    config: SidebarConfig,
+    config: ScoreboardConfig,
     /// The world of every player online.
     players: BTreeMap<PlayerId, String>,
     /// Rendered texts, by scope and slot.
@@ -32,8 +32,8 @@ pub struct Sidebar {
     chosen: BTreeMap<Scope, Option<usize>>,
 }
 
-fn read(section: &Value) -> Result<(SidebarConfig, Vec<Problem>), Vec<Problem>> {
-    read_tree::<SidebarConfig>(FILE, section)
+fn read(section: &Value) -> Result<(ScoreboardConfig, Vec<Problem>), Vec<Problem>> {
+    read_tree::<ScoreboardConfig>(FILE, section)
 }
 
 /// The slot of the title of board `b` (`line` is `None`) or of one of its lines.
@@ -43,12 +43,12 @@ fn slot(board: usize, line: Option<usize>) -> SlotId {
     first.saturating_add(line.map_or(0, |line| n(line).saturating_add(1)))
 }
 
-/// No sidebar for one viewer while the others see the one for everyone.
+/// No scoreboard for one viewer while the others see the one for everyone.
 fn none() -> Option<Object> {
-    Some(Object::Sidebar { title: Text::new("").ok()?, lines: Vec::new() })
+    Some(Object::Scoreboard { title: Text::new("").ok()?, lines: Vec::new() })
 }
 
-impl Module for Sidebar {
+impl Module for Scoreboard {
     fn file(&self) -> Option<&'static str> {
         Some(FILE)
     }
@@ -75,7 +75,7 @@ impl Module for Sidebar {
             Err(problems) => return problems,
         };
         for (b, board) in config.boards.iter().enumerate().filter(|(_, board)| board.lines.len() > MAX_LINES) {
-            let message = format!("{} lines; a sidebar shows {MAX_LINES} at most", board.lines.len());
+            let message = format!("{} lines; a scoreboard shows {MAX_LINES} at most", board.lines.len());
             let key = format!("boards[{b}].lines");
             problems.push(Problem { file: FILE.into(), key, message, line: None, warning: false });
         }
@@ -99,7 +99,7 @@ impl Module for Sidebar {
     }
 }
 
-impl Sidebar {
+impl Scoreboard {
     /// A new configuration: everything is stated again, since the core starts
     /// the new state empty. `null` turns the module off.
     fn configure(&mut self, section: &Value, out: &mut Vec<ModuleOut>) {
@@ -174,7 +174,7 @@ impl Sidebar {
     fn show_all(&self, out: &mut Vec<ModuleOut>) {
         match self.content(None) {
             Some(Some(object)) => out.push(ModuleOut::Put { object, scope: Scope::Global }),
-            Some(None) => out.push(ModuleOut::Drop { key: ObjectKey::Sidebar, scope: Scope::Global }),
+            Some(None) => out.push(ModuleOut::Drop { key: ObjectKey::Scoreboard, scope: Scope::Global }),
             None => {}
         }
         for viewer in self.players.keys() {
@@ -192,7 +192,7 @@ impl Sidebar {
         } else if self.texts.range((scope, SlotId::MIN)..=(scope, SlotId::MAX)).next().is_none()
             && !self.chosen.contains_key(&scope)
         {
-            out.push(ModuleOut::Drop { key: ObjectKey::Sidebar, scope });
+            out.push(ModuleOut::Drop { key: ObjectKey::Scoreboard, scope });
         } else if let Some(object) = self.content(Some(viewer)) {
             out.extend(object.or_else(none).map(|object| ModuleOut::Put { object, scope }));
         }
@@ -210,7 +210,7 @@ impl Sidebar {
         };
         let title = text(slot(b, None))?;
         let lines = (0..board.lines.len()).map(|i| text(slot(b, Some(i)))).collect::<Option<Vec<_>>>()?;
-        Some(Some(Object::Sidebar { title, lines }))
+        Some(Some(Object::Scoreboard { title, lines }))
     }
 }
 
@@ -227,7 +227,7 @@ mod tests {
     use crate::view::Op;
 
     fn core(files: &[(&str, &str)]) -> Core {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Sidebar::default())]);
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Scoreboard::default())]);
         let files = files.iter().map(|(file, text)| (file.to_string(), text.to_string()));
         core.commit(Candidate::from_texts(files)).expect("good files");
         core
@@ -273,7 +273,7 @@ mod tests {
     fn titles(core: &Core, ops: &[Op]) -> BTreeMap<String, String> {
         let mut out = BTreeMap::new();
         for op in ops {
-            if let Op::SidebarOpen { viewer, title, .. } | Op::SidebarTitle { viewer, title, .. } = op
+            if let Op::ScoreboardOpen { viewer, title, .. } | Op::ScoreboardTitle { viewer, title, .. } = op
                 && let Some(player) = core.roster().get(*viewer)
             {
                 out.insert(player.name.clone(), title.plain());
@@ -286,30 +286,31 @@ mod tests {
 
     #[test]
     fn text_change_keeps_the_line() {
-        let sidebar = "[[boards]]\ntitle = \"Top\"\nlines = [\"A\", \"Rank %x_rank%\", \"C\"]\n";
-        let mut core = core(&[("sidebar.toml", sidebar)]);
+        let scoreboard = "[[boards]]\ntitle = \"Top\"\nlines = [\"A\", \"Rank %x_rank%\", \"C\"]\n";
+        let mut core = core(&[("scoreboard.toml", scoreboard)]);
         join(&mut core, "Alfa", OVERWORLD);
         join(&mut core, "Beta", OVERWORLD);
         let first = run(&mut core, 0, |_, _| Some("1".into()));
-        assert_eq!(first.iter().filter(|op| matches!(op, Op::SidebarOpen { .. })).count(), 2, "{first:?}");
-        assert_eq!(first.iter().filter(|op| matches!(op, Op::SidebarLine { new: true, .. })).count(), 6);
+        assert_eq!(first.iter().filter(|op| matches!(op, Op::ScoreboardOpen { .. })).count(), 2, "{first:?}");
+        assert_eq!(first.iter().filter(|op| matches!(op, Op::ScoreboardLine { new: true, .. })).count(), 6);
         // A new value: the line of each player changes in place.
         let ops = run(&mut core, 1_000, |_, _| Some("2".into()));
         assert_eq!(ops.len(), 2, "{ops:?}");
         assert!(
-            ops.iter()
-                .all(|op| matches!(op, Op::SidebarLine { line: 1, new: false, text, .. } if text.plain() == "Rank 2")),
+            ops.iter().all(
+                |op| matches!(op, Op::ScoreboardLine { line: 1, new: false, text, .. } if text.plain() == "Rank 2")
+            ),
             "{ops:?}"
         );
     }
 
     #[test]
     fn first_matching_board_is_shown() {
-        let sidebar = "[[boards]]\nwhen = \"vip\"\ntitle = \"VIP\"\nlines = [\"v\"]\n\n\
+        let scoreboard = "[[boards]]\nwhen = \"vip\"\ntitle = \"VIP\"\nlines = [\"v\"]\n\n\
                        [[boards]]\nwhen = \"staff\"\ntitle = \"Staff\"\nlines = [\"s\"]\n\n\
                        [[boards]]\ntitle = \"Base\"\nlines = [\"b\"]\n";
         let conditions = "[vip]\nall = [\"%x_rank% <- a\"]\n\n[staff]\nall = [\"%x_rank% <- d\"]\n";
-        let mut core = core(&[("sidebar.toml", sidebar), ("conditions.toml", conditions)]);
+        let mut core = core(&[("scoreboard.toml", scoreboard), ("conditions.toml", conditions)]);
         for name in ["Alfa", "Beta", "Gamma"] {
             join(&mut core, name, OVERWORLD);
         }
@@ -327,7 +328,7 @@ mod tests {
         let ops = run(&mut core, 1_000, rank([("Alfa", "admin"), ("Beta", "admin"), ("Gamma", "guest")]));
         assert_eq!(titles(&core, &ops).get("Beta").map(String::as_str), Some("VIP"), "{ops:?}");
         // A `when` names a condition that is there.
-        let refused = core.commit(Candidate::from_texts([("sidebar.toml".to_string(), sidebar.to_string())]));
+        let refused = core.commit(Candidate::from_texts([("scoreboard.toml".to_string(), scoreboard.to_string())]));
         let keys: Vec<String> = refused.err().unwrap_or_default().into_iter().map(|p| p.key).collect();
         assert_eq!(keys, ["boards[0].when", "boards[1].when"], "no conditions.toml in this candidate");
     }
@@ -338,23 +339,23 @@ mod tests {
             let lines: Vec<String> = (0..n).map(|i| format!("\"{i}\"")).collect();
             format!("[[boards]]\ntitle = \"T\"\nlines = [{}]\n", lines.join(", "))
         };
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Sidebar::default())]);
-        let refused = core.commit(Candidate::from_texts([("sidebar.toml".to_string(), file(16))])).map(|_| ());
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Scoreboard::default())]);
+        let refused = core.commit(Candidate::from_texts([("scoreboard.toml".to_string(), file(16))])).map(|_| ());
         let named: Vec<(String, String)> =
             refused.err().unwrap_or_default().into_iter().map(|p| (p.file, p.key)).collect();
-        assert_eq!(named, [("sidebar.toml".to_string(), "boards[0].lines".to_string())]);
-        assert!(core.commit(Candidate::from_texts([("sidebar.toml".to_string(), file(15))])).is_ok());
+        assert_eq!(named, [("scoreboard.toml".to_string(), "boards[0].lines".to_string())]);
+        assert!(core.commit(Candidate::from_texts([("scoreboard.toml".to_string(), file(15))])).is_ok());
     }
 
     #[test]
     fn empty_line_is_kept() {
-        let mut core = core(&[("sidebar.toml", "[[boards]]\ntitle = \"T\"\nlines = [\"a\", \"\", \"b\"]\n")]);
+        let mut core = core(&[("scoreboard.toml", "[[boards]]\ntitle = \"T\"\nlines = [\"a\", \"\", \"b\"]\n")]);
         join(&mut core, "Alfa", OVERWORLD);
         let ops = run(&mut core, 0, |_, _| None);
         let lines: Vec<(u8, String)> = ops
             .iter()
             .filter_map(|op| match op {
-                Op::SidebarLine { line, text, .. } => Some((*line, text.plain())),
+                Op::ScoreboardLine { line, text, .. } => Some((*line, text.plain())),
                 _ => None,
             })
             .collect();
@@ -362,20 +363,20 @@ mod tests {
     }
 
     #[test]
-    fn disabled_world_shows_no_sidebar() {
-        let sidebar = "disabled-worlds = [\"the_nether\"]\n\n[[boards]]\ntitle = \"T\"\nlines = [\"a\"]\n";
-        let mut core = core(&[("sidebar.toml", sidebar)]);
+    fn disabled_world_shows_no_scoreboard() {
+        let scoreboard = "disabled-worlds = [\"the_nether\"]\n\n[[boards]]\ntitle = \"T\"\nlines = [\"a\"]\n";
+        let mut core = core(&[("scoreboard.toml", scoreboard)]);
         join(&mut core, "Alfa", OVERWORLD);
         let beta = join(&mut core, "Beta", "minecraft:the_nether");
         let ops = run(&mut core, 0, |_, _| None);
         assert_eq!(titles(&core, &ops).into_keys().collect::<Vec<_>>(), ["Alfa"], "{ops:?}");
-        // Out of the disabled world the sidebar comes.
+        // Out of the disabled world the scoreboard comes.
         core.event(PlayerEvent::World { uuid: beta, world: OVERWORLD.into() });
         let ops = run(&mut core, 50, |_, _| None);
         assert_eq!(titles(&core, &ops).into_keys().collect::<Vec<_>>(), ["Beta"], "{ops:?}");
         // And back into it, it goes.
         core.event(PlayerEvent::World { uuid: beta, world: "minecraft:the_nether".into() });
         let ops = run(&mut core, 100, |_, _| None);
-        assert!(matches!(ops.as_slice(), [Op::SidebarClose { lines: 1, .. }]), "{ops:?}");
+        assert!(matches!(ops.as_slice(), [Op::ScoreboardClose { lines: 1, .. }]), "{ops:?}");
     }
 }

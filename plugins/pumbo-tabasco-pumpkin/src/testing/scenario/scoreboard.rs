@@ -1,5 +1,5 @@
-//! An actor for admins and other plugins next to the sidebar: the entry of a
-//! sidebar line (`§0`, `§1`, …) joins or leaves a team of theirs, on the board
+//! An actor for admins and other plugins next to the scoreboard: the entry of
+//! a scoreboard line (`§0`, `§1`, …) joins or leaves a team of theirs, on the board
 //! of a world (`/team` in the console) or on the board of a player (another
 //! plugin), while lines change.
 

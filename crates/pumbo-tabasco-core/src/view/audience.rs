@@ -15,7 +15,7 @@ use crate::roster::Roster;
 
 /// The first image of a client, and what goes after a player left.
 pub const FIRST: u8 = 0;
-/// What one player sees: header, sidebar, action bar.
+/// What one player sees: header, scoreboard, action bar.
 pub const OWN: u8 = 1;
 /// Entries of the player list.
 pub const ENTRIES: u8 = 2;
@@ -38,7 +38,7 @@ pub const TEAM_MS: u64 = 1_000;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Item {
     Header(PlayerId),
-    Sidebar(PlayerId),
+    Scoreboard(PlayerId),
     ActionBar(PlayerId),
     /// The entry of a player in the player list of its world.
     TabName(PlayerId),
@@ -51,7 +51,7 @@ impl Item {
     /// The player whose client or entry it is.
     pub fn player(&self) -> PlayerId {
         match self {
-            Item::Header(p) | Item::Sidebar(p) | Item::ActionBar(p) => *p,
+            Item::Header(p) | Item::Scoreboard(p) | Item::ActionBar(p) => *p,
             Item::TabName(p) | Item::TabOrder(p) | Item::Team(p, _) => *p,
         }
     }
@@ -64,7 +64,7 @@ impl Item {
     fn of(key: ObjectKey, player: PlayerId) -> Option<Item> {
         Some(match key {
             ObjectKey::HeaderFooter => Item::Header(player),
-            ObjectKey::Sidebar => Item::Sidebar(player),
+            ObjectKey::Scoreboard => Item::Scoreboard(player),
             ObjectKey::ActionBar => Item::ActionBar(player),
             ObjectKey::TabName => Item::TabName(player),
             ObjectKey::TabOrder => Item::TabOrder(player),
@@ -168,13 +168,13 @@ impl View {
     /// plugin reset the scoreboard, the plugin loaded with players online).
     /// What the mirror says is open is closed now, by the operations that
     /// come back. The mirror starts again from the teams the server has, as
-    /// teams with unknown texts, and from a sidebar objective with a new
+    /// teams with unknown texts, and from a scoreboard objective with a new
     /// name: the client may still hold the old one, and a second objective of
     /// the same name drops the connection. Then everything is sent again.
     pub fn desync(&mut self, roster: &Roster, id: PlayerId, teams: &[String]) -> Vec<Op> {
         let mut out = Vec::new();
         let Some(client) = self.clients.get_mut(&id) else { return out };
-        diff::sidebar(id, None, &mut client.mirror, &mut out);
+        diff::scoreboard(id, None, &mut client.mirror, &mut out);
         let repairs = client.mirror.repairs.wrapping_add(1);
         *client = Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() };
         for team in teams {
@@ -191,10 +191,10 @@ impl View {
     }
 
     /// The driver left `member` out of `team` on the client of `viewer`: a
-    /// player out of his name tag team, or the entry of a sidebar line.
+    /// player out of his name tag team, or the entry of a scoreboard line.
     pub fn skip(&mut self, viewer: PlayerId, team: &str, member: &str) {
         let Some(client) = self.clients.get_mut(&viewer) else { return };
-        match (line_of(team, member), client.mirror.sidebar.as_mut()) {
+        match (line_of(team, member), client.mirror.scoreboard.as_mut()) {
             (Some(n), Some(open)) => {
                 open.skipped.insert(n);
             }
@@ -205,7 +205,7 @@ impl View {
     /// The driver added `member`, left out before, to `team` on the client of `viewer`.
     pub fn rejoin(&mut self, viewer: PlayerId, team: &str, member: &str) {
         let Some(client) = self.clients.get_mut(&viewer) else { return };
-        match (line_of(team, member), client.mirror.sidebar.as_mut()) {
+        match (line_of(team, member), client.mirror.scoreboard.as_mut()) {
             (Some(n), Some(open)) => {
                 open.skipped.remove(&n);
             }
@@ -218,7 +218,7 @@ impl View {
         let mut out = Vec::new();
         for (viewer, client) in &self.clients {
             out.extend(client.teams.left_out().map(|(team, member)| (*viewer, team.to_string(), member.to_string())));
-            let lines = client.mirror.sidebar.iter().flat_map(|open| open.skipped.iter().copied());
+            let lines = client.mirror.scoreboard.iter().flat_map(|open| open.skipped.iter().copied());
             out.extend(lines.map(|n| {
                 let (team, entry) = line(n);
                 (*viewer, team, entry)
@@ -398,12 +398,12 @@ impl View {
                 };
                 diff::header(*v, content, mirror, &mut out);
             }
-            Item::Sidebar(v) => {
-                let content = match find(wanted, ObjectKey::Sidebar, *v) {
-                    Some(Object::Sidebar { title, lines }) => Some((title, lines.as_slice())),
+            Item::Scoreboard(v) => {
+                let content = match find(wanted, ObjectKey::Scoreboard, *v) {
+                    Some(Object::Scoreboard { title, lines }) => Some((title, lines.as_slice())),
                     _ => None,
                 };
-                diff::sidebar(*v, content, mirror, &mut out);
+                diff::scoreboard(*v, content, mirror, &mut out);
             }
             Item::ActionBar(v) => {
                 let content = match find(wanted, ObjectKey::ActionBar, *v) {
@@ -628,7 +628,7 @@ mod tests {
         let header = Object::HeaderFooter { header: t("Head"), footer: t("Foot") };
         view.put(&roster, header, Scope::Global);
         view.put(&roster, nametag("[A] "), Scope::Target(ids[0]));
-        view.put(&roster, Object::Sidebar { title: t("Side"), lines: vec![t("one")] }, Scope::Viewer(ids[1]));
+        view.put(&roster, Object::Scoreboard { title: t("Side"), lines: vec![t("one")] }, Scope::Viewer(ids[1]));
         view.put(&roster, Object::ActionBar(t("hi")), Scope::Global);
         let ops = flush(&mut view, &roster);
         let to_gamma: Vec<&Op> = ops.iter().filter(|op| format!("{op:?}").contains(&format!("{:?}", ids[1]))).collect();

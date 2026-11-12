@@ -41,7 +41,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `language` | `"en"` | The language of messages: `en` or `pl`. |
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
-| `features.sidebar` | `true` | The sidebar on the right of the screen (`sidebar.toml`). |
+| `features.scoreboard` | `true` | The scoreboard on the right of the screen (`scoreboard.toml`). |
 | `features.actionbar` | `false` | The action bar; a later release. |
 | `features.chat` | `false` | Chat formats; a later release. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
@@ -103,14 +103,14 @@ A change of `prefix` or `suffix` goes to every player on the server, so the relo
 
 With name tags on, players with the same order in the player list still stand by nick: the client orders them by the name of their team, and the team carries the nick.
 
-## sidebar.toml
+## scoreboard.toml
 
-The board on the right of the screen: a title over up to 15 lines. PumboTabasco keeps it on the scoreboard of each player, as the objective `tb_sb` with a team `tb_l0`, `tb_l1`, … per line.
+The board on the right of the screen: a title over up to 15 lines. Each player gets his own, as the objective `tb_sb` in the sidebar slot of his client, with a team `tb_l0`, `tb_l1`, … per line.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `disabled-worlds` | `[]` | Worlds whose players see no sidebar: `"the_nether"` or `"minecraft:the_nether"`. |
-| `boards` | one board | The boards, as a list of `[[boards]]` tables. A player sees the first board whose `when` holds for him; when none holds, he sees no sidebar. |
+| `disabled-worlds` | `[]` | Worlds whose players see no scoreboard: `"the_nether"` or `"minecraft:the_nether"`. |
+| `boards` | one board | The boards, as a list of `[[boards]]` tables. A player sees the first board whose `when` holds for him; when none holds, he sees no scoreboard. |
 
 Each board has three keys:
 
@@ -118,7 +118,7 @@ Each board has three keys:
 | --- | --- | --- |
 | `when` | `""` | The name of a condition in `conditions.toml`; empty: always. |
 | `title` | `""` | The text above the lines. |
-| `lines` | `[]` | Up to 15 texts, the top one first. `""` is an empty line. A board without lines shows no sidebar. |
+| `lines` | `[]` | Up to 15 texts, the top one first. `""` is an empty line. A board without lines shows no scoreboard. |
 
 ```toml
 [[boards]]
@@ -132,6 +132,8 @@ lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%server_online%"]
 ```
 
 A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
+
+Builds before the first release with it called the scoreboard the sidebar. A `sidebar.toml` left in the folder is not read, and the log names it at the start and at `/pt reload`; `features.sidebar` in `config.toml` gets a warning that names `features.scoreboard`.
 
 ## animations.toml
 

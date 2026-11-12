@@ -15,11 +15,11 @@ fn player(op: &Op) -> PlayerId {
         | Op::TeamCreate { viewer, .. }
         | Op::TeamUpdate { viewer, .. }
         | Op::TeamDrop { viewer, .. }
-        | Op::SidebarOpen { viewer, .. }
-        | Op::SidebarTitle { viewer, .. }
-        | Op::SidebarLine { viewer, .. }
-        | Op::SidebarResize { viewer, .. }
-        | Op::SidebarClose { viewer, .. }
+        | Op::ScoreboardOpen { viewer, .. }
+        | Op::ScoreboardTitle { viewer, .. }
+        | Op::ScoreboardLine { viewer, .. }
+        | Op::ScoreboardResize { viewer, .. }
+        | Op::ScoreboardClose { viewer, .. }
         | Op::ActionBar { viewer, .. }
         | Op::Message { viewer, .. } => *viewer,
     }

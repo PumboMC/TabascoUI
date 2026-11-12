@@ -1,5 +1,5 @@
 //! Random runs of joins, leaves, world changes, respawns and teams of others
-//! (with players and with the entries of sidebar lines) through the core with
+//! (with players and with the entries of scoreboard lines) through the core with
 //! the probe module, the driver and the fake host, read by a model of a
 //! vanilla client for every player.
 
@@ -49,7 +49,7 @@ fn owner() -> impl Strategy<Value = Owner> {
 }
 
 /// A team of the console or of another plugin: a member or the entry of a
-/// sidebar line joins or leaves, the team empties or goes.
+/// scoreboard line joins or leaves, the team empties or goes.
 fn team_act() -> impl Strategy<Value = Act> {
     let nick = 0..NICKS.len();
     let what = prop_oneof![
@@ -72,7 +72,7 @@ proptest! {
     #![proptest_config(ProptestConfig { cases: 256, failure_persistence: None, ..ProptestConfig::default() })]
 
     /// Teams of the console and of other plugins take players and the
-    /// entries of sidebar lines in and let them go while name tags and lines
+    /// entries of scoreboard lines in and let them go while name tags and lines
     /// change: no client drops the connection because of PumboTabasco. Pumpkin alone breaks clients here: a player away from
     /// a world misses changes of its board and later gets a `team leave` of a
     /// member he never saw join (T2). So every break of the run has to happen

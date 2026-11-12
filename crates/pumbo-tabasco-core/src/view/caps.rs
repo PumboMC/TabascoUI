@@ -9,7 +9,7 @@ impl Caps {
     pub fn pumpkin() -> Caps {
         use Delivery::{EveryViewer, Nobody, TargetWorld, Viewer};
         Caps {
-            // header, tab name, tab order, name tag, sidebar, action bar, chat
+            // header, tab name, tab order, name tag, scoreboard, action bar, chat
             java: [Viewer, TargetWorld, TargetWorld, EveryViewer, Viewer, Viewer, Viewer],
             bedrock: [Nobody, Nobody, Nobody, Nobody, Nobody, Viewer, Viewer],
             tab_names_lost_on_world_change: true,
