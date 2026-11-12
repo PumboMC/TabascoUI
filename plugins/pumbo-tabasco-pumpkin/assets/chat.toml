@@ -1,0 +1,12 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · chat.toml · the lines of chat
+#  Off until features.chat = true in config.toml.
+#  Apply changes:  /pt reload
+#  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
+# ══════════════════════════════════════════════════════════════
+
+# A message goes out in the first format whose condition holds for the sender. Add more [[formats]] above this one.
+# {name}: the nick; {message}: the message; {prefix}, {suffix}: rank texts from PumboPerms, empty without it.
+[[formats]]
+when = ""                     # a name from conditions.toml; empty = always
+format = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}{name}{suffix}</click></hover>&7: &f{message}"

@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use super::chat::Lines;
 use super::values::{WatchKey, Watched};
 use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, PlayerId};
 use crate::config::types::Settings;
@@ -42,6 +43,8 @@ pub struct Core {
     pub(super) renders: std::cell::Cell<u64>,
     /// The section of each module file in the running configuration.
     pub(super) sections: BTreeMap<&'static str, serde_json::Value>,
+    /// The line a module made of the chat message in hand.
+    pub(super) delivered: Option<Lines>,
 }
 
 impl Default for Core {
@@ -71,6 +74,7 @@ impl Core {
             logged: std::collections::BTreeSet::new(),
             renders: std::cell::Cell::new(0),
             sections: BTreeMap::new(),
+            delivered: None,
         }
     }
 
@@ -164,6 +168,10 @@ impl Core {
                         ModuleOut::Unwatch { slot, scope } => self.unwatch((i, slot, scope)),
                         ModuleOut::Put { object, scope } => self.view.put(&self.roster, object, scope),
                         ModuleOut::Drop { key, scope } => self.view.drop(&self.roster, key, scope),
+                        // The first module that formats a message has it.
+                        ModuleOut::Deliver { line, highlight_for } => {
+                            self.delivered.get_or_insert(Lines { line, own: highlight_for });
+                        }
                     }
                 }
             }

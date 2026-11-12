@@ -71,7 +71,7 @@ impl Module for Nametags {
                 self.texts.insert((*slot, *id), text.clone());
                 self.show(*id, out);
             }
-            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } => {}
+            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } | ModuleIn::Chat { .. } => {}
         }
     }
 }

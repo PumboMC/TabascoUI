@@ -24,6 +24,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("tablist.toml", include_str!("../../assets/tablist.toml")),
     ("nametags.toml", include_str!("../../assets/nametags.toml")),
     ("scoreboard.toml", include_str!("../../assets/scoreboard.toml")),
+    ("chat.toml", include_str!("../../assets/chat.toml")),
     ("animations.toml", include_str!("../../assets/animations.toml")),
     ("conditions.toml", include_str!("../../assets/conditions.toml")),
 ];
@@ -308,6 +309,7 @@ mod tests {
     use pumbo_tabasco_core::config::schema;
     use pumbo_tabasco_core::config::types::Settings;
     use pumbo_tabasco_core::engine::Core;
+    use pumbo_tabasco_core::modules::chat::ChatConfig;
     use pumbo_tabasco_core::modules::nametags::NametagsConfig;
     use pumbo_tabasco_core::modules::scoreboard::ScoreboardConfig;
     use pumbo_tabasco_core::modules::tablist::{Tablist, TablistConfig};
@@ -381,11 +383,23 @@ mod tests {
         let (_, scoreboard) = super::SHIPPED.iter().find(|(name, _)| *name == "scoreboard.toml").expect("shipped");
         let scoreboard = read::<ScoreboardConfig>("scoreboard.toml", scoreboard).expect("reads without an error");
         assert_eq!(scoreboard, (ScoreboardConfig::default(), Vec::new()));
+        let (_, chat) = super::SHIPPED.iter().find(|(name, _)| *name == "chat.toml").expect("shipped");
+        let chat = read::<ChatConfig>("chat.toml", chat).expect("reads without an error");
+        assert_eq!(chat, (ChatConfig::default(), Vec::new()));
         // Together, with every reference between them.
         let mut core = Core::new(Caps::pumpkin(), pumbo_tabasco_core::modules::all());
         let files = super::SHIPPED.iter().map(|(name, text)| (name.to_string(), text.to_string()));
         let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit");
         assert_eq!(summary.warnings, Vec::new());
+        // Chat is off in the shipped file; with it on, its file commits the same.
+        let files = super::SHIPPED.iter().map(|(name, text)| {
+            let text =
+                if *name == "config.toml" { text.replace("chat = false", "chat = true ") } else { text.to_string() };
+            (name.to_string(), text)
+        });
+        let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit with chat");
+        assert_eq!(summary.warnings, Vec::new());
+        assert!(core.section("chat.toml").is_some_and(|s| !s.is_null()));
     }
 
     #[test]

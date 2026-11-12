@@ -91,7 +91,8 @@ impl Module for Scoreboard {
         match message {
             ModuleIn::Configure(section) => self.configure(section, out),
             ModuleIn::Player(change) => self.player(change, out),
-            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } if !self.on => {}
+            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } | ModuleIn::Chat { .. } if !self.on => {}
+            ModuleIn::Chat { .. } => {}
             ModuleIn::Chosen { scope, index, .. } => {
                 self.chosen.insert(*scope, *index);
                 self.show(*scope, out);

@@ -46,7 +46,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
 | `features.scoreboard` | `true` | The scoreboard on the right of the screen (`scoreboard.toml`). |
-| `features.chat` | `false` | Chat formats; a later release. |
+| `features.chat` | `false` | The format of chat lines (`chat.toml`). Off in the shipped file: with it on, PumboTabasco sends every chat line itself. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |
 | `placeholders.unresolved` | `"keep"` | A placeholder nobody answers: `keep` shows it as written, `hide` leaves it out. |
@@ -137,6 +137,32 @@ lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%pumbotabasco_online%"]
 A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
 
 Builds before the first release with it called the scoreboard the sidebar. A `sidebar.toml` left in the folder is not read, and the log names it at the start and at `/pt reload`; `features.sidebar` in `config.toml` gets a warning that names `features.scoreboard`.
+
+## chat.toml
+
+The lines of chat, while `features.chat` is on.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `formats` | one format | The formats of a chat line, as a list of `[[formats]]` tables. A message goes out in the first format whose `when` holds for the sender; when none holds, the server sends the line itself. |
+
+Each format has two keys:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `when` | `""` | The name of a condition in `conditions.toml`; empty: always. |
+| `format` | `""` | The line. `{name}` is the nick of the sender and `{message}` the message. `{prefix}` and `{suffix}` are the rank texts of the sender from PumboPerms, empty without it. Placeholders show the values of the sender. |
+
+```toml
+[[formats]]
+when = "vip"
+format = "&6[VIP] &f{name}&7: &f{message}"
+
+[[formats]]
+format = "{prefix}{name}{suffix}&7: &f{message}"
+```
+
+The shipped format adds a hover and a click to the name: the click puts `/msg <nick> ` into the chat box. A format is ready once every value it shows has an answer; a message that comes before that goes out the way the server sends it. Put `{message}` in the text of the line, not inside a tag. A format without `{message}` gets a warning.
 
 ## animations.toml
 

@@ -71,7 +71,9 @@ impl Template {
 }
 
 /// A value as markup: without `§`, which a vanilla client reads as a code
-/// inside the text of a component, and through `rich::mini`.
+/// inside the text of a component, without the character that marks the
+/// place of a chat message in a format (`modules/chat/format.rs`), and
+/// through `rich::mini`.
 fn value_markup(value: &str) -> String {
-    rich::mini(&value.replace('§', ""))
+    rich::mini(&value.replace(['§', '\u{0}'], ""))
 }

@@ -1,0 +1,32 @@
+//! `chat.toml`. The defaults are the shipped file.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct ChatConfig {
+    /// The formats of a chat line: a message goes out in the first one whose `when` holds for the sender.
+    pub formats: Vec<Format>,
+}
+
+/// One format of a chat line.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Format {
+    /// A condition of `conditions.toml`; empty: always.
+    pub when: String,
+    /// The line: `{name}` is the nick of the sender, `{message}` the message, `{prefix}` and `{suffix}` the rank
+    /// texts from PumboPerms, empty without it. Placeholders show the values of the sender.
+    pub format: String,
+}
+
+/// The line of the shipped file: the rank, the nick with a hover and a click that writes to the sender, the
+/// message.
+pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}{name}{suffix}</click></hover>&7: &f{message}";
+
+impl Default for ChatConfig {
+    fn default() -> Self {
+        ChatConfig { formats: vec![Format { when: String::new(), format: SHIPPED.into() }] }
+    }
+}

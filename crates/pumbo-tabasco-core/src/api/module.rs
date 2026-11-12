@@ -87,6 +87,13 @@ pub enum ModuleIn {
         scope: Scope,
         index: Option<usize>,
     },
+    /// A player wrote `message` in chat. A module that formats chat answers
+    /// with [`ModuleOut::Deliver`]; without an answer the message is left to
+    /// the server.
+    Chat {
+        from: PlayerId,
+        message: String,
+    },
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -125,5 +132,12 @@ pub enum ModuleOut {
     Drop {
         key: ObjectKey,
         scope: Scope,
+    },
+    /// The line of a chat message for every receiver, and the own line of
+    /// some of them (a mention). It goes to the receivers at once, past the
+    /// view.
+    Deliver {
+        line: Text,
+        highlight_for: Vec<(PlayerId, Text)>,
     },
 }
