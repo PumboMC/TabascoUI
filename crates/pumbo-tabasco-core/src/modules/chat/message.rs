@@ -34,7 +34,7 @@ impl Rights {
 /// mention); a link and every other word are made here.
 pub fn markup(message: &str, rights: &Rights, word: impl Fn(&str) -> Option<String>) -> String {
     let kept: String = message.chars().filter(|c| *c != '§' && !c.is_control()).collect();
-    let kept: String = kept.chars().filter(|c| rights.format || !private_use(*c)).collect();
+    let kept = if rights.format { kept } else { without_private_use(&kept) };
     let mut out = String::with_capacity(kept.len());
     for span in codes::parse(&allowed(&kept, rights)) {
         let tags = tags(&span.style);
@@ -52,6 +52,35 @@ pub fn markup(message: &str, rights: &Rights, word: impl Fn(&str) -> Option<Stri
         for tag in tags.iter().rev() {
             out.push_str(&format!("</{}>", tag.split(':').next().unwrap_or_default()));
         }
+    }
+    out
+}
+
+/// The text without the characters of the private use areas. The spaces
+/// around a removed character become the first of them, and none at the
+/// start or the end of the text; other spaces stay as written.
+fn without_private_use(text: &str) -> String {
+    let (mut out, mut gap, mut removed) = (String::with_capacity(text.len()), String::new(), false);
+    for c in text.chars() {
+        if private_use(c) {
+            removed = true;
+        } else if c.is_whitespace() {
+            gap.push(c);
+        } else {
+            match gap.chars().next() {
+                Some(space) if removed => {
+                    if !out.is_empty() {
+                        out.push(space);
+                    }
+                }
+                _ => out.push_str(&gap),
+            }
+            (gap, removed) = (String::new(), false);
+            out.push(c);
+        }
+    }
+    if !removed {
+        out.push_str(&gap);
     }
     out
 }
@@ -211,6 +240,23 @@ mod tests {
         assert_eq!(line(&message, colors_and_links).plain(), kept);
         let format = Rights { format: true, ..NONE };
         assert_eq!(line(&message, format).plain(), message);
+    }
+
+    #[test]
+    fn removed_character_leaves_no_double_space() {
+        for (message, kept) in [
+            ("a \u{E100} b", "a b"),
+            ("\u{E100} a", "a"),
+            ("a \u{E100}", "a"),
+            ("a \u{E100} \u{F0000}  b", "a b"),
+            ("x\u{E100}y", "xy"),
+            ("\u{E100}", ""),
+            // Spaces away from a removed character stay as written.
+            ("  a  b \u{E100} c  ", "  a  b c  "),
+        ] {
+            assert_eq!(line(message, NONE).plain(), kept, "{message:?}");
+        }
+        assert_eq!(line("a \u{E100} b", Rights { format: true, ..NONE }).plain(), "a \u{E100} b");
     }
 
     #[test]
