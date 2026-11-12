@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, ping, players, source};
+use super::{apply, own, ping, players, source};
 
 /// Work of one run of the tick task.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -28,6 +28,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
         return;
     }
     source::check(state, host);
+    own::check(state, host);
     pump(state, host, TICK_BUDGET_US, true);
     if run.check_roster {
         check_roster(state, host);
@@ -92,12 +93,13 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
         }
         let work = with(state, host, |s| {
             if let Some(event) = s.queue.pop_front() {
+                s.own.saw(&event, now / 1_000);
                 s.core.event(event);
             }
             match s.core.step(now / 1_000, left, from_tick) {
                 Step::Apply(ops) => Some(Work::Apply(players::resolve(s.core.roster(), ops))),
                 Step::Fetch { ticket, requests } => {
-                    let questions = source::questions(s.core.roster(), requests);
+                    let questions = source::questions(s.core.roster(), &mut s.own, now / 1_000, requests);
                     Some(Work::Fetch(ticket, questions, std::mem::take(&mut s.links)))
                 }
                 Step::Idle => (!s.queue.is_empty()).then_some(Work::Apply(Vec::new())),

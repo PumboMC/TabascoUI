@@ -95,6 +95,15 @@ impl HostBase for WitHost<'_> {
         self.server.get_all_players().iter().map(facts).collect()
     }
 
+    fn speed(&self) -> (f64, f64) {
+        (self.server.get_tps(), self.server.get_mspt())
+    }
+
+    fn machine_memory(&mut self) -> Option<(u64, u64)> {
+        let info = self.server.get_sys_info();
+        info.used_memory.zip(info.total_memory)
+    }
+
     fn ping(&self, player: Uuid) -> u32 {
         self.player(player).map_or(0, |p| p.get_ping())
     }

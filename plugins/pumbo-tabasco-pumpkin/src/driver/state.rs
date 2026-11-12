@@ -8,6 +8,7 @@ use pumbo_tabasco_core::engine::Core;
 use pumbo_tabasco_core::modules;
 
 use super::host::{HostBase, Level};
+use super::own::Own;
 use super::ping;
 use super::quirks::{self, Workarounds};
 use super::source::Links;
@@ -26,6 +27,8 @@ pub struct State {
     pub pings: ping::Sent,
     /// The sources of values.
     pub links: Links,
+    /// The values of the own placeholders.
+    pub own: Own,
 }
 
 impl State {
@@ -39,6 +42,7 @@ impl State {
             workarounds: Workarounds::new(version),
             pings: ping::Sent::new(),
             links: Links::default(),
+            own: Own::default(),
         }
     }
 }
