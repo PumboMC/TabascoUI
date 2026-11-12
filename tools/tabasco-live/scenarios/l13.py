@@ -5,7 +5,9 @@
 # `pumpkin.toml` in place of the ones there, then a restart: a bot gets the
 # pack in the configuration phase with the printed address and SHA-1, the
 # address serves the same file, and the glyphs in the header carry the font
-# `pumbotabasco:img` and the color white.
+# `pumbotabasco:img` and the color white. The first start writes the examples
+# of `images/` and `pack/`; the scenario deletes the example image, as an
+# owner would, and it does not come back with the restart.
 #
 #   python3 l13.py <version> <port> [work dir]
 #
@@ -68,6 +70,12 @@ async def main():
     try:
         await s.start()
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        example = os.path.join(data, 'images', 'heart.png')
+        written = [f for f in ('images/README.txt', 'images/heart.png', 'pack/README.txt')
+                   if os.path.isfile(os.path.join(data, f))]
+        checks.add(f'the first start writes the examples {written}', len(written) == 3)
+        if os.path.exists(example):
+            os.remove(example)
         os.makedirs(os.path.join(data, 'images'), exist_ok=True)
         open(os.path.join(data, 'images', 'coin.png'), 'wb').write(png(8, 8, coin))
         open(os.path.join(data, 'images', 'logo.png'), 'wb').write(png(16, 12, logo))
@@ -111,6 +119,7 @@ async def main():
         served = hashlib.sha1(urllib.request.urlopen(url, timeout=5).read()).hexdigest()
         checks.add('the address serves the same file', served == keys.get('sha1'))
         await s.start()
+        checks.add('the deleted example does not come back', not os.path.exists(example))
         bot = await join(port, 'TbAlfa', pack_reply=(3, 4, 0))
         offer = [f for t, n, f in bot.log if n == 'config:resource_pack_push']
         print(f'  offer: {offer}')

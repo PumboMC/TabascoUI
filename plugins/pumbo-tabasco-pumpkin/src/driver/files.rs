@@ -1,5 +1,6 @@
 //! The files of the plugin in its data folder: templates with comments written
-//! on the first start, a copy of the last set that worked, the candidate made
+//! on the first start, with an example in `images/` and in `pack/`, a copy of
+//! the last set that worked, the candidate made
 //! of the files and the images, the pack of `/pt pack`, and the documents of
 //! `/pt export` and `/pt import` with the backup an import leaves. A file is
 //! compared with the copy in `.generated/` byte for byte: one nobody changed
@@ -30,6 +31,22 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("chat.toml", include_str!("../../assets/chat.toml")),
     ("animations.toml", include_str!("../../assets/animations.toml")),
     ("conditions.toml", include_str!("../../assets/conditions.toml")),
+];
+
+/// Files by name, with their bytes.
+type Files = &'static [(&'static str, &'static [u8])];
+
+/// The examples of a new data folder, by folder: what goes into `images/`,
+/// and what `/pt pack` writes to `pack/`.
+const EXAMPLES: &[(&str, Files)] = &[
+    (
+        IMAGES,
+        &[
+            ("README.txt", include_bytes!("../../assets/images/README.txt")),
+            ("heart.png", include_bytes!("../../assets/images/heart.png")),
+        ],
+    ),
+    ("pack", &[("README.txt", include_bytes!("../../assets/pack/README.txt"))]),
 ];
 
 /// Files of earlier builds and the files that took their place.
@@ -122,6 +139,27 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
         }
         if let Err(e) = write(&copy, template) {
             log.push((Level::Warn, format!("PumboTabasco cannot write {GENERATED}/{name}: {e}")));
+        }
+    }
+    log
+}
+
+/// Writes the examples of each folder the data folder lacks, once: their
+/// copies in `.generated/` keep a folder the owner deleted from coming back,
+/// and a folder he has keeps what he put there (an image more would move the
+/// characters of his images).
+fn examples(dir: &Path) -> Log {
+    let mut log = Vec::new();
+    for (folder, files) in EXAMPLES {
+        if dir.join(folder).exists() || dir.join(GENERATED).join(folder).exists() {
+            continue;
+        }
+        for (name, bytes) in *files {
+            let name = format!("{folder}/{name}");
+            match write(&dir.join(&name), bytes).and_then(|()| write(&dir.join(GENERATED).join(&name), bytes)) {
+                Ok(()) => log.push((Level::Info, format!("PumboTabasco wrote {name}"))),
+                Err(e) => log.push((Level::Warn, format!("PumboTabasco cannot write {name}: {e}"))),
+            }
         }
     }
     log
@@ -326,6 +364,7 @@ fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summ
 /// error are off while the rest starts.
 pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
+    log.extend(examples(dir));
     log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
     let (files, unreadable) = candidate(dir, shipped);
     let problems = if unreadable.is_empty() {
@@ -609,6 +648,33 @@ mod tests {
         assert_eq!(stamp(951_868_800_000), "2000-03-01-000000");
         assert_eq!(stamp(1_709_251_199_000), "2024-02-29-235959");
         assert_eq!(stamp(1_794_472_762_500), "2026-11-12-083922");
+    }
+
+    /// A new data folder has `images/` and `pack/` with an example each, and
+    /// an example the owner deleted, a whole folder too, stays deleted.
+    #[test]
+    fn first_start_writes_the_examples_once() {
+        let dir = folder("examples");
+        let (mut core, _, _) = core();
+        start(&dir, SHIPPED, &mut core);
+        let heart = fs::read(dir.join("images/heart.png")).unwrap_or_default();
+        let pack = pumbo_tabasco_core::pack::build(&[("heart".to_string(), heart)].into());
+        assert_eq!(pack.map(|p| p.warnings), Ok(Vec::new()), "an image /pt pack takes as it is");
+        assert_eq!(image_names(&dir), ["heart"]);
+        for readme in ["images/README.txt", "pack/README.txt"] {
+            let text = fs::read_to_string(dir.join(readme)).unwrap_or_default();
+            assert!(text.contains("/pt pack") && text.contains("resource-pack.url"), "{readme}: {text}");
+        }
+        fs::remove_file(dir.join("images/heart.png")).expect("removed");
+        fs::remove_dir_all(dir.join("pack")).expect("removed");
+        start(&dir, SHIPPED, &mut core);
+        assert!(!dir.join("images/heart.png").exists() && !dir.join("pack").exists());
+        // An `images/` of the owner gets no example: it would move the characters of his images.
+        let dir = folder("own-images");
+        fs::create_dir_all(dir.join("images")).expect("a folder");
+        write(&dir, "images/coin.png", "the names count, not the pixels");
+        start(&dir, SHIPPED, &mut core);
+        assert_eq!(image_names(&dir), ["coin"]);
     }
 
     #[test]
