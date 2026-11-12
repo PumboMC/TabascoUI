@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `/pt version` | The plugin version, the Pumpkin version, the workarounds that version needs and the state of PumpkinPIE. | `pumbotabasco:command` |
 | `/pt reload` | Reads the files again and applies them whole, or names the first error with its file and key. | `pumbotabasco:reload` |
-| `/pt parse <player> <text>` | Shows the text the way the player sees it, with the values of PumboPerms and PumpkinPIE, and lists the placeholders nobody answered. A player who asks gets the text as a chat message with its colors, hover and click. | `pumbotabasco:parse` |
+| `/pt parse <player> <text>` | Shows the text the way the player sees it, with the values of PumboPerms and PumpkinPIE, animations in the frame of that moment and conditions with the values and permissions of the player, and lists the placeholders nobody answered. A player who asks gets the text as a chat message with its colors, hover and click. | `pumbotabasco:parse` |
 | `/pt dump <player>` | What PumboTabasco sent to the player, next to what the server holds for it. | `pumbotabasco:dump` |
 | `/pt resync <player>` | Sends the player everything again, for example after another plugin reset its scoreboard. | `pumbotabasco:resync` |
 | `/pt toggle <what> [player]` | Hides a part of the screen for the player, or shows it again: `scoreboard`. Without a player it is the one who sends it. The choice is kept in `data/players.json` and lasts across restarts. | `pumbotabasco:toggle`; for another player also `pumbotabasco:toggle.others` |

@@ -90,6 +90,11 @@ impl Core {
         self.sections.get(file)
     }
 
+    /// The animations and conditions of the running configuration, for `/pt parse`.
+    pub fn derived(&self) -> &Derived {
+        &self.derived
+    }
+
     /// Renders of watched templates since the start.
     pub fn render_count(&self) -> u64 {
         self.renders.get()
