@@ -1,6 +1,7 @@
 # L6p: ranks straight from a real PumboPerms 1.1.0, with the shipped
-# tablist.toml. Without PumpkinPIE: the names in the packets carry the rank
-# prefix (`{prefix}{name}`), the order packets carry 100, 10 and 0, `/pt
+# tablist.toml, its footer asking PumpkinPIE for `%player_ping%`. Without
+# PumpkinPIE: the names in the packets carry the rank prefix
+# (`{prefix}{name}`), the order packets carry 100, 10 and 0, `/pt
 # parse` shows the values of PumboPerms, the log says PumpkinPIE is missing,
 # and a new group of a player changes its name and order within 5 s. With
 # PumpkinPIE: no `pumboperms_*` line goes to it, `%player_ping%` does.
@@ -28,6 +29,8 @@ RANKS = ['pp creategroup admin', 'pp group admin setweight 100', 'pp group admin
          'pp creategroup vip', 'pp group vip setweight 10', 'pp group vip meta setprefix 10 &6[VIP]',
          'pp user TbAlfa parent set admin', 'pp user TbBeta parent set vip']
 SHIPPED = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets/tablist.toml')).read()
+# The shipped texts need no PumpkinPIE; the footer asks it for the ping, so it has a value to answer.
+TABLIST = SHIPPED.replace('%pumbotabasco_ping%', '%player_ping%')
 
 
 def order(bot, uuid):
@@ -54,8 +57,10 @@ async def server(name_, version, port, work, perms, pie):
     plugins = [live.PLUGIN] + ([PERMS] if perms else []) + ([PIE] if pie else [])
     s = live.Server(name_, version, port, plugins, work, extra=EXTRA if perms else '')
     await s.start()
-    bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')
     data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+    open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST)
+    await s.cmd('pt reload')
+    bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')
     return s, bots, data
 
 
@@ -137,7 +142,7 @@ async def without_perms(checks, version, port, work, pie):
         checks.add(f'{tag}: order 0 for all, so by nick {orders}', orders == [0, 0, 0])
         names = [name(gamma, b.uuid) for b in bots]
         checks.add(f'{tag}: names are the bare nicks {names}', names == ['TbAlfa', 'TbBeta', 'TbGamma'])
-        open(os.path.join(data, 'tablist.toml'), 'w').write(SHIPPED.replace('"&6&lMy server",', '"&6&lMy server %pumboperms_rank%",'))
+        open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.replace('"&6&lMy server",', '"&6&lMy server %pumboperms_rank%",'))
         await s.cmd('pt reload')
         await asyncio.sleep(3)
         heads = [plain(f['header']) for t, n, f in alfa.log if n == 'tab_list']
