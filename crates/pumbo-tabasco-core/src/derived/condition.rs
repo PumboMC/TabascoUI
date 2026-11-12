@@ -131,13 +131,17 @@ impl Condition {
         if holds { &self.yes } else { &self.no }
     }
 
-    /// Every text of the condition: both sides of each expression, then `yes` and `no`.
-    pub fn texts(&self) -> impl Iterator<Item = &Template> {
-        let sides = self.all.iter().chain(&self.any).flat_map(|e| match e {
+    /// Both sides of each expression.
+    pub fn sides(&self) -> impl Iterator<Item = &Template> {
+        self.all.iter().chain(&self.any).flat_map(|e| match e {
             Expression::Compare { left, right, .. } => vec![left, right],
             Expression::Permission { .. } => Vec::new(),
-        });
-        sides.chain([&self.yes, &self.no])
+        })
+    }
+
+    /// Every text of the condition: the sides, then `yes` and `no`.
+    pub fn texts(&self) -> impl Iterator<Item = &Template> {
+        self.sides().chain([&self.yes, &self.no])
     }
 
     /// The nodes of its permissions.

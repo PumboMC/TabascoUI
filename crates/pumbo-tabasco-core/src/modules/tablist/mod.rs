@@ -1,6 +1,7 @@
 //! `tablist`: the player list. Header and footer are one text for everyone,
-//! each line a template of its own, joined by line breaks; names are one text
-//! per player ([`names`]). A world of `disabled-worlds` shows neither.
+//! each line a template of its own, joined by line breaks; a design whose
+//! condition holds replaces them. Names are one text per player ([`names`]).
+//! A world of `disabled-worlds` shows neither.
 
 mod config;
 mod names;
@@ -10,7 +11,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-pub use self::config::TablistConfig;
+pub use self::config::{Design, TablistConfig};
 use crate::api::config::{Problem, read_tree};
 use crate::api::text::MAX_BYTES;
 use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
@@ -24,6 +25,8 @@ const FOOTER: SlotId = 1 << 16;
 const NAME: SlotId = 2 << 16;
 /// The slot of the value that orders a player.
 const SORT: SlotId = 3 << 16;
+/// The slot of the choice of a design.
+const WHEN: SlotId = 4 << 16;
 
 #[derive(Debug, Default)]
 pub struct Tablist {
@@ -34,6 +37,9 @@ pub struct Tablist {
     players: BTreeMap<PlayerId, Seen>,
     /// Rendered texts, by slot and scope.
     lines: BTreeMap<(SlotId, Scope), Text>,
+    /// The design shown, for everyone or for a viewer; `None` is the header
+    /// and footer of the file.
+    chosen: BTreeMap<Scope, Option<usize>>,
 }
 
 /// A player as the module needs it.
@@ -51,6 +57,26 @@ fn slot(i: usize, base: SlotId) -> SlotId {
     base.saturating_add(SlotId::try_from(i).unwrap_or(SlotId::MAX))
 }
 
+/// The first slots of the header and the footer of a design (`None`: those
+/// of the file); a section has `1 << 16` slots, the designs start at block 5.
+fn bases(design: Option<usize>) -> (SlotId, SlotId) {
+    let block = |n: usize| SlotId::try_from(n).ok().and_then(|n| n.checked_mul(1 << 16)).unwrap_or(SlotId::MAX);
+    match design {
+        None => (0, FOOTER),
+        Some(d) => (block(d.saturating_mul(2).saturating_add(5)), block(d.saturating_mul(2).saturating_add(6))),
+    }
+}
+
+/// The header and footer of the file and of every design, by key.
+fn sections(config: &TablistConfig) -> Vec<(String, &[String], &[String])> {
+    let designs = config
+        .designs
+        .iter()
+        .enumerate()
+        .map(|(d, design)| (format!("designs[{d}]."), design.header.as_slice(), design.footer.as_slice()));
+    std::iter::once((String::new(), config.header.as_slice(), config.footer.as_slice())).chain(designs).collect()
+}
+
 impl Module for Tablist {
     fn file(&self) -> Option<&'static str> {
         Some(FILE)
@@ -58,11 +84,29 @@ impl Module for Tablist {
 
     fn templates(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
-        let header = config.header.iter().enumerate().map(|(i, line)| (format!("header[{i}]"), line.clone()));
-        let footer = config.footer.iter().enumerate().map(|(i, line)| (format!("footer[{i}]"), line.clone()));
+        let mut out = Vec::new();
+        for (at, header, footer) in sections(&config) {
+            out.extend(header.iter().enumerate().map(|(i, line)| (format!("{at}header[{i}]"), line.clone())));
+            out.extend(footer.iter().enumerate().map(|(i, line)| (format!("{at}footer[{i}]"), line.clone())));
+        }
         let name = (!config.name.is_empty()).then(|| ("name".to_string(), config.name.clone()));
         let sort = (!config.sort_by.is_empty()).then(|| ("sort-by".to_string(), config.sort_by.clone()));
-        header.chain(footer).chain(name).chain(sort).collect()
+        out.into_iter().chain(name).chain(sort).collect()
+    }
+
+    /// A name goes to every player of a world with each change.
+    fn slow(&self, key: &str) -> bool {
+        key == "name"
+    }
+
+    fn when(&self, section: &Value) -> Vec<(String, String)> {
+        let Ok((config, _)) = read(section) else { return Vec::new() };
+        config
+            .designs
+            .iter()
+            .enumerate()
+            .map(|(d, design)| (format!("designs[{d}].when"), design.when.clone()))
+            .collect()
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {
@@ -72,11 +116,14 @@ impl Module for Tablist {
         };
         // Lines are one text: together they fit the limit of a text, or the
         // header never shows.
-        for (key, lines) in [("header", &config.header), ("footer", &config.footer)] {
-            let size = lines.iter().map(String::len).sum::<usize>() + lines.len().saturating_sub(1) * JOIN.len();
-            if size > MAX_BYTES {
-                let message = format!("the lines are {size} bytes together, a text may have {MAX_BYTES}");
-                problems.push(Problem { file: FILE.into(), key: key.into(), message, line: None, warning: false });
+        for (at, header, footer) in sections(&config) {
+            for (key, lines) in [("header", header), ("footer", footer)] {
+                let size = lines.iter().map(String::len).sum::<usize>() + lines.len().saturating_sub(1) * JOIN.len();
+                if size > MAX_BYTES {
+                    let message = format!("the lines are {size} bytes together, a text may have {MAX_BYTES}");
+                    let key = format!("{at}{key}");
+                    problems.push(Problem { file: FILE.into(), key, message, line: None, warning: false });
+                }
             }
         }
         problems
@@ -86,7 +133,14 @@ impl Module for Tablist {
         match message {
             ModuleIn::Configure(section) => self.configure(section, out),
             ModuleIn::Player(change) => self.player(change, out),
-            ModuleIn::Rendered { .. } if !self.on => {}
+            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } if !self.on => {}
+            ModuleIn::Chosen { scope, index, .. } => {
+                self.chosen.insert(*scope, *index);
+                match scope {
+                    Scope::Viewer(viewer) | Scope::Target(viewer) => self.header_of(*viewer, out),
+                    Scope::Global => self.header_of_all(out),
+                }
+            }
             ModuleIn::Rendered { slot, scope, text } => {
                 self.lines.insert((*slot, *scope), text.clone());
                 match scope {
@@ -117,6 +171,7 @@ impl Tablist {
             PlayerChange::Left(id) => {
                 self.players.remove(id);
                 self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
+                self.chosen.remove(&Scope::Viewer(*id));
                 if self.on {
                     out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
                     out.push(ModuleOut::Unwatch { slot: SORT, scope: Scope::Target(*id) });
@@ -141,16 +196,41 @@ impl Tablist {
         }
     }
 
-    fn line_slots(&self) -> impl Iterator<Item = (SlotId, &String)> {
-        let header = self.config.header.iter().enumerate().map(|(i, line)| (slot(i, 0), line));
-        header.chain(self.config.footer.iter().enumerate().map(|(i, line)| (slot(i, FOOTER), line)))
+    /// The lines of the file and of every design, with their slots.
+    fn line_slots(&self) -> Vec<(SlotId, &String)> {
+        let designs = (0..self.config.designs.len()).map(Some);
+        let mut out = Vec::new();
+        for design in std::iter::once(None).chain(designs) {
+            let ((header, footer), (h, f)) = (self.section(design), bases(design));
+            out.extend(header.iter().enumerate().map(|(i, line)| (slot(i, h), line)));
+            out.extend(footer.iter().enumerate().map(|(i, line)| (slot(i, f), line)));
+        }
+        out
+    }
+
+    /// The header and footer lines of a design, or of the file for `None`.
+    fn section(&self, design: Option<usize>) -> (&[String], &[String]) {
+        match design.and_then(|d| self.config.designs.get(d)) {
+            Some(design) => (&design.header, &design.footer),
+            None => (&self.config.header, &self.config.footer),
+        }
+    }
+
+    /// The design `viewer` sees (`None`: everyone), `None` while the choice
+    /// waits for values.
+    fn design(&self, viewer: Option<PlayerId>) -> Option<Option<usize>> {
+        if self.config.designs.is_empty() {
+            return Some(None);
+        }
+        let own = viewer.and_then(|v| self.chosen.get(&Scope::Viewer(v)));
+        own.or_else(|| self.chosen.get(&Scope::Global)).copied()
     }
 
     /// A new configuration: everything is stated again, since the core starts
     /// the new state empty. `null` turns the module off.
     fn configure(&mut self, section: &Value, out: &mut Vec<ModuleOut>) {
         if self.on {
-            let old: Vec<SlotId> = self.line_slots().map(|(slot, _)| slot).collect();
+            let old: Vec<SlotId> = self.line_slots().into_iter().map(|(slot, _)| slot).chain([WHEN]).collect();
             out.extend(old.into_iter().map(|slot| ModuleOut::Unwatch { slot, scope: Scope::Global }));
             for id in self.players.keys() {
                 out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
@@ -158,16 +238,22 @@ impl Tablist {
             }
         }
         self.lines.clear();
+        self.chosen.clear();
         self.on = !section.is_null();
         if !self.on {
             return;
         }
         self.config = read(section).map(|(config, _)| config).unwrap_or_default();
-        if self.config.header.is_empty() && self.config.footer.is_empty() {
+        if self.line_slots().is_empty() {
             out.push(ModuleOut::Drop { key: ObjectKey::HeaderFooter, scope: Scope::Global });
+        }
+        if !self.config.designs.is_empty() {
+            let when = self.config.designs.iter().map(|d| d.when.clone()).collect();
+            out.push(ModuleOut::Choose { slot: WHEN, when, scope: Scope::Global });
         }
         let watches: Vec<ModuleOut> = self
             .line_slots()
+            .into_iter()
             .map(|(slot, line)| ModuleOut::Watch {
                 quiet: false,
                 slot,
@@ -198,13 +284,15 @@ impl Tablist {
     }
 
     fn content(&self, viewer: Option<PlayerId>) -> Option<Object> {
-        let header = self.joined(self.config.header.len(), 0, viewer)?;
-        let footer = self.joined(self.config.footer.len(), FOOTER, viewer)?;
+        let design = self.design(viewer)?;
+        let ((header, footer), (h, f)) = (self.section(design), bases(design));
+        let header = self.joined(header.len(), h, viewer)?;
+        let footer = self.joined(footer.len(), f, viewer)?;
         Some(Object::HeaderFooter { header, footer })
     }
 
     fn header_of_all(&self, out: &mut Vec<ModuleOut>) {
-        if let Some(object) = self.content(None).filter(|_| self.line_slots().next().is_some()) {
+        if let Some(object) = self.content(None).filter(|_| !self.line_slots().is_empty()) {
             out.push(ModuleOut::Put { object, scope: Scope::Global });
         }
         for viewer in self.players.keys() {
@@ -213,7 +301,8 @@ impl Tablist {
     }
 
     /// What one viewer sees, when it differs from what everyone sees: nothing
-    /// in a disabled world, its own lines where some line has a render of its own.
+    /// in a disabled world, its own lines where some line has a render of its
+    /// own or its design is a choice of its own.
     fn header_of(&self, viewer: PlayerId, out: &mut Vec<ModuleOut>) {
         let scope = Scope::Viewer(viewer);
         if self.players.get(&viewer).is_some_and(|p| self.config.disabled(&p.world)) {
@@ -223,7 +312,7 @@ impl Tablist {
             }
             return;
         }
-        if !self.lines.keys().any(|(_, s)| *s == scope) {
+        if !self.lines.keys().any(|(_, s)| *s == scope) && !self.chosen.contains_key(&scope) {
             out.push(ModuleOut::Drop { key: ObjectKey::HeaderFooter, scope });
         } else if let Some(object) = self.content(Some(viewer)) {
             out.push(ModuleOut::Put { object, scope });
@@ -307,6 +396,54 @@ mod tests {
         core.event(PlayerEvent::World { uuid: beta, world: "minecraft:overworld".into() });
         let ops = sent(&mut core);
         assert_eq!(headers(&core, &ops).get("Beta").map(|(h, _)| h.as_str()), Some("Hi"), "{ops:?}");
+    }
+
+    #[test]
+    fn first_matching_design_wins() {
+        let tablist = "header = [\"Base\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n\n\
+                       [[designs]]\nwhen = \"vip\"\nheader = [\"VIP\"]\n\n\
+                       [[designs]]\nwhen = \"staff\"\nheader = [\"Staff\"]\n";
+        let conditions = "[vip]\nall = [\"%x_rank% <- a\"]\n\n[staff]\nall = [\"%x_rank% <- d\"]\n";
+        let files = [("tablist.toml", tablist), ("conditions.toml", conditions)];
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
+        for name in ["Alfa", "Beta", "Gamma"] {
+            join(&mut core, name, "minecraft:overworld");
+        }
+        let ops = sent(&mut core);
+        assert_eq!(headers(&core, &ops), BTreeMap::new(), "the choice waits for the ranks");
+        // Both conditions hold for `admin`: the design above wins.
+        let ranks = [("Alfa", "admin"), ("Beta", "mod"), ("Gamma", "guest")];
+        answer(&mut core, 0, &ranks);
+        let ops = sent(&mut core);
+        let shown: Vec<(String, String)> =
+            headers(&core, &ops).into_iter().map(|(nick, (header, _))| (nick, header)).collect();
+        let wanted = [("Alfa", "VIP"), ("Beta", "Staff"), ("Gamma", "Base")];
+        assert_eq!(shown, wanted.map(|(n, h)| (n.to_string(), h.to_string())));
+        // A new rank chooses again.
+        answer(&mut core, 1_000, &[("Alfa", "admin"), ("Beta", "admin"), ("Gamma", "guest")]);
+        let ops = sent(&mut core);
+        let shown = headers(&core, &ops);
+        assert_eq!(shown.get("Beta").map(|(h, _)| h.as_str()), Some("VIP"), "{shown:?}");
+        // A `when` names a condition that is there.
+        let unknown = tablist.replace("when = \"staff\"", "when = \"nope\"");
+        let refused = core.commit(Candidate::from_texts([("tablist.toml".to_string(), unknown)])).map(|_| ());
+        let keys: Vec<String> = refused.err().unwrap_or_default().into_iter().map(|p| p.key).collect();
+        assert_eq!(keys, ["designs[0].when", "designs[1].when"], "no conditions.toml in this candidate");
+    }
+
+    /// Answers the questions of `now_ms` with the value of each player.
+    fn answer(core: &mut Core, now_ms: u64, values: &[(&str, &str)]) {
+        while let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) {
+            let nick =
+                |r: &crate::api::ValueRequest| r.player.and_then(|p| core.roster().get(p)).map(|p| p.name.clone());
+            let replies = requests.iter().map(|r| match values.iter().find(|(n, _)| nick(r).as_deref() == Some(*n)) {
+                Some((_, value)) => crate::api::ValueReply::Value(value.to_string()),
+                None => crate::api::ValueReply::Unresolved,
+            });
+            let replies = replies.collect();
+            core.values(ticket, replies, 0);
+        }
     }
 
     #[test]

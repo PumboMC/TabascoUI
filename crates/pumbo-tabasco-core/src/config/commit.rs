@@ -91,8 +91,14 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
         let section = tree(candidate, file, &mut problems);
         for (key, source) in module.templates(&section) {
             if let Some(template) = meaning::template(file, &key, &source, &names, &mut problems) {
+                if module.slow(&key) {
+                    meaning::fast(file, &key, &template, &derived, &settings, &mut problems);
+                }
                 templates.insert(source, template);
             }
+        }
+        for (key, name) in module.when(&section) {
+            meaning::when(file, &key, &name, &names, &mut problems);
         }
         problems.extend(module.check(&section));
         sections.push(section);

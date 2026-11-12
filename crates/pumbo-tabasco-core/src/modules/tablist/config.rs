@@ -21,6 +21,20 @@ pub struct TablistConfig {
     /// until Pumpkin does it itself. Read the note in the README first: a player whose connection
     /// stalls holds every plugin for about 50 seconds.
     pub clean_stale_entries: bool,
+    /// Header and footer by condition: the first design whose `when` holds replaces `header` and `footer`.
+    pub designs: Vec<Design>,
+}
+
+/// A header and footer of their own while a condition holds.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Design {
+    /// A condition of `conditions.toml`; empty: always.
+    pub when: String,
+    /// Lines above the player list while the condition holds.
+    pub header: Vec<String>,
+    /// Lines below it.
+    pub footer: Vec<String>,
 }
 
 impl Default for TablistConfig {
@@ -32,6 +46,7 @@ impl Default for TablistConfig {
             sort_by: "%pumboperms_weight%".into(),
             disabled_worlds: Vec::new(),
             clean_stale_entries: false,
+            designs: Vec::new(),
         }
     }
 }

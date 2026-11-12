@@ -1,7 +1,7 @@
-//! Watched texts and their values (`ARCHITEKTURA` §3.4). A watch is kept and
-//! rendered again whenever a value in it changes; only values some watch uses
-//! are asked, each at its own interval. A watch for everyone whose text shows
-//! a value of a player is rendered for each player (`Scope::Viewer`).
+//! Watched texts and choices, and their values (`ARCHITEKTURA` §3.4). A watch
+//! is kept and given again whenever a value in it changes; only values some
+//! watch uses are asked, each at its own interval. A watch for everyone that
+//! shows a value of a player is given for each player (`Scope::Viewer`).
 
 use std::collections::{BTreeSet, VecDeque};
 
@@ -21,12 +21,10 @@ pub const LOST_MS: u64 = 5_000;
 /// A watch: the module, its slot and the scope it asked for.
 pub(super) type WatchKey = (usize, SlotId, Scope);
 
-/// A template a module watches.
+/// What a module watches.
 #[derive(Debug, Clone)]
 pub struct Watched {
-    /// `None` for a text that does not compile: it shows as written.
-    template: Option<Template>,
-    source: String,
+    what: What,
     args: Vec<(String, String)>,
     /// For everyone, with a value of a player in it: one render per player.
     per_viewer: bool,
@@ -34,6 +32,15 @@ pub struct Watched {
     needs: Needs,
     /// The rows its renders use, and whether each one is quiet.
     taken: Vec<(Key, bool)>,
+}
+
+/// What a watch gives back.
+#[derive(Debug, Clone)]
+enum What {
+    /// A text; `None` for one that does not compile: it shows as written.
+    Text(Option<Template>, String),
+    /// The first of the conditions of a `when` that holds.
+    Choice(Vec<String>),
 }
 
 /// The player whose values a render in `scope` shows.
@@ -64,22 +71,31 @@ impl Core {
         }
     }
 
-    /// One render with the values the table has; `None` while one of them
-    /// has no answer yet, so nothing flips from a raw placeholder to its value.
-    fn render(&self, watch: &Watched, player: Option<PlayerId>) -> Option<Text> {
-        self.renders.set(self.renders.get() + 1);
+    /// What a watch gives for `scope` with the values the table has: a
+    /// render or a choice; `None` while one of them has no answer yet, so
+    /// nothing flips from a raw placeholder to its value.
+    fn give(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
-        let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, player)) {
+        let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, owner(scope))) {
             Some(Known::Value(value)) => Fill::Value(value.clone()),
             Some(Known::Unresolved) => Fill::Unresolved,
             None => Fill::Pending,
         };
         let keep = self.settings.placeholders.keep();
-        let markup = match &watch.template {
-            Some(template) => self.derived.fill(template, &slots, keep, self.clock_ms, &value)?,
-            None => escape_mini(&watch.source),
-        };
-        Text::new(&markup).ok()
+        match &watch.what {
+            What::Text(template, source) => {
+                self.renders.set(self.renders.get() + 1);
+                let markup = match template {
+                    Some(template) => self.derived.fill(template, &slots, keep, self.clock_ms, &value)?,
+                    None => escape_mini(source),
+                };
+                Some(ModuleIn::Rendered { slot, scope, text: Text::new(&markup).ok()? })
+            }
+            What::Choice(when) => {
+                let index = self.derived.first(when, &slots, keep, self.clock_ms, &value)?;
+                Some(ModuleIn::Chosen { slot, scope, index })
+            }
+        }
     }
 
     /// A render for `viewer` still waits for a value.
@@ -111,27 +127,40 @@ impl Core {
         std::mem::take(&mut self.notes)
     }
 
-    /// `ModuleOut::Watch`: kept, its values taken into use, rendered now. A
-    /// watch on the same slot and scope replaces the one before.
+    /// `ModuleOut::Watch`: kept, its values taken into use, rendered now.
     pub(super) fn watch(
         &mut self,
         at: WatchKey,
         source: String,
         args: Vec<(String, String)>,
         quiet: bool,
-    ) -> Vec<(Scope, Text)> {
+    ) -> Vec<ModuleIn> {
         let template = self.templates.get(&source).cloned().or_else(|| compile(&source).ok().map(|c| c.template));
         let mut needs = Needs::default();
         if let Some(template) = &template {
             self.derived.needs(template, quiet, &mut needs);
         }
+        self.store(at, What::Text(template, source), args, needs)
+    }
+
+    /// `ModuleOut::Choose`: kept like a watch, its values taken into use,
+    /// chosen now.
+    pub(super) fn choose(&mut self, at: WatchKey, when: Vec<String>) -> Vec<ModuleIn> {
+        let mut needs = Needs::default();
+        self.derived.choice_needs(&when, &mut needs);
+        self.store(at, What::Choice(when), Vec::new(), needs)
+    }
+
+    /// A watch in place of the one before on its slot and scope, with its
+    /// values taken into use; what it gives now.
+    fn store(&mut self, at: WatchKey, what: What, args: Vec<(String, String)>, needs: Needs) -> Vec<ModuleIn> {
         let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
         let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
-        let mut watch = Watched { template, source, args, per_viewer, needs, taken: Vec::new() };
+        let mut watch = Watched { what, args, per_viewer, needs, taken: Vec::new() };
         let mut out = Vec::new();
         for scope in self.renders(at.2, &watch) {
             self.take(&mut watch, owner(scope));
-            out.extend(self.render(&watch, owner(scope)).map(|text| (scope, text)));
+            out.extend(self.give(&watch, at.1, scope));
         }
         self.unwatch(at);
         self.watches.insert(at, watch);
@@ -153,9 +182,7 @@ impl Core {
         for at in keys {
             let Some(mut watch) = self.watches.remove(&at) else { continue };
             self.take(&mut watch, Some(id));
-            if let Some(text) = self.render(&watch, Some(id)) {
-                out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope: Scope::Viewer(id), text }));
-            }
+            out.extend(self.give(&watch, at.1, Scope::Viewer(id)).map(|given| (Some(at.0), given)));
             self.watches.insert(at, watch);
         }
         out
@@ -174,9 +201,7 @@ impl Core {
                 continue;
             }
             for scope in self.renders(at.2, watch) {
-                if let Some(text) = self.render(watch, owner(scope)) {
-                    out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope, text }));
-                }
+                out.extend(self.give(watch, at.1, scope).map(|given| (Some(at.0), given)));
             }
         }
         self.deliver(out);
@@ -276,8 +301,8 @@ impl Core {
         for (at, watch) in &self.watches {
             for scope in self.renders(at.2, watch) {
                 let shows = self.rows(watch, owner(scope)).iter().any(|(key, _, _)| changed.contains(key));
-                if shows && let Some(text) = self.render(watch, owner(scope)) {
-                    out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope, text }));
+                if shows && let Some(given) = self.give(watch, at.1, scope) {
+                    out.push_back((Some(at.0), given));
                 }
             }
         }

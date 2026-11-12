@@ -15,3 +15,9 @@ name = "{prefix}{name}"       # {name}: the nick; {prefix}, {suffix}: rank texts
 sort-by = "%pumboperms_weight%"   # higher first, then by name; by name when nobody answers
 disabled-worlds = []          # plain list here: "the_nether", "the_end"
 clean-stale-entries = false   # read the note in the README before turning this on
+
+# A design replaces header and footer while its condition holds; the first match wins.
+# [[designs]]
+# when = "slow"                 # a name from conditions.toml; empty = always
+# header = ["&cYour connection is slow"]
+# footer = ["&7Ping: &f%player_ping% ms"]

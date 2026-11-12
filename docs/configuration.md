@@ -63,6 +63,26 @@ Switching `features.tablist` off and reloading gives every player the list the s
 | `sort-by` | `"%pumboperms_weight%"` | A placeholder that orders the list: higher first, then by nick. A text that is no number counts as 0, so the list goes by nick when nobody answers it. Empty: 0 for everyone. |
 | `disabled-worlds` | `[]` | Worlds where the list keeps what the server sends: `"the_nether"` or `"minecraft:the_nether"`. |
 | `clean-stale-entries` | `false` | Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world, also after they leave the server. With `true`, PumboTabasco removes them 3 seconds after the world change. It does that through the only call that waits for a client: a player whose connection stalls holds every plugin for about 50 seconds, and the log names him when a removal takes longer than 250 ms. Read the note in the README first. On a Pumpkin that fixes the list it does nothing. |
+| `designs` | none | Header and footer by condition, as a list of `[[designs]]` tables. The first design whose `when` holds for a player replaces `header` and `footer` for him; without one, he sees `header` and `footer`. |
+
+Each design has three keys:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `when` | `""` | The name of a condition in `conditions.toml`; empty: always. |
+| `header` | `[]` | Lines above the player list while the condition holds. |
+| `footer` | `[]` | Lines below it. |
+
+```toml
+[[designs]]
+when = "slow"
+header = ["&cYour connection is slow"]
+footer = ["&7Ping: &f%player_ping% ms"]
+```
+
+A design stands below the keys of the whole file: in TOML a key written after `[[designs]]` belongs to that design. A player sees the header of a design once every value its conditions need has an answer, and gets another design as soon as a value changes the choice.
+
+`name` goes to every player of a world with each change, so the reload warns when it shows an animation or a placeholder asked more often than every 5 seconds; give such a placeholder `placeholders.refresh` of 5000 or more.
 
 `{prefix}` and `{suffix}` never write to the log, and neither does `sort-by`, so a server without PumboPerms shows bare nicks and keeps a clean log. A placeholder for the rank from another plugin goes into `name` as it is: `name = "%ranks_prefix%{name}"`.
 

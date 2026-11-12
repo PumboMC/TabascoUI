@@ -24,6 +24,10 @@ impl Animation {
         self.frames.iter()
     }
 
+    pub fn interval_ms(&self) -> u64 {
+        self.interval_ms
+    }
+
     /// The number of the frame shown at `now_ms`.
     pub fn index(&self, now_ms: u64) -> usize {
         let frames = u64::try_from(self.frames.len()).unwrap_or(u64::MAX).max(1);

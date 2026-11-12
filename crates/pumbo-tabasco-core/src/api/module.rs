@@ -28,6 +28,19 @@ pub trait Module: Debug {
         Vec::new()
     }
 
+    /// Keys of [`Module::templates`] whose texts go to many players with
+    /// every change (names in the player list, name tags): validation warns
+    /// when one changes often.
+    fn slow(&self, _key: &str) -> bool {
+        false
+    }
+
+    /// The `when` of a section, each with its key: the name of a condition
+    /// of `conditions.toml`, checked before anything changes.
+    fn when(&self, _section: &Value) -> Vec<(String, String)> {
+        Vec::new()
+    }
+
     /// What is wrong in a section, apart from its templates; pure. A section
     /// without an error here never fails in [`ModuleIn::Configure`].
     fn check(&self, _section: &Value) -> Vec<Problem> {
@@ -60,6 +73,13 @@ pub enum ModuleIn {
         scope: Scope,
         text: Text,
     },
+    /// The first condition of a [`ModuleOut::Choose`] that holds for
+    /// `scope`, `None` when none does.
+    Chosen {
+        slot: SlotId,
+        scope: Scope,
+        index: Option<usize>,
+    },
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -75,6 +95,16 @@ pub enum ModuleOut {
         scope: Scope,
         args: Vec<(String, String)>,
         quiet: bool,
+    },
+    /// Choose a variant by `when` (`ARCHITEKTURA` §3.5): names of conditions,
+    /// top first; an empty name always holds. The answer comes as
+    /// [`ModuleIn::Chosen`], per player when a condition depends on one, as
+    /// soon as the values it needs have answers and again whenever one of
+    /// them changes. [`ModuleOut::Unwatch`] ends it.
+    Choose {
+        slot: SlotId,
+        when: Vec<String>,
+        scope: Scope,
     },
     Unwatch {
         slot: SlotId,
