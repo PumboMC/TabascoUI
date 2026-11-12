@@ -7,6 +7,7 @@ pub mod component_plan;
 pub mod dump;
 pub mod files;
 pub mod host;
+pub mod ping;
 pub mod players;
 pub mod pump;
 pub mod quirks;

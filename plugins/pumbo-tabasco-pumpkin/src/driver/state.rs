@@ -8,7 +8,8 @@ use pumbo_tabasco_core::engine::Core;
 use pumbo_tabasco_core::modules;
 
 use super::host::{HostBase, Level};
-use super::quirks;
+use super::ping;
+use super::quirks::{self, Workarounds};
 
 #[derive(Debug)]
 pub struct State {
@@ -18,6 +19,10 @@ pub struct State {
     /// A pump runs further up the stack: a second one only queues.
     pub running: bool,
     pub clock: Clock,
+    /// The workarounds the version of Pumpkin needs.
+    pub workarounds: Workarounds,
+    /// The ping bars each player got last.
+    pub pings: ping::Sent,
 }
 
 impl State {
@@ -28,6 +33,8 @@ impl State {
             queue: VecDeque::new(),
             running: false,
             clock: Clock::default(),
+            workarounds: Workarounds::new(version),
+            pings: ping::Sent::new(),
         }
     }
 }

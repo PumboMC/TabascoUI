@@ -11,7 +11,7 @@ use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
 use super::host_wit::{WitHost, facts};
 use super::{commands, events};
 use crate::driver::files::{self, SHIPPED};
-use crate::driver::host::HostBase;
+use crate::driver::host::{HostBase, Level};
 use crate::driver::pump;
 use crate::driver::state::{State, with};
 
@@ -48,7 +48,9 @@ impl Plugin for PumboTabasco {
             let version = host.version();
             let start = |s: &mut State| {
                 *s = State::new(&version);
-                files::start(Path::new(&dir), SHIPPED, &mut s.core)
+                let mut log = files::start(Path::new(&dir), SHIPPED, &mut s.core);
+                log.extend(s.workarounds.warning(&version).map(|line| (Level::Warn, line)));
+                log
             };
             for (level, line) in with(state, host, start).unwrap_or_default() {
                 host.log(level, &line);
