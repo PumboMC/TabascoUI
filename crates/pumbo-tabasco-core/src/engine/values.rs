@@ -194,7 +194,7 @@ impl Core {
         }
         let settings = &self.settings;
         let mut due = self.values.due(now_ms, |p| values::interval_ms(settings, p));
-        due.retain(|(_, p)| ask_extensions || portion::built_in(portion::namespace(p)));
+        due.retain(|(_, p, _)| ask_extensions || portion::built_in(portion::namespace(p)));
         let budget = if self.view.marks.is_empty() { budget_us } else { budget_us / 2 };
         let picked = portion::pick(due, budget, &self.costs);
         if picked.is_empty() {
@@ -615,5 +615,31 @@ mod tests {
         let before = core.render_count();
         core.values(ticket, replies, 0);
         assert_eq!(core.render_count() - before, 1, "the footer of P7 alone");
+    }
+
+    #[test]
+    fn nobody_waits_forever_under_load() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let tablist = "header = []\nfooter = []\nname = \"%slow_rank%{name}\"\nsort-by = \"\"\n";
+        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
+        for i in 0..400 {
+            join(&mut core, &format!("P{i}"), i + 1);
+        }
+        // 30 s of ticks 50 ms apart; the source takes 500 µs a line, so a
+        // tick of 2 ms takes the least portion.
+        let mut asked: BTreeMap<String, u32> = BTreeMap::new();
+        for tick in 0..600_u64 {
+            if let Some((ticket, requests)) = core.fetch(tick * 50, 2_000, true) {
+                for r in &requests {
+                    let nick = r.player.and_then(|p| core.roster().get(p)).map(|p| p.name.clone()).unwrap_or_default();
+                    *asked.entry(nick).or_default() += 1;
+                }
+                let took = u32::try_from(requests.len() * 500).unwrap_or(u32::MAX);
+                core.values(ticket, vec![ValueReply::Value("[R]".into()); requests.len()], took);
+            }
+            while !core.serve(u32::MAX).is_empty() {}
+        }
+        let never = (0..400).filter(|i| !asked.contains_key(&format!("P{i}"))).count();
+        assert_eq!(never, 0, "players never asked in 30 s");
     }
 }

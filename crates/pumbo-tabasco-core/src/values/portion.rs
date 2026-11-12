@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::Key;
+use crate::api::PlayerId;
 use crate::api::values::Placeholder;
 
 /// Questions in one portion, at least and at most.
@@ -55,9 +56,18 @@ impl Costs {
 }
 
 /// The questions of one portion: rows for everyone first, then player by
-/// player, while the expected cost fits `budget_us`; a player is never split.
-pub fn pick(mut due: Vec<(Key, Placeholder)>, budget_us: u32, costs: &Costs) -> Vec<(Key, Placeholder)> {
-    due.sort_by(|(a, _), (b, _)| (a.player, &a.written).cmp(&(b.player, &b.written)));
+/// player, the one asked longest ago first (never asked before all), while
+/// the expected cost fits `budget_us`; a player is never split. So when the
+/// questions do not fit the time, nobody waits forever.
+pub fn pick(due: Vec<(Key, Placeholder, Option<u64>)>, budget_us: u32, costs: &Costs) -> Vec<(Key, Placeholder)> {
+    let mut oldest: BTreeMap<Option<PlayerId>, Option<u64>> = BTreeMap::new();
+    for (key, _, asked) in &due {
+        let at = oldest.entry(key.player).or_insert(*asked);
+        *at = (*at).min(*asked);
+    }
+    let order = |key: &Key| (key.player.is_some(), oldest.get(&key.player).copied().flatten(), key.player);
+    let mut due: Vec<(Key, Placeholder)> = due.into_iter().map(|(key, p, _)| (key, p)).collect();
+    due.sort_by(|(a, _), (b, _)| (order(a), &a.written).cmp(&(order(b), &b.written)));
     let mut out: Vec<(Key, Placeholder)> = Vec::new();
     let mut spent = 0_u64;
     let mut rows = due.into_iter().peekable();
