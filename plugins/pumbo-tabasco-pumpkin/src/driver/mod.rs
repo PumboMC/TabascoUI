@@ -2,6 +2,7 @@
 //! and tested natively; `wit` only calls it.
 
 pub mod commands;
+pub mod host;
 
 use std::sync::OnceLock;
 
