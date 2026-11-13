@@ -28,7 +28,7 @@ impl Tablist {
     pub(super) fn show_order(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
         let scope = Scope::Target(id);
         let disabled = self.players.get(&id).is_some_and(|p| self.config.disabled(&p.world));
-        match self.lines.get(&(SORT, scope)) {
+        match self.lines.get(&(scope, SORT)) {
             Some(text) if !disabled => {
                 out.push(ModuleOut::Put { object: Object::TabOrder(number(&text.plain())), scope });
             }

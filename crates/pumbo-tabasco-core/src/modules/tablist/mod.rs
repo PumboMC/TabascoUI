@@ -7,6 +7,7 @@ mod config;
 mod names;
 pub mod order;
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -35,8 +36,15 @@ pub struct Tablist {
     config: TablistConfig,
     /// Every player online.
     players: BTreeMap<PlayerId, Seen>,
-    /// Rendered texts, by slot and scope.
-    lines: BTreeMap<(SlotId, Scope), Text>,
+    /// Rendered texts, by scope and slot.
+    lines: BTreeMap<(Scope, SlotId), Text>,
+    /// Sections joined from the lines for everyone alone, by their first
+    /// slot: made once after such a line changed, for every viewer without a
+    /// line of his own in them (`None` while a line waits for its render).
+    shared: RefCell<BTreeMap<SlotId, Option<Text>>>,
+    /// The first slot of every section joined, for the test of the shared ones.
+    #[cfg(test)]
+    joins: std::rc::Rc<RefCell<Vec<SlotId>>>,
     /// The design shown, for everyone or for a viewer; `None` is the header
     /// and footer of the file.
     chosen: BTreeMap<Scope, Option<usize>>,
@@ -147,12 +155,16 @@ impl Module for Tablist {
                 }
             }
             ModuleIn::Rendered { slot, scope, text } => {
-                self.lines.insert((*slot, *scope), text.clone());
+                self.lines.insert((*scope, *slot), text.clone());
                 match scope {
                     Scope::Target(target) if *slot == NAME => self.show_name(*target, out),
                     Scope::Target(target) if *slot == SORT => self.show_order(*target, out),
                     Scope::Viewer(viewer) => self.header_of(*viewer, out),
-                    Scope::Global | Scope::Target(_) => self.header_of_all(out),
+                    Scope::Global => {
+                        self.shared.get_mut().clear();
+                        self.header_of_all(out);
+                    }
+                    Scope::Target(_) => self.header_of_all(out),
                 }
             }
         }
@@ -175,7 +187,7 @@ impl Tablist {
             }
             PlayerChange::Left(id) => {
                 self.players.remove(id);
-                self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
+                self.lines.retain(|(scope, _), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
                 self.chosen.remove(&Scope::Viewer(*id));
                 if self.on {
                     out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
@@ -243,6 +255,7 @@ impl Tablist {
             }
         }
         self.lines.clear();
+        self.shared.get_mut().clear();
         self.chosen.clear();
         self.on = !section.is_null();
         if !self.on {
@@ -276,13 +289,27 @@ impl Tablist {
     }
 
     /// Lines of one section for a viewer: its own render, else the one for
-    /// everyone. `None` while a line has no render yet.
+    /// everyone; a viewer without a line of his own in the section gets the
+    /// shared one. `None` while a line has no render yet.
     fn joined(&self, lines: usize, base: SlotId, viewer: Option<PlayerId>) -> Option<Text> {
+        let own = |v: &PlayerId| {
+            let scope = Scope::Viewer(*v);
+            self.lines.range((scope, base)..(scope, slot(lines, base))).next().is_some()
+        };
+        match viewer.filter(own) {
+            Some(viewer) => self.join(lines, base, Some(viewer)),
+            None => self.shared.borrow_mut().entry(base).or_insert_with(|| self.join(lines, base, None)).clone(),
+        }
+    }
+
+    fn join(&self, lines: usize, base: SlotId, viewer: Option<PlayerId>) -> Option<Text> {
+        #[cfg(test)]
+        self.joins.borrow_mut().push(base);
         let mut markup = Vec::with_capacity(lines);
         for i in 0..lines {
             let slot = slot(i, base);
-            let own = viewer.and_then(|v| self.lines.get(&(slot, Scope::Viewer(v))));
-            markup.push(own.or_else(|| self.lines.get(&(slot, Scope::Global)))?.markup());
+            let own = viewer.and_then(|v| self.lines.get(&(Scope::Viewer(v), slot)));
+            markup.push(own.or_else(|| self.lines.get(&(Scope::Global, slot)))?.markup());
         }
         // A line ends its own colors and events: the next one starts plain.
         Text::new(&markup.join(JOIN)).ok()
@@ -317,7 +344,8 @@ impl Tablist {
             }
             return;
         }
-        if !self.lines.keys().any(|(_, s)| *s == scope) && !self.chosen.contains_key(&scope) {
+        let own = self.lines.range((scope, 0)..=(scope, SlotId::MAX)).next().is_some();
+        if !own && !self.chosen.contains_key(&scope) {
             out.push(ModuleOut::Drop { key: ObjectKey::HeaderFooter, scope });
         } else if let Some(object) = self.content(Some(viewer)) {
             out.push(ModuleOut::Put { object, scope });
@@ -449,6 +477,37 @@ mod tests {
             let replies = replies.collect();
             core.values(ticket, replies, 0);
         }
+    }
+
+    #[test]
+    fn shared_part_of_the_header_is_joined_once_per_change() {
+        // The header is the same for everyone, the footer shows a value of each player.
+        let joins = std::rc::Rc::new(RefCell::new(Vec::new()));
+        let tablist = Tablist { joins: joins.clone(), ..Tablist::default() };
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(tablist)]);
+        let file =
+            "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
+        core.commit(Candidate::from_texts([("tablist.toml".to_string(), file.to_string())])).expect("a good file");
+        let nicks: Vec<String> = (0..20).map(|i| format!("P{i}")).collect();
+        for nick in &nicks {
+            join(&mut core, nick, "minecraft:overworld");
+        }
+        let every = |core: &mut Core, now_ms: u64| {
+            core.step(now_ms, 0, true);
+            while let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) {
+                core.values(ticket, vec![crate::api::ValueReply::Value(now_ms.to_string()); requests.len()], 0);
+            }
+            core.serve(u32::MAX)
+        };
+        every(&mut core, 0);
+        joins.borrow_mut().clear();
+        // Every value changes: one header for all, a footer for each.
+        let ops = every(&mut core, 60_000);
+        let got = headers(&core, &ops);
+        assert_eq!(got.len(), nicks.len(), "{ops:?}");
+        assert!(got.values().all(|h| *h == ("Online 60000".to_string(), "Ping 60000".to_string())), "{got:?}");
+        let header_joins = joins.borrow().iter().filter(|base| **base == 0).count();
+        assert_eq!(header_joins, 1, "{:?}", joins.borrow());
     }
 
     #[test]
