@@ -1,4 +1,8 @@
-<h1 align="center">PumboTabasco</h1>
+<p align="center">
+  <img src="assets/logo.png" alt="Pumbo logo" width="160">
+</p>
+
+<h1 align="center">TabascoUI</h1>
 
 <p align="center">Chat, player list, name tags, scoreboard and action bar for Pumpkin servers.</p>
 
@@ -6,19 +10,27 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/built%20with-Rust-orange?logo=rust" alt="Built with Rust">
   <img src="https://img.shields.io/badge/plugin-WebAssembly-654FF0?logo=webassembly&logoColor=white" alt="WebAssembly plugin">
-  <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.2.2%20%7C%200.2.1%20%2826.3%29-F28C28" alt="Pumpkin 0.2.2 | 0.2.1 (26.3)"></a>
+  <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.2.2%20%7C%200.2.1%20%2826.3%29-F28C28" alt="Pumpkin 0.2.2 and 0.2.1 (26.3)"></a>
   <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta">
 </p>
 
-The first release brings the player list, name tags, the scoreboard, the action bar and chat: a header and a footer, names with the rank prefix of each player, the order by the weight of the rank, ping bars that follow the real ping, a prefix and a suffix above heads, a scoreboard of up to 15 lines, an action bar that stays on the screen for a HUD of your own and chat lines in formats of your own (both off until you turn them on), every text with animations, conditions, gradients and images of your own. Ranks come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), every other placeholder from PumpkinPIE, and all of it works without both. `/ui pack` builds the resource pack of the images, and `/ui export` and `/ui import` move the whole configuration to another server in one file.
+<p align="center">
+  <img src="assets/screens/showcase.jpg" alt="The showcase: the player list, the scoreboard, name tags, chat and a HUD">
+</p>
 
-> [!WARNING]
-> `clean-stale-entries` in `tablist.toml` removes players who stay in the list after a world change on Pumpkin 0.2.1 and 0.2.2. It is off, and it is a stopgap until Pumpkin keeps one list for the whole server. It works through a call that waits for a client: a player whose connection stalls right after a world change holds PumboTabasco and every other plugin for about 50 seconds. Turn it on only with players you trust.
+<p align="center">
+  <img src="assets/screens/ui.png" alt="/ui: the commands of the plugin">
+</p>
 
-PumboPerms behind the PumboProx proxy has not passed a live test with PumboTabasco yet. On a single server both were tested on Pumpkin 0.2.1 and 0.2.2 ([test results](docs/test-results.md)).
+## Pumpkin versions
+
+One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3). Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and every other placeholder from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
+
+Installation: [the steps](docs/installation.md), with the lines for `pumpkin.toml`.
 
 ## Project Pages
 
+- [Screenshots](docs/screenshots.md)
 - [Features](docs/features.md)
 - [Installation](docs/installation.md)
 - [Configuration](docs/configuration.md)
@@ -37,8 +49,18 @@ PumboPerms behind the PumboProx proxy has not passed a live test with PumboTabas
 - [Security](SECURITY.md)
 - [Releases](https://github.com/PumboMC/PumboTabasco/releases)
 
+## Networks
+
+Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) is the proxy for Pumpkin networks, with plugins in WebAssembly. TabascoUI runs on each Pumpkin server behind it. PumboPerms on the proxy has not passed a live test with TabascoUI yet.
+
+## In the game
+
+<p align="center">
+  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat">
+</p>
+
 ## License
 
-PumboTabasco (the core and the plugin) is licensed under the [GNU General Public License v3.0](LICENSE). The shared library for Pumbo plugins (`pumbo-common`) is dual-licensed under MIT and Apache-2.0.
+TabascoUI (the core and the plugin) is licensed under the [GNU General Public License v3.0](LICENSE). The shared library for Pumbo plugins (`pumbo-common`) is dual-licensed under MIT and Apache-2.0.
 
-PumboTabasco is not affiliated with Mojang, Microsoft or the Pumpkin project.
+TabascoUI is not affiliated with Mojang, Microsoft or the Pumpkin project.

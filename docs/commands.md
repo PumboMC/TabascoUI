@@ -2,6 +2,10 @@
 
 `/ui` is short for `/pumbotabasco`. `/ui` alone lists the commands you may use. The short names come from `commands.aliases` in `config.toml`: change the list or clear it, `/pumbotabasco` always works. A change applies after a server restart; see [config.toml](configuration.md#configtoml).
 
+<p align="center">
+  <img src="../assets/screens/ui.png" alt="/ui: the commands of the plugin">
+</p>
+
 | Command | What it does | Permission |
 | --- | --- | --- |
 | `/ui version` | The plugin version, the Pumpkin version, the workarounds that version needs and the state of PumpkinPIE. | `pumbotabasco:command` |
