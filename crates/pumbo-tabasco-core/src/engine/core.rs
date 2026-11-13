@@ -51,6 +51,8 @@ pub struct Core {
     pub(super) last_renders: u32,
     /// The last step made renders: the rest of the work goes next.
     pub(super) rendered: bool,
+    /// Frames of animations asked for and dropped since the start.
+    pub(super) frames: super::render::Frames,
     /// Lines for the log, and the placeholders they named.
     pub(super) notes: Vec<String>,
     pub(super) logged: std::collections::BTreeSet<String>,
@@ -96,6 +98,7 @@ impl Core {
             render_us: super::render::RENDER_US,
             last_renders: 0,
             rendered: false,
+            frames: super::render::Frames::default(),
             notes: Vec::new(),
             logged: std::collections::BTreeSet::new(),
             renders: std::cell::Cell::new(0),

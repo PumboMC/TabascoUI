@@ -20,6 +20,9 @@ pub fn sub() -> Sub<Run> {
     Sub::new("cpu", "cpu", Run::Cpu).description("cpu-description")
 }
 
+/// The oldest render waits this long: animations do not keep up.
+const BEHIND_MS: u64 = 250;
+
 /// A time for people, from microseconds.
 fn took(us: u64) -> String {
     match us {
@@ -62,9 +65,11 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host) -> Text 
     let got = with(state, host, |s| {
         let classes: Vec<(String, String)> =
             s.core.backlog(now / 1_000).into_iter().map(|b| class_row(lang, &s.core, b)).collect();
-        (s.stats.clone(), s.core.render_count(), classes)
+        (s.stats.clone(), s.core.render_count(), s.core.frames(now / 1_000), classes)
     });
-    let Some((stats, renders, classes)) = got else { return style::error(lang, "command-error", &Args::new()) };
+    let Some((stats, renders, frames, classes)) = got else {
+        return style::error(lang, "command-error", &Args::new());
+    };
     let running = Duration::from_micros(stats.since_us.map_or(0, |since| now.saturating_sub(since)));
     let mut text = style::info(lang, "cpu-title", &Args::new().arg(style::duration(lang, running)));
     let mut row = |label: String, value: String| {
@@ -77,6 +82,20 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host) -> Text 
     let parts = stats.phases.map(took);
     row(lang.get("cpu-parts"), lang.fmt("cpu-parts-value", &parts.each_ref().map(String::as_str)));
     row(lang.get("cpu-renders"), style::number(lang, renders));
+    if frames.asked > 0 {
+        let (shown, asked) = (frames.asked - frames.dropped, frames.asked);
+        let (shown, asked) = (style::number(lang, shown), style::number(lang, asked));
+        let value = if frames.oldest_ms >= BEHIND_MS {
+            let waiting = style::number(lang, u64::try_from(frames.waiting).unwrap_or(u64::MAX));
+            lang.fmt(
+                "cpu-animations-behind",
+                &[&shown, &asked, &waiting, &took(frames.oldest_ms.saturating_mul(1_000))],
+            )
+        } else {
+            lang.fmt("cpu-animations-value", &[&shown, &asked])
+        };
+        row(lang.get("cpu-animations"), value);
+    }
     row(lang.get("cpu-operations"), style::number(lang, stats.ops));
     for (label, value) in classes {
         row(label, value);
@@ -107,6 +126,32 @@ mod tests {
             state.core.event(event);
         }
         state.core.step(now_ms, 0, true);
+    }
+
+    #[test]
+    fn cpu_says_when_animations_fall_behind() {
+        use pumbo_tabasco_core::api::config::Candidate;
+
+        let mut stack = Stack::shipped();
+        let tablist = "header = [\"%animation:wave% %player_ping%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        let wave = "[wave]\ninterval-ms = 100\nframes = [\"A\", \"B\"]\n";
+        let files = [("tablist.toml", tablist), ("animations.toml", wave)].map(|(f, t)| (f.to_string(), t.to_string()));
+        stack.state.borrow_mut().core.commit(Candidate::from_texts(files)).expect("configured");
+        stack.host.join("Alfa");
+        stack.host.join("Beta");
+        stack.calm();
+        let line = |reply: &str| reply.lines().find(|l| l.starts_with("Animations")).unwrap_or_default().to_string();
+        assert!(line(&cpu(&mut stack)).ends_with(" frames shown"), "{}", cpu(&mut stack));
+        // From now on nothing gets the time to render: every frame waits for the one before.
+        stack.state.borrow_mut().running = true;
+        for _ in 0..10 {
+            later(&mut stack, 100);
+        }
+        let reply = cpu(&mut stack);
+        let line = line(&reply);
+        assert!(line.contains("they do not keep up") && line.contains("2 renders wait, the oldest for"), "{reply}");
+        let numbers: Vec<u64> = line.split(' ').filter_map(|w| w.replace(',', "").parse().ok()).collect();
+        assert!(numbers.first() < numbers.get(1), "fewer frames shown than asked: {reply}");
     }
 
     #[test]

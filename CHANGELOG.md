@@ -30,6 +30,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - `actionbar-pause` for other plugins: PumboTabasco leaves the action bar of a player alone for some seconds while another plugin shows its own.
 - Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3, and `/pt export` and `/pt import` with operators of level 4.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.
+- Under load animations drop frames instead of the tick running late, and `/ui cpu` says how many were shown.
 - `commands.aliases` in `config.toml`: the short names of `/pumbotabasco`, `/pt` in the shipped file. Change the list or clear it; `/pumbotabasco` always works. A change applies after a server restart.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
 - Chat, off in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.

@@ -11,3 +11,4 @@ mod values;
 pub use self::chat::Lines;
 pub use self::command::{Backlog, Held};
 pub use self::core::Core;
+pub use self::render::Frames;

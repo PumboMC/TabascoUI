@@ -269,7 +269,7 @@ impl Core {
             }
         }
         for (at, scope) in asked {
-            self.ask_render(at, scope);
+            self.ask_frame(at, scope);
         }
     }
 
