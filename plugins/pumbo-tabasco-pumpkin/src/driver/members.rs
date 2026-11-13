@@ -9,6 +9,7 @@
 //! not seen.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::PlayerId;
@@ -100,7 +101,7 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
         for (viewer, _, team, member) in back {
             s.core.rejoin(viewer, &team, &member);
         }
-        let still: Vec<String> = s.core.skipped().into_iter().map(|(_, _, member)| member).collect();
+        let still: BTreeSet<String> = s.core.skipped().into_iter().map(|(_, _, member)| member).collect();
         s.left_out.retain(|member| still.contains(member));
     });
 }
