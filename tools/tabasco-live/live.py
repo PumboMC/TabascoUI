@@ -84,7 +84,7 @@ def binary(version):
 class Server:
     """One Pumpkin in its own folder."""
 
-    def __init__(self, name, version, port, plugins, work=None, extra='', chat_reports=False):
+    def __init__(self, name, version, port, plugins, work=None, extra='', chat_reports=False, telemetry=False):
         assert port in PORTS, f'port {port} is outside {PORTS.start}-{PORTS.stop - 1}'
         self.version, self.port = version, port
         self.dir = os.path.join(work or os.path.join(tempfile.gettempdir(), 'tabasco-live'), name)
@@ -94,7 +94,12 @@ class Server:
             shutil.copy(p, os.path.join(self.dir, 'plugins'))
         # A key outside every table goes before the first one.
         toml = ('allow_chat_reports = true\n\n' if chat_reports else '') + CONFIG.format(port=port) + extra
-        assert re.search(r'\[telemetry\]\nenabled = false', toml), 'telemetry must be off'
+        # The load checks keep it on, like the servers whose load they stand
+        # for; never on the runners of GitHub.
+        if telemetry and not os.environ.get('GITHUB_ACTIONS'):
+            toml = toml.replace('[telemetry]\nenabled = false', '[telemetry]\nenabled = true')
+        else:
+            assert re.search(r'\[telemetry\]\nenabled = false', toml), 'telemetry must be off'
         open(os.path.join(self.dir, 'pumpkin.toml'), 'w').write(toml)
         self.logf = os.path.join(self.dir, 'console.log')
         self.pos = 0
@@ -166,6 +171,28 @@ class Server:
     def errors(self):
         return self.lines_since(0, r' ERROR ')
 
+    async def cpu(self):
+        """`/ui cpu` from the console: the work, the number of runs and the longest run, in µs;
+        the objects waiting in all classes; frames shown and asked, None without animations.
+        The full name of the command also reaches older builds, whose short name was /pt."""
+        pos = self.mark()
+        await self.cmd('pumbotabasco cpu')
+        await self.found('Class 3, ', 5, pos)
+        text = self.text()[pos:]
+        work = re.search(r'Work: (\S+ \S+), runs: ([\d,]+), the longest: (\S+ \S+)', text)
+        frames = re.search(r'Animations: ([\d,]+) of ([\d,]+) frames shown', text)
+        waiting = re.findall(r'Class \d, [^:]+: ([\d,]+) waiting', text)
+        return {'work_us': micros(work[1]), 'runs': count(work[2]), 'longest_us': micros(work[3]),
+                'waiting': sum(map(count, waiting)), 'frames': (count(frames[1]), count(frames[2])) if frames else None}
+
+    def memory_mb(self):
+        """The physical footprint of the server on macOS (`vmmap`), its resident memory elsewhere."""
+        if sys.platform == 'darwin':
+            out = subprocess.run(['vmmap', '-summary', str(self.p.pid)], capture_output=True, text=True).stdout
+            m = re.search(r'Physical footprint:\s+([\d.]+)([KMG])', out)
+            return float(m[1]) * {'K': 1 / 1024, 'M': 1, 'G': 1024}[m[2]]
+        return int(re.search(r'VmRSS:\s+(\d+) kB', open(f'/proc/{self.p.pid}/status').read())[1]) / 1024
+
     async def stop(self):
         """`stop`, then the PID after 30 s. True when `stop` ended the server."""
         if self.p.poll() is None:
@@ -186,6 +213,27 @@ class Server:
         return ok
 
 
+def count(text):
+    """A number of `/ui cpu`, with its separators of thousands."""
+    return int(re.sub(r'\D', '', text))
+
+
+def micros(took):
+    """A time of `/ui cpu` (`85 µs`, `1.5 ms`, `2.0 s`) in microseconds."""
+    value, unit = took.split()
+    return round(float(value) * {'µs': 1, 'ms': 1e3, 's': 1e6}[unit])
+
+
+def loadgen(port, n, prefix, log):
+    """`n` bots of `loadgen`, the bot generator of PumboProx (LOADGEN): offline, 20 joins a
+    second, then they stay until terminated. It is not in this repository."""
+    path = os.environ.get('LOADGEN', '')
+    if not os.path.exists(path):
+        sys.exit('LOADGEN must name the loadgen binary of PumboProx')
+    return subprocess.Popen([path, f'127.0.0.1:{port}', '777', str(n), '3600', 'idle', '20', log + '.csv', prefix],
+                            stdout=open(log, 'w'), stderr=subprocess.STDOUT)
+
+
 class Checks:
     def __init__(self):
         self.rows = []
@@ -197,4 +245,6 @@ class Checks:
     def done(self):
         failed = [n for n, ok in self.rows if not ok]
         print(f'{len(self.rows) - len(failed)}/{len(self.rows)} checks hold')
+        # Times depend on what else the machine does (the load checks L-P1 and L-P2 most).
+        print('load average over 1, 5 and 15 min: %.1f %.1f %.1f on %d cores' % (*os.getloadavg(), os.cpu_count()))
         sys.exit(1 if failed else 0)
