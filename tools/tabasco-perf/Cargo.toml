@@ -1,0 +1,17 @@
+# The core under the load of many players, without a server: the limits CI
+# checks, and a run that prints what it measured (src/main.rs).
+[package]
+name = "pumbo-tabasco-perf"
+description = "PumboTabasco under the load of many players, without a server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+pumbo-common.workspace = true
+pumbo-tabasco-core.workspace = true
+
+# Without the lints of the shipped crates: the tool counts allocations with an
+# allocator of its own and stops with a message on bad input.

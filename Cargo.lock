@@ -456,6 +456,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumbo-tabasco-perf"
+version = "0.1.0-beta"
+dependencies = [
+ "pumbo-common",
+ "pumbo-tabasco-core",
+]
+
+[[package]]
 name = "pumbo-tabasco-pumpkin"
 version = "0.1.0-beta"
 dependencies = [

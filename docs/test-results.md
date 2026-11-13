@@ -38,6 +38,24 @@ Runs of PumboTabasco on a real Pumpkin, newest first within each section. The li
 | 2026-11-11 | L1 | 0.2.1, 0.2.2 | 12/12 on both | Join, leave, world change and respawn reach the plugin; `tick gap max` 54 ms for 60 s. |
 | 2026-11-11 | L0 | 0.2.1, 0.2.2 | 5/5 on both | The plugin loads; `/pt version` names `0.2.1+26.3-26.51` and `0.2.2+26.3-26.60`. |
 
+## Load
+
+`tools/tabasco-perf` runs the core with many players and without a server, natively, and CI holds it to the limits below on every push (`cargo run -p pumbo-tabasco-perf --release -- check`). The players join one a tick, 20 a second, and stay; a stand-in answers the placeholders, and the loop gives the core its time like the driver does. The limits are about four times what a Mac measured on 2026-11-13; those for memory and renders are closer, because these numbers do not depend on the machine.
+
+| Load | Limit | 2026-11-13 |
+| --- | --- | --- |
+| The shipped files, 1000 players, no budget | memory at most 40 MB | 23.5 MB |
+| | the core in the steady state at most 20 ms a second | 4.9–5.8 ms |
+| | one more player joins, with the ticks until nothing waits: at most 15 ms | 3.2–3.8 ms |
+| | he leaves, the same way: at most 8 ms | 1.7–2.2 ms |
+| The shipped files, 1000 players, 2 ms a tick, 10 µs a server call | the longest join handler at most 5 ms | 1.3–1.4 ms |
+| | the longest tick at most 5 ms | 0.9 ms |
+| The showcase, 300 players, no budget | renders at most 9,000 a second | 6,880 |
+| | the core in the steady state at most 300 ms a second | 77 ms |
+| | memory at most 60 MB | 23–26 MB |
+
+Before the work on load of 2026-11-13 the same loads measured 560 MB, 16 ms a second and 71 ms for one more join with the shipped files, and 1,060 ms a second with 19,200 renders a second for the showcase.
+
 ## PumpkinPIE: the cost of a batch
 
 Measured before the build with the measurement plugin (`tools/tabasco-live/probe/`, test T6), 10 players online, microseconds for the IPC call alone; building the JSON adds about 0.4 ms and reading the answer about 0.25 ms per 1000 lines.

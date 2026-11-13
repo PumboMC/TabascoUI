@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # Globs, so that a new crate or plugin only needs its own directory.
-members = ["crates/*", "plugins/*"]
+members = ["crates/*", "plugins/*", "tools/tabasco-perf"]
 
 [workspace.package]
 version = "0.1.0-beta"
