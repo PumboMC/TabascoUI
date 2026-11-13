@@ -3,6 +3,7 @@
 //! and, with the feature `testing`, for `tests/`.
 
 pub mod client_model;
+pub mod fake_bars;
 pub mod fake_boards;
 pub mod fake_host;
 

@@ -8,8 +8,11 @@ use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Text;
 
 use super::client_model::{ClientModel, Packet};
+use super::fake_bars::FakeBar;
 use super::fake_boards::FakeBoard;
-use crate::driver::host::{Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts};
+use crate::driver::host::{
+    BarId, Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts,
+};
 
 const OVERWORLD: &str = "minecraft:overworld";
 
@@ -32,6 +35,8 @@ pub struct FakeHost {
     /// Every packet sent, in order.
     sent: Vec<(Uuid, Packet)>,
     pub(super) boards: HashMap<Board, FakeBoard>,
+    pub(super) bars: BTreeMap<BarId, FakeBar>,
+    pub(super) next_bar: u32,
     /// What the plugin wrote to the log.
     pub log: Vec<(Level, String)>,
     /// What Pumpkin itself wrote to its log about the calls of the plugin.
@@ -74,7 +79,7 @@ impl FakeHost {
         uuid
     }
 
-    /// The connection ends.
+    /// The connection ends. Bars keep the UUID on their lists (T7).
     pub fn leave(&mut self, player: Uuid) {
         self.players.retain(|p| p.facts.uuid != player);
     }
