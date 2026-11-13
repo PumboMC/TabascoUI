@@ -1,4 +1,9 @@
-//! Test doubles of the server: a model of a vanilla client. Built for the
-//! tests of this crate and, with the feature `testing`, for `tests/`.
+//! Test doubles of the server: a model of a vanilla client and a fake host
+//! with the measured bugs of Pumpkin 0.2.x. Built for the tests of this crate
+//! and, with the feature `testing`, for `tests/`.
 
 pub mod client_model;
+pub mod fake_boards;
+pub mod fake_host;
+
+pub use fake_host::FakeHost;
