@@ -53,12 +53,13 @@ impl Core {
     pub fn backlog(&self, now_ms: u64) -> Vec<Backlog> {
         (FIRST..=TAGS)
             .map(|class| {
-                let marks = self.view.marks.iter().filter(|(_, mark)| mark.class == class);
-                let oldest = marks.clone().min_by_key(|(_, mark)| mark.since);
+                let queue = self.view.queued(class);
+                let oldest = queue.and_then(|q| q.first_key_value()).map(|(_, item)| item);
+                let age = |item: &Item| self.view.marks.get(item).map(|mark| now_ms.saturating_sub(mark.at_ms));
                 Backlog {
                     class,
-                    count: marks.count(),
-                    oldest: oldest.map(|(item, mark)| (item.clone(), now_ms.saturating_sub(mark.at_ms))),
+                    count: queue.map_or(0, |q| q.len()),
+                    oldest: oldest.and_then(|item| Some((item.clone(), age(item)?))),
                 }
             })
             .collect()

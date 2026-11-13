@@ -99,6 +99,8 @@ pub struct View {
     /// One record per name tag team, for every client.
     pub(crate) records: TeamRecords,
     pub(crate) marks: BTreeMap<Item, Mark>,
+    /// The marks of each class by age: the order they are served in.
+    pub(super) queue: [BTreeMap<u64, Item>; 4],
     next: u64,
     /// Portions served, for the turn of the lower classes.
     pub(crate) portions: u32,
@@ -133,6 +135,7 @@ impl View {
             clients: BTreeMap::new(),
             records: TeamRecords::default(),
             marks: BTreeMap::new(),
+            queue: Default::default(),
             next: 0,
             portions: 0,
             again: Vec::new(),
@@ -302,7 +305,10 @@ impl View {
         }
         self.paused.remove(&id);
         self.switch.waiting.remove(&id);
-        self.marks.retain(|item, _| item.player() != id);
+        let marked: Vec<Item> = self.marks.keys().filter(|item| item.player() == id).cloned().collect();
+        for item in marked {
+            self.unmark(&item);
+        }
         self.changed.retain(|item, _| item.player() != id);
         self.later.retain(|item, _| item.player() != id);
         self.wanted.retain(|(_, scope), _| !matches!(scope, Scope::Viewer(p) | Scope::Target(p) if *p == id));
@@ -440,7 +446,43 @@ impl View {
         let class = if first { FIRST } else { class };
         let (since, at_ms) = (self.next, self.now_ms);
         self.next += 1;
-        self.marks.entry(item).and_modify(|m| m.class = m.class.min(class)).or_insert(Mark { class, since, at_ms });
+        match self.marks.get_mut(&item) {
+            Some(mark) if class < mark.class => {
+                if let Some(queue) = self.queue.get_mut(usize::from(mark.class)) {
+                    queue.remove(&mark.since);
+                }
+                mark.class = class;
+                if let Some(queue) = self.queue.get_mut(usize::from(class)) {
+                    queue.insert(mark.since, item);
+                }
+            }
+            Some(_) => {}
+            None => {
+                if let Some(queue) = self.queue.get_mut(usize::from(class)) {
+                    queue.insert(since, item.clone());
+                }
+                self.marks.insert(item, Mark { class, since, at_ms });
+            }
+        }
+    }
+
+    /// Takes the mark of `item` off.
+    pub(super) fn unmark(&mut self, item: &Item) {
+        if let Some(mark) = self.marks.remove(item)
+            && let Some(queue) = self.queue.get_mut(usize::from(mark.class))
+        {
+            queue.remove(&mark.since);
+        }
+    }
+
+    /// Something of the first images waits.
+    pub fn first_waits(&self) -> bool {
+        self.queue.first().is_some_and(|queue| !queue.is_empty())
+    }
+
+    /// What waits in `class`, oldest first.
+    pub fn queued(&self, class: u8) -> Option<&BTreeMap<u64, Item>> {
+        self.queue.get(usize::from(class))
     }
 
     /// `client` never got this object about its own player.
@@ -458,14 +500,14 @@ impl View {
 
     /// The marked items, oldest first.
     pub fn marked(&self) -> Vec<Item> {
-        let mut items: Vec<(&Item, &Mark)> = self.marks.iter().collect();
-        items.sort_by_key(|(_, mark)| mark.since);
-        items.into_iter().map(|(item, _)| item.clone()).collect()
+        let mut items: Vec<(&u64, &Item)> = self.queue.iter().flat_map(|queue| queue.iter()).collect();
+        items.sort_by_key(|(since, _)| **since);
+        items.into_iter().map(|(_, item)| item.clone()).collect()
     }
 
     /// Brings one item up to date and takes its mark off.
     pub fn diff(&mut self, roster: &Roster, item: &Item) -> Vec<Op> {
-        self.marks.remove(item);
+        self.unmark(item);
         let mut out = Vec::new();
         // A client waiting for a switch keeps the state before the commit.
         let waiting = self.switch.waiting.contains(&item.player());

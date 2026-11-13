@@ -2,9 +2,10 @@
 //! highest class first and the oldest mark first within a class, so a joining
 //! player is served before name tags, and name tags go stale first under
 //! load. Every eighth portion starts with the oldest mark of a lower class, so
-//! no class waits forever.
+//! no class waits forever. The marks of each class wait in a queue by age, so
+//! a portion takes from its front without looking at the rest.
 
-use super::audience::{Item, View};
+use super::audience::View;
 use super::op::Op;
 use crate::roster::Roster;
 
@@ -14,7 +15,8 @@ pub const OP_US: u32 = 10;
 pub const MAX_OPS: usize = 200;
 
 impl View {
-    /// One portion of work that fits `budget_us`.
+    /// One portion of work that fits `budget_us`, taken from the front of
+    /// the queues of the classes.
     pub fn serve(&mut self, roster: &Roster, budget_us: u32) -> Vec<Op> {
         let limit = usize::try_from(budget_us / OP_US).unwrap_or(MAX_OPS).min(MAX_OPS);
         let mut out = Vec::new();
@@ -22,23 +24,17 @@ impl View {
             return out;
         }
         self.portions = self.portions.wrapping_add(1);
-        // Sorting every portion is cheap for some thousand marks.
-        let mut order: Vec<(u8, u64, Item)> = self.marks.iter().map(|(i, m)| (m.class, m.since, i.clone())).collect();
-        order.sort();
-        let top = order.first().map(|(class, _, _)| *class);
-        let lower = self
-            .portions
-            .is_multiple_of(8)
-            .then(|| order.iter().filter(|(class, _, _)| Some(*class) != top).min_by_key(|(_, since, _)| *since))
-            .flatten()
-            .map(|(_, _, item)| item.clone());
-        for item in lower.into_iter().chain(order.into_iter().map(|(_, _, item)| item)) {
-            if out.len() >= limit {
-                break;
-            }
-            if self.marks.contains_key(&item) {
-                out.extend(self.diff(roster, &item));
-            }
+        let top = self.queue.iter().position(|queue| !queue.is_empty());
+        let mut lower = None;
+        if self.portions.is_multiple_of(8) {
+            let others = self.queue.iter().enumerate().filter(|(class, _)| Some(*class) != top);
+            let oldest = others.filter_map(|(_, queue)| queue.first_key_value()).min_by_key(|(since, _)| **since);
+            lower = oldest.map(|(_, item)| item.clone());
+        }
+        while out.len() < limit {
+            let next = self.queue.iter().find_map(|queue| queue.first_key_value()).map(|(_, item)| item.clone());
+            let Some(item) = lower.take().or(next) else { break };
+            out.extend(self.diff(roster, &item));
         }
         out
     }
@@ -53,6 +49,7 @@ mod tests {
     use crate::api::{Caps, Edition, GameMode, Object, Player, PlayerId, Scope, Tag, Text};
     use crate::roster::Roster;
     use crate::view::Op;
+    use crate::view::audience::Item;
 
     fn t(s: &str) -> Text {
         Text::new(s).expect("a text")
@@ -185,6 +182,45 @@ mod tests {
             })
             .collect();
         assert_eq!(headers, ["Three"]);
+    }
+
+    /// Every mark waits once, in the queue of its class under its age.
+    fn queues_agree(view: &View) {
+        let queued: usize = view.queue.iter().map(|queue| queue.len()).sum();
+        assert_eq!(queued, view.marks.len());
+        for (class, queue) in view.queue.iter().enumerate() {
+            for (since, item) in queue {
+                let mark = view.marks.get(item).expect("a mark for each queued item");
+                assert_eq!((usize::from(mark.class), mark.since), (class, *since), "{item:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn queues_hold_every_mark_once_in_its_class() {
+        let (mut roster, mut view) = (Roster::default(), View::new(Caps::pumpkin()));
+        let ids: Vec<PlayerId> = (0..6).map(|i| join(&mut roster, &mut view, &format!("P{i}"))).collect();
+        // A fixed walk of name tags, headers, portions and ticks: marks come, rise and go.
+        let mut seed = 7_u64;
+        for step in 0..400_u64 {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            let pick = (seed >> 33) as usize;
+            let id = ids[pick % ids.len()];
+            match pick % 4 {
+                0 => tag(&roster, &mut view, id, &format!("t{step}")),
+                1 => header(&roster, &mut view, &format!("h{step}")),
+                2 => drop(view.serve(&roster, 3 * OP_US)),
+                _ => view.tick(&roster, step * 100),
+            }
+            queues_agree(&view);
+        }
+        // A newcomer raises marks of name tags to his first image; a player leaves.
+        join(&mut roster, &mut view, "Late");
+        queues_agree(&view);
+        roster.leave(Uuid(1));
+        view.left(&roster, ids[0]);
+        queues_agree(&view);
+        assert!(view.marks.keys().all(|item| item.player() != ids[0]));
     }
 
     #[test]

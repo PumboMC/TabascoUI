@@ -3,7 +3,6 @@
 use super::Core;
 use crate::api::Step;
 use crate::view::Op;
-use crate::view::audience::FIRST;
 
 impl Core {
     /// Takes in the queued events, then gives the next piece of work that
@@ -21,7 +20,7 @@ impl Core {
         self.view.tick(&self.roster, now_ms);
         // Questions and operations take turns while both wait; a run from a
         // handler sends first images before it asks anything (A §3.7).
-        let first = !ask_extensions && self.view.marks.values().any(|mark| mark.class == FIRST);
+        let first = !ask_extensions && self.view.first_waits();
         let turn = !first && (!self.fetched || self.view.marks.is_empty());
         if turn && let Some((ticket, requests)) = self.fetch(now_ms, budget_us, ask_extensions) {
             self.fetched = true;
