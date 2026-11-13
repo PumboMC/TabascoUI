@@ -9,18 +9,19 @@ use super::audience::View;
 use super::op::Op;
 use crate::roster::Roster;
 
-/// The cost of one operation the budget is planned with, in microseconds.
+/// The cost of one operation before anything was measured, in microseconds;
+/// a budget below it serves nothing.
 pub const OP_US: u32 = 10;
 /// Operations in one portion at most.
 pub const MAX_OPS: usize = 200;
 
 impl View {
-    /// One portion of work that fits `budget_us`, taken from the front of
-    /// the queues of the classes.
+    /// One portion of work that fits `budget_us` by the cost learnt for
+    /// each kind of operation, taken from the front of the queues of the
+    /// classes.
     pub fn serve(&mut self, roster: &Roster, budget_us: u32) -> Vec<Op> {
-        let limit = usize::try_from(budget_us / OP_US).unwrap_or(MAX_OPS).min(MAX_OPS);
         let mut out = Vec::new();
-        if limit == 0 || self.marks.is_empty() {
+        if budget_us < OP_US || self.marks.is_empty() {
             return out;
         }
         self.portions = self.portions.wrapping_add(1);
@@ -31,12 +32,24 @@ impl View {
             let oldest = others.filter_map(|(_, queue)| queue.first_key_value()).min_by_key(|(since, _)| **since);
             lower = oldest.map(|(_, item)| item.clone());
         }
-        while out.len() < limit {
+        let mut spent = 0_u64;
+        while out.len() < MAX_OPS && spent < u64::from(budget_us) {
             let next = self.queue.iter().find_map(|queue| queue.first_key_value()).map(|(_, item)| item.clone());
             let Some(item) = lower.take().or(next) else { break };
-            out.extend(self.diff(roster, &item));
+            let ops = self.diff(roster, &item);
+            spent += ops.iter().map(|op| u64::from(self.op_us.get(op.kind()).copied().unwrap_or(OP_US))).sum::<u64>();
+            out.extend(ops);
         }
         out
+    }
+
+    /// `count` operations of `kind` took `took_us` on the server: its cost
+    /// moves half way there.
+    pub fn learn(&mut self, kind: usize, count: u32, took_us: u64) {
+        let (Some(cost), Some(each)) = (self.op_us.get_mut(kind), took_us.checked_div(u64::from(count))) else {
+            return;
+        };
+        *cost = u32::try_from((u64::from(*cost) + each).div_ceil(2)).unwrap_or(u32::MAX).max(1);
     }
 }
 
@@ -221,6 +234,20 @@ mod tests {
         view.left(&roster, ids[0]);
         queues_agree(&view);
         assert!(view.marks.keys().all(|item| item.player() != ids[0]));
+    }
+
+    #[test]
+    fn portion_follows_the_learnt_cost() {
+        let (mut roster, mut view) = (Roster::default(), View::new(Caps::pumpkin()));
+        let ids: Vec<PlayerId> = (0..300).map(|i| join(&mut roster, &mut view, &format!("P{i}"))).collect();
+        header(&roster, &mut view, "Head");
+        // A header costs 100 µs on this server: 1 ms holds ten.
+        let kind = Op::HeaderFooter { viewer: ids[0], header: t(""), footer: t("") }.kind();
+        for _ in 0..10 {
+            view.learn(kind, 4, 400);
+        }
+        assert_eq!(view.serve(&roster, 1_000).len(), 10);
+        assert_eq!(view.serve(&roster, 3 * OP_US).len(), 1, "a portion takes one at least");
     }
 
     #[test]

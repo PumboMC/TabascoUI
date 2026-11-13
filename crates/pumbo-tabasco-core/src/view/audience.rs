@@ -104,6 +104,9 @@ pub struct View {
     next: u64,
     /// Portions served, for the turn of the lower classes.
     pub(crate) portions: u32,
+    /// What one operation of each kind costs on the server, learnt from the
+    /// time the platform took (µs).
+    pub(super) op_us: [u32; Op::KINDS],
     /// Players whose name goes once more, and when.
     again: Vec<(u64, PlayerId)>,
     /// Per world: when its names went again last, and when they go next.
@@ -148,6 +151,7 @@ impl View {
             queue: Default::default(),
             next: 0,
             portions: 0,
+            op_us: [super::dirty::OP_US; Op::KINDS],
             again: Vec::new(),
             world_names: BTreeMap::new(),
             switch: Switch::default(),

@@ -83,6 +83,30 @@ pub enum Op {
     },
 }
 
+impl Op {
+    /// Kinds of operations, one per variant.
+    pub const KINDS: usize = 13;
+
+    /// The number of the kind of the operation, for the cost learnt for it.
+    pub fn kind(&self) -> usize {
+        match self {
+            Op::HeaderFooter { .. } => 0,
+            Op::TabName { .. } => 1,
+            Op::TabOrder { .. } => 2,
+            Op::TeamCreate { .. } => 3,
+            Op::TeamUpdate { .. } => 4,
+            Op::TeamDrop { .. } => 5,
+            Op::ScoreboardOpen { .. } => 6,
+            Op::ScoreboardTitle { .. } => 7,
+            Op::ScoreboardLine { .. } => 8,
+            Op::ScoreboardResize { .. } => 9,
+            Op::ScoreboardClose { .. } => 10,
+            Op::ActionBar { .. } => 11,
+            Op::Message { .. } => 12,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use pumbo_text::NamedColor;

@@ -9,15 +9,46 @@ use pumbo_tabasco_core::view::Op;
 use super::host::{Board, Host, TeamLook};
 use super::members::Adds;
 use super::scoreboard;
-use super::state::State;
+use super::state::{State, with};
 
 /// Carries out operations, each for the player of its UUID. Members join
 /// teams through [`Adds`]: the core learns of those left out.
 pub fn run(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
+    run_until(state, host, calls, u64::MAX);
+}
+
+/// [`run`] until `until_us` on the clock of the host, which it reads after
+/// every operation: what is left waits for the next run of the pump. The
+/// core learns what each kind of operation took.
+pub fn run_until(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>, until_us: u64) {
     let mut adds = Adds::default();
-    for (uuid, op) in calls {
+    let mut took = [(0_u32, 0_u64); Op::KINDS];
+    let mut calls = calls.into_iter();
+    let mut at = host.now_us();
+    for (uuid, op) in calls.by_ref() {
+        let kind = op.kind();
         one(host, &mut adds, uuid, op);
+        let now = host.now_us();
+        if let Some((count, us)) = took.get_mut(kind) {
+            *count += 1;
+            *us += now.saturating_sub(at);
+        }
+        at = now;
+        if now >= until_us {
+            break;
+        }
     }
+    let rest: Vec<(Uuid, Op)> = calls.collect();
+    let measured: Vec<(usize, u32, u64)> = took
+        .iter()
+        .enumerate()
+        .filter(|(_, (count, _))| *count > 0)
+        .map(|(kind, (count, us))| (kind, *count, *us))
+        .collect();
+    with(state, host, |s| {
+        s.core.learn_ops(&measured);
+        s.waiting_ops.extend(rest);
+    });
     adds.report(state, host);
 }
 

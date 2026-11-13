@@ -124,6 +124,10 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
         }
         let work = with(state, host, |s| {
             s.core.spent(step_us);
+            // Operations a run before had no time for go first.
+            if !s.waiting_ops.is_empty() {
+                return Some(Work::Apply(std::mem::take(&mut s.waiting_ops).into()));
+            }
             if let Some(event) = s.queue.pop_front() {
                 s.own.saw(&event, now / 1_000);
                 ping::saw(&mut s.pings, &event);
@@ -144,7 +148,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
         match work {
             Some(Some(Work::Apply(calls))) => {
                 lap.ops += u64::try_from(calls.len()).unwrap_or(u64::MAX);
-                apply::run(state, host, calls);
+                apply::run_until(state, host, calls, start.saturating_add(u64::from(budget_us)));
                 lap.split(Phase::Calls, host.now_us());
             }
             // The links leave the state for the calls to other plugins.
@@ -366,6 +370,47 @@ mod tests {
     }
 
     #[test]
+    fn run_stops_at_its_time_and_the_rest_goes_first() {
+        use pumbo_tabasco_core::api::Text;
+        use pumbo_tabasco_core::api::config::Candidate;
+        use pumbo_tabasco_core::view::Op;
+
+        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let tablist = "header = [\"Head\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        let config = "[features]\nnametags = false\nscoreboard = false\n";
+        let files = [("tablist.toml", tablist), ("config.toml", config)].map(|(f, t)| (f.to_string(), t.to_string()));
+        state.borrow_mut().core.commit(Candidate::from_texts(files)).expect("configured");
+        let mut host = FakeHost::new();
+        for i in 0..40 {
+            let name = format!("P{i}");
+            host.join(&name);
+            let e = join(&host, &name);
+            state.borrow_mut().queue.push_back(e);
+        }
+        pump(&state, &mut host, u32::MAX, true);
+        // A header for everyone, on a server where every look at the clock takes 100 µs: 1 ms holds a few.
+        let text = |s: &str| Text::new(s).expect("a text");
+        let calls: Vec<(Uuid, Op)> = state
+            .borrow()
+            .core
+            .roster()
+            .iter()
+            .map(|(id, p)| (p.uuid, Op::HeaderFooter { viewer: id, header: text("New"), footer: text("") }))
+            .collect();
+        host.drift_us = 100;
+        let until = host.now_us() + 1_000;
+        apply::run_until(&state, &mut host, calls, until);
+        let shown = |host: &FakeHost| {
+            host.players().iter().filter(|p| host.client(p.uuid).header.plain_text() == "New").count()
+        };
+        let waiting = state.borrow().waiting_ops.len();
+        assert!((1..40).contains(&waiting) && shown(&host) + waiting == 40, "{waiting} wait, {} shown", shown(&host));
+        // The next run carries out what waits before anything else.
+        pump(&state, &mut host, u32::MAX, true);
+        assert_eq!((state.borrow().waiting_ops.len(), shown(&host)), (0, 40));
+    }
+
+    #[test]
     fn tick_gap_line_names_the_longest_gap() {
         let state = RefCell::new(State::default());
         let mut host = FakeHost::new();
@@ -461,7 +506,8 @@ mod tests {
             tick(&state, &mut host);
             taken.push(players(&state));
         }
-        assert!(taken.get(1) > taken.first().map(|n| n * 3).as_ref(), "{taken:?}");
+        // Every operation looks at the clock too: 10 ms take in more than twice what 2 ms do.
+        assert!(taken.get(1) > taken.first().map(|n| n * 2).as_ref(), "{taken:?}");
     }
 
     #[test]
@@ -489,8 +535,8 @@ mod tests {
             tick(&state, &mut host);
             taken.push(players(&state));
         }
-        // 500 µs take in a twentieth of what 10 ms take in.
-        assert!(taken.first() > taken.get(1).map(|n| n * 10).as_ref(), "{taken:?}");
+        // 500 µs take in a fraction of what 10 ms take in (every operation looks at the clock too).
+        assert!(taken.first() > taken.get(1).map(|n| n * 5).as_ref(), "{taken:?}");
         // Out of its range the key stops the reload.
         assert!(configured("[debug]\nmax-us-per-tick = 0\n").1.is_err());
     }
