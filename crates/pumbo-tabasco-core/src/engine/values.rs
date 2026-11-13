@@ -35,6 +35,10 @@ pub struct Watched {
     needs: Needs,
     /// The rows its renders use, and whether each one is quiet.
     taken: Vec<(Key, bool)>,
+    /// The animations the last render in each scope showed, as bits: a new
+    /// frame of another animation (one in a branch the player does not see)
+    /// asks for no render there.
+    shown: std::cell::RefCell<std::collections::BTreeMap<Scope, u64>>,
 }
 
 /// What a watch gives back.
@@ -104,6 +108,18 @@ impl Core {
     /// render or a choice; `None` while one of them has no answer yet, so
     /// nothing flips from a raw placeholder to its value.
     pub(super) fn give(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
+        self.derived.take_shown();
+        let given = self.render_of(watch, slot, scope);
+        let shown = self.derived.take_shown();
+        let mut frames = watch.shown.borrow_mut();
+        match given {
+            Some(_) => frames.insert(scope, shown),
+            None => frames.remove(&scope),
+        };
+        given
+    }
+
+    fn render_of(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
         let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, owner(scope))) {
             Some(Known::Value(value)) => Fill::Value(value.clone()),
@@ -188,7 +204,7 @@ impl Core {
     fn store(&mut self, at: WatchKey, what: What, args: Vec<(String, String)>, needs: Needs) -> Vec<ModuleIn> {
         let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
         let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
-        let mut watch = Watched { what, args, per_viewer, needs, taken: Vec::new() };
+        let mut watch = Watched { what, args, per_viewer, needs, taken: Vec::new(), shown: Default::default() };
         let mut out = Vec::new();
         for scope in self.renders(at, &watch) {
             self.take(&mut watch, owner(scope));
@@ -262,10 +278,13 @@ impl Core {
         if moved.is_empty() {
             return;
         }
+        let bits = self.derived.moved_bits(before_ms, self.clock_ms);
         let mut asked = Vec::new();
         for (at, watch) in &self.watches {
             if watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
-                asked.extend(self.renders(*at, watch).into_iter().map(|scope| (*at, scope)));
+                let frames = watch.shown.borrow();
+                let shows = |scope: &Scope| frames.get(scope).is_none_or(|shown| shown & bits != 0);
+                asked.extend(self.renders(*at, watch).into_iter().filter(shows).map(|scope| (*at, scope)));
             }
         }
         for (at, scope) in asked {
@@ -313,6 +332,7 @@ impl Core {
         }
         for watch in self.watches.values_mut() {
             watch.taken.retain(|(key, _)| key.player != Some(id));
+            watch.shown.get_mut().remove(&Scope::Viewer(id));
         }
         self.values.forget(id);
     }

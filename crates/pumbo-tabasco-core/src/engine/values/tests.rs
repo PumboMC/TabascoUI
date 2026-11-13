@@ -460,3 +460,29 @@ fn frames_drop_under_load_instead_of_the_tick() {
         .collect();
     assert!(!headers.is_empty() && headers.iter().all(|h| h == "A 17"), "{headers:?}");
 }
+
+#[test]
+fn frames_of_a_branch_nobody_sees_ask_for_no_render() {
+    // A player of rank vip sees a fast animation, the others a plain text.
+    let tablist = "header = [\"%condition:vip%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+    let conditions = "[vip]\nall = [\"%x_rank% = vip\"]\nyes = \"%animation:fast%\"\nno = \"plain\"\n";
+    let fast = "[fast]\ninterval-ms = 100\nframes = [\"A\", \"B\"]\n";
+    let files = [("tablist.toml", tablist), ("conditions.toml", conditions), ("animations.toml", fast)];
+    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+    core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
+    join(&mut core, "Alfa", 1);
+    join(&mut core, "Beta", 2);
+    while let Some((ticket, requests)) = core.fetch(0, u32::MAX, true) {
+        let alfa = |r: &ValueRequest| r.player.and_then(|p| core.roster().get(p)).is_some_and(|p| p.name == "Alfa");
+        let replies =
+            requests.iter().map(|r| ValueReply::Value(if alfa(r) { "vip" } else { "guest" }.into())).collect();
+        core.values(ticket, replies, 0);
+    }
+    core.serve(u32::MAX);
+    for tick in 1..=10_u64 {
+        core.step(tick * 100, u32::MAX, true);
+        core.serve(u32::MAX);
+    }
+    // Ten frames, each a render for Alfa alone.
+    assert_eq!(core.frames(1_000).asked, 10);
+}
