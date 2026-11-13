@@ -1,7 +1,7 @@
 # L5: header and footer reach only the right players, and a header line with a
 # color, a font, a click and a hover inside a hover carries those fields in the
 # packet; names reach arrivals within 1.5 s after a world change and after a
-# respawn; `pt reload` of the same files sends nothing; a bot that stops
+# respawn; `ui reload` of the same files sends nothing; a bot that stops
 # reading does not slow the tick task; `plugin unload` takes header and names
 # off the bots and `plugin load` brings them back without a flagged packet.
 import asyncio, glob, os, re, shutil, sys
@@ -90,8 +90,8 @@ async def main():
         data = os.path.dirname(found[0])
         open(os.path.join(data, 'tablist.toml'), 'w').write(tablist())
         pos = s.mark()
-        await s.cmd('pt reload')
-        checks.add('pt reload takes the new tablist.toml', await s.found('Configuration reloaded', 10, pos))
+        await s.cmd('ui reload')
+        checks.add('ui reload takes the new tablist.toml', await s.found('Configuration reloaded', 10, pos))
         await asyncio.sleep(1.5)
         for b in bots:
             got = headers(b)
@@ -128,17 +128,17 @@ async def main():
         await asyncio.sleep(2)
         t0 = now()
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(3)
         quiet = [(b.name, n) for b in bots for t, n, f in b.log if t >= t0 and (
             n in ('tab_list', 'set_player_team', 'set_objective', 'set_score', 'set_display_objective')
             or (n == 'player_info_update' and f['actions'] & 0x20))]
-        checks.add(f'pt reload of the same files sends nothing {quiet[:6]}',
+        checks.add(f'ui reload of the same files sends nothing {quiet[:6]}',
                    await s.found('Configuration reloaded', 5, pos) and not quiet)
 
         open(os.path.join(data, 'tablist.toml'), 'w').write(tablist('"the_nether"'))
         t0 = now()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(2)
         hd = headers(delta, t0)
         checks.add('a disabled world: TbDelta in the nether gets an empty header',
@@ -155,7 +155,7 @@ async def main():
         pos = s.mark()
         for i in range(5):
             open(os.path.join(data, 'tablist.toml'), 'w').write(tablist('"the_nether"' if i % 2 else ''))
-            await s.cmd('pt reload')
+            await s.cmd('ui reload')
             await s.cmd(f'execute in {NETHER if i % 2 else OVERWORLD} run tp TbBeta 0.5 120 0.5')
             await asyncio.sleep(5)
         gaps = [int(g) for g in re.findall(r'tick gap max=(\d+) ms', s.text()[pos:])]
@@ -164,7 +164,7 @@ async def main():
         await asyncio.sleep(1)
 
         open(os.path.join(data, 'tablist.toml'), 'w').write(tablist())
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(2)
         t0 = now()
         await s.cmd('plugin unload pumbotabasco')

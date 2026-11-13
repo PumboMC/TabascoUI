@@ -3,7 +3,7 @@
 # `tb_l<n>` with the entry `§<n>` and a score per line; a changed line is two
 # team packets (the update and the entry joining again) and nothing else, also
 # after death and respawn; a new title is one update of the objective; a bot
-# that comes back gets the scoreboard built again; `/pt toggle scoreboard` of a
+# that comes back gets the scoreboard built again; `/ui toggle scoreboard` of a
 # bot without any node given hides his scoreboard, survives a restart of the
 # server and shows it again.
 #
@@ -84,7 +84,7 @@ async def main():
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'config.last-good'), recursive=True)[0])
         open(os.path.join(data, 'scoreboard.toml'), 'w').write(BOARD.format(title='&6L10'))
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('the scoreboard of the check is read', await s.found('Configuration reloaded', 10, pos))
         t0 = now()
         alfa, beta = bots = await join(port, 'TbAlfa', 'TbBeta')
@@ -108,7 +108,7 @@ async def main():
         # A new title is one update of the objective.
         open(os.path.join(data, 'scoreboard.toml'), 'w').write(BOARD.format(title='&bL10 again'))
         t2 = now()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(2.5)
         titles = {b.name: [w for w in board(b, t2) if w.startswith(('objective', 'slot', 'score', 'reset', 'create', 'remove'))]
                   for b in bots}
@@ -139,11 +139,11 @@ async def main():
         checks.add(f'... and shows it {lines(beta)}', len(lines(beta)) == 3 and beta.team_of.get('§0') == 'tb_l0')
         # TbAlfa hides it; nothing of it reaches him any more.
         t6 = now()
-        alfa.command('pt toggle scoreboard')
+        alfa.command('ui toggle scoreboard')
         await asyncio.sleep(1.5)
         hidden = board(alfa, t6)
         reply = said(alfa, t6)
-        checks.add(f'/pt toggle scoreboard of TbAlfa, who has no node given: {reply}',
+        checks.add(f'/ui toggle scoreboard of TbAlfa, who has no node given: {reply}',
                    any('hidden for TbAlfa' in r for r in reply))
         # A change of a line may still come before the removal.
         gone = hidden[hidden.index('objective remove tb_sb') + 1:] if 'objective remove tb_sb' in hidden else None
@@ -158,8 +158,8 @@ async def main():
         keys = {k.replace('-', ''): v for k, v in choices.items()}
         checks.add(f'data/players.json keeps it {choices}', keys.get(alfa.uuid) == ['scoreboard'])
         pos = s.mark()
-        await s.cmd('pt dump TbBeta')
-        checks.add('/pt dump TbBeta finds no difference', await s.found('The server has the same.', 5, pos))
+        await s.cmd('ui dump TbBeta')
+        checks.add('/ui dump TbBeta finds no difference', await s.found('The server has the same.', 5, pos))
         checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
     finally:
         for b in bots:
@@ -178,9 +178,9 @@ async def main():
                    not any(w.startswith('objective') for w in board(alfa, t8)) and 'tb_sb' not in alfa.objectives)
         checks.add('... and TbBeta gets his', built(board(beta, t8)))
         t9 = now()
-        alfa.command('pt toggle scoreboard')
+        alfa.command('ui toggle scoreboard')
         await asyncio.sleep(3)
-        checks.add(f'/pt toggle scoreboard again shows it to TbAlfa {said(alfa, t9)}',
+        checks.add(f'/ui toggle scoreboard again shows it to TbAlfa {said(alfa, t9)}',
                    built(board(alfa, t9)) and any('shows for TbAlfa' in r for r in said(alfa, t9)))
         checks.add('no packet a vanilla client rejects after the restart', not any(b.violations for b in bots))
         for b in bots:

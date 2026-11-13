@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · scoreboard.toml · the boards of the showcase
-#  Apply changes:  /pt reload
+#  Apply changes:  /ui reload
 # ══════════════════════════════════════════════════════════════
 
 disabled-worlds = []
@@ -22,7 +22,7 @@ lines = [
   "",
   "&8&oCareful, it is hot",
   "&8&m                            ",
-  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+  "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]
 
 [[boards]]
@@ -40,7 +40,7 @@ lines = [
   "",
   "&8&oMind the void",
   "&8&m                            ",
-  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+  "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]
 
 [[boards]]
@@ -72,5 +72,5 @@ lines = [
   "",
   " &#FFC27A▸ &7Players &f%pumbotabasco_online%&8/&7%server_max_players%",
   "&8&m                            ",
-  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+  "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]

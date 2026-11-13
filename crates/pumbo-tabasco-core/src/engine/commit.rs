@@ -1,5 +1,5 @@
 //! `commit`: the one way a configuration replaces the running one, at the
-//! start, on `/pt reload` and on `/pt import`.
+//! start, on `/ui reload` and on `/ui import`.
 
 use std::collections::BTreeMap;
 

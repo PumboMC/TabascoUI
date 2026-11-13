@@ -1,4 +1,4 @@
-//! `/pt dump <player>`: what a player holds, next to the server.
+//! `/ui dump <player>`: what a player holds, next to the server.
 
 use std::cell::RefCell;
 

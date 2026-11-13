@@ -1,4 +1,4 @@
-//! `/pt pack`: the pack of the images in `images/` (`ARCHITEKTURA` §10.2),
+//! `/ui pack`: the pack of the images in `images/` (`ARCHITEKTURA` §10.2),
 //! written to `pack/pumbotabasco.zip` and loose to `pack/files/`, and the
 //! three keys that make Pumpkin offer it to every player who joins. Pumpkin
 //! sends it in the configuration phase by itself; the plugin calls nothing
@@ -88,7 +88,7 @@ mod tests {
 
     const URL: &str = "https://example.com/packs/pumbotabasco.zip";
 
-    /// `images/<name>.png`: the header of a PNG of 8 × 8 in `color_type`, all `/pt pack` reads.
+    /// `images/<name>.png`: the header of a PNG of 8 × 8 in `color_type`, all `/ui pack` reads.
     fn add(dir: &Path, name: &str, color_type: u8) {
         let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
         png.extend([0, 0, 0, 8, 0, 0, 0, 8, 8, color_type, 0, 0, 0, 0, 0, 0, 0]);
@@ -114,7 +114,7 @@ mod tests {
         stack
     }
 
-    /// `/pt pack` from the console: the reply, line by line.
+    /// `/ui pack` from the console: the reply, line by line.
     fn run(stack: &mut Stack, dir: &Path) -> Vec<String> {
         let lang = crate::driver::lang("en");
         let allowed = |_: &str| true;

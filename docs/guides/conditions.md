@@ -222,4 +222,4 @@ no = "&#FF5A4F%pumbotabasco_ping%"
 - An outcome may show an animation, an image or another condition. An expression may compare the text of another condition: `%condition:slow% = slow`.
 - In a name, a name tag and a chat format, a condition is about the player the text is about, not about the one who looks.
 - A condition that shows itself, also through another one, is an error of the reload.
-- `/pt parse Steve %condition:ping%` shows the outcome for Steve.
+- `/ui parse Steve %condition:ping%` shows the outcome for Steve.

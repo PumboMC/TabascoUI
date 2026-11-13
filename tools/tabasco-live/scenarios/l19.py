@@ -5,8 +5,8 @@
 # changes every second; a second bot switches both to the other line. A pause
 # asked over IPC by another plugin (the measurement plugin) stops the line of
 # that bot for its seconds while the other plugin shows its own, and the line
-# comes back at once after it. `/pt toggle actionbar` stops it, the switch off
-# and `pt reload` too, and nothing goes after the end, no empty text either.
+# comes back at once after it. `/ui toggle actionbar` stops it, the switch off
+# and `ui reload` too, and nothing goes after the end, no empty text either.
 #
 #   python3 l19.py <version> <port> [work dir]
 import asyncio, glob, json, os, sys, time
@@ -51,7 +51,7 @@ async def reload(s, data, files):
     for file, text in files.items():
         open(os.path.join(data, file), 'w').write(text)
     pos = s.mark()
-    await s.cmd('pt reload')
+    await s.cmd('ui reload')
     return await s.found('Configuration reloaded', 5, pos)
 
 
@@ -64,7 +64,7 @@ async def main():
         await s.start()
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
         on = CONFIG.replace('actionbar = false', 'actionbar = true ')
-        checks.add('the action bar turned on with pt reload',
+        checks.add('the action bar turned on with ui reload',
                    await reload(s, data, {'config.toml': on, 'actionbar.toml': HUD, 'conditions.toml': CONDITIONS}))
         t0 = now()
         alfa = await join(port, 'TbAlfa')
@@ -79,7 +79,7 @@ async def main():
         checks.add(f'the same line again in time: {len(got)} packets in 10 s, gaps {min(g)}-{max(g)} s',
                    len(got) >= 6 and max(g) <= 1.6 and min(g) >= 1.3)
         # Conditions and values.
-        checks.add('two lines by condition read with pt reload', await reload(s, data, {'actionbar.toml': BARS}))
+        checks.add('two lines by condition read with ui reload', await reload(s, data, {'actionbar.toml': BARS}))
         t1 = now()
         await asyncio.sleep(3.5)
         alone = [text for _, text, _ in bars(alfa, t1 + 0.5)]
@@ -108,18 +108,18 @@ async def main():
         checks.add('TbBeta kept his line meanwhile', max(gaps(bars(beta, t3, t3 + 4))) <= 1.6)
         # Hidden by the player.
         t4 = now()
-        alfa.command('pt toggle actionbar')
+        alfa.command('ui toggle actionbar')
         await asyncio.sleep(0.5)
         t5 = now()
         await asyncio.sleep(3.5)
-        checks.add(f'/pt toggle actionbar: nothing more reaches TbAlfa {bars(alfa, t5)}', bars(alfa, t5) == [])
+        checks.add(f'/ui toggle actionbar: nothing more reaches TbAlfa {bars(alfa, t5)}', bars(alfa, t5) == [])
         said = [plain(f['content']) for t, n, f in alfa.log if n == 'system_chat' and t >= t4]
         checks.add(f'... and the reply says so {said}', any('hidden for TbAlfa' in r for r in said))
         t6 = now()
-        alfa.command('pt toggle actionbar')
+        alfa.command('ui toggle actionbar')
         checks.add('the same command shows it again within 1 s', await until(lambda: bars(alfa, t6), 1.5))
         # The switch off: nothing after the end.
-        checks.add('the action bar turned off with pt reload', await reload(s, data, {'config.toml': CONFIG}))
+        checks.add('the action bar turned off with ui reload', await reload(s, data, {'config.toml': CONFIG}))
         await asyncio.sleep(0.5)
         t7 = now()
         await asyncio.sleep(3.5)

@@ -1,6 +1,6 @@
 # Configuration
 
-The files live in `plugins/data/pumbotabasco/` and are written in [TOML](https://toml.io). Change them and run `/pt reload`. A reload applies all files or none: an error names the file and the key, and the running configuration stays. A key PumboTabasco does not know is a warning in the log.
+The files live in `plugins/data/pumbotabasco/` and are written in [TOML](https://toml.io). Change them and run `/ui reload`. A reload applies all files or none: an error names the file and the key, and the running configuration stays. A key PumboTabasco does not know is a warning in the log.
 
 This page lists every key. The [guides](guides/README.md) show how to build a look with them, and the [showcase](../examples/showcase/README.md) is a whole set of files to copy.
 
@@ -10,7 +10,7 @@ Three rules of TOML matter here:
 - A key written under a `[table]` belongs to that table. Keys of the whole file stay at the top, before the first table; the log hints at it when you put one below.
 - A key with a colon goes in quotes: `"pumboperms_meta:rank" = 5000`.
 
-At the start, a file with an error gives way to the last set of files that worked (`config.last-good/`). Without one, the feature of the broken file stays off until `/pt reload`.
+At the start, a file with an error gives way to the last set of files that worked (`config.last-good/`). Without one, the feature of the broken file stays off until `/ui reload`.
 
 ## Texts
 
@@ -18,7 +18,7 @@ Texts take `&` color codes (`&6`, `&l`, `&#f28c28`) and tags: `<red>`, `<#f28c28
 
 Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values never bring tags of their own: a value shows its `&` codes as colors and every `<` as text.
 
-`%namespace_key|fallback%` shows the fallback when the placeholder has no value: when its value is empty or nobody answers it. `%pumbotabasco_tps|?%`, `%pumboperms_meta:title|&7Guest%`, and `%namespace_key|%` for nothing at all. A fallback is text like the rest, with codes, tags and `{name}`, but without `%`; the first `|` starts it. The log and `/pt parse` still name a placeholder nobody answers.
+`%namespace_key|fallback%` shows the fallback when the placeholder has no value: when its value is empty or nobody answers it. `%pumbotabasco_tps|?%`, `%pumboperms_meta:title|&7Guest%`, and `%namespace_key|%` for nothing at all. A fallback is text like the rest, with codes, tags and `{name}`, but without `%`; the first `|` starts it. The log and `/ui parse` still name a placeholder nobody answers.
 
 A meta key that neither the player nor his groups have in PumboPerms (`%pumboperms_meta:<key>%`) is empty. Any other placeholder nobody answers, a typo for example, stays as written so you see it, or is left out with `placeholders.unresolved = "hide"`.
 
@@ -69,27 +69,27 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 
 `<img:name>` in any text shows the image `images/name.png` of the data folder: `<img:coin>` is `images/coin.png`. Players see images through a resource pack that PumboTabasco builds:
 
-1. Put PNG files with transparency (RGBA) into `images/`, at most 256 pixels each way. A name takes lower case letters, digits and `_ . -`. An image is as tall as its file; one taller than 9 pixels reaches into the lines around it, and `/pt pack` warns about it.
-2. Put the address where you will host the pack into `resource-pack.url` and run `/pt reload`.
-3. Run `/pt pack`. It writes `pack/pumbotabasco.zip`, and the same files loose in `pack/files/`, and prints the three keys of `[resource_pack.java]` for `pumpkin.toml`: `enabled = true`, `url` and `sha1`.
+1. Put PNG files with transparency (RGBA) into `images/`, at most 256 pixels each way. A name takes lower case letters, digits and `_ . -`. An image is as tall as its file; one taller than 9 pixels reaches into the lines around it, and `/ui pack` warns about it.
+2. Put the address where you will host the pack into `resource-pack.url` and run `/ui reload`.
+3. Run `/ui pack`. It writes `pack/pumbotabasco.zip`, and the same files loose in `pack/files/`, and prints the three keys of `[resource_pack.java]` for `pumpkin.toml`: `enabled = true`, `url` and `sha1`.
 4. Put `pack/pumbotabasco.zip` at the address, set the three keys in `pumpkin.toml` in place of the ones there, and restart the server. Pumpkin offers the pack to every player who joins.
 
-Each image is a character of the font `pumbotabasco:img`, given in the order of the names, so a new or removed image moves the others: after any change in `images/`, run `/pt pack`, put the new file at the address and set the new `sha1` before the next restart. A server with a resource pack of its own copies `pack/files/` into it instead. With `force = true` in `[resource_pack.java]` the server kicks a player who declines the pack; PumboTabasco cannot tell who declined it.
+Each image is a character of the font `pumbotabasco:img`, given in the order of the names, so a new or removed image moves the others: after any change in `images/`, run `/ui pack`, put the new file at the address and set the new `sha1` before the next restart. A server with a resource pack of its own copies `pack/files/` into it instead. With `force = true` in `[resource_pack.java]` the server kicks a player who declines the pack; PumboTabasco cannot tell who declined it.
 
-The first start writes `images/` with a `README.txt` and an example, `heart.png` (`<img:heart>`), and `pack/` with a `README.txt` about what `/pt pack` writes there. The example goes into the pack like your own images, so delete it when you do not need it. An example you deleted, a whole folder too, does not come back, and a folder that is already there gets no example.
+The first start writes `images/` with a `README.txt` and an example, `heart.png` (`<img:heart>`), and `pack/` with a `README.txt` about what `/ui pack` writes there. The example goes into the pack like your own images, so delete it when you do not need it. An example you deleted, a whole folder too, does not come back, and a folder that is already there gets no example.
 
-An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address. `/pt parse` shows a text without its images.
+An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address. `/ui parse` shows a text without its images.
 
 ## Export and import
 
-`/pt export` writes the running configuration to one JSON file, `export/pumbotabasco-<date>-<time>.json` (the time in UTC). It holds every config file as a tree of its keys (`files`), the JSON schema of each file with the description and the default of every key (`schema`), and the name and SHA-1 of each image (`images`). The images themselves are not in it: copy `images/` along, and run `/pt pack` on the other server.
+`/ui export` writes the running configuration to one JSON file, `export/pumbotabasco-<date>-<time>.json` (the time in UTC). It holds every config file as a tree of its keys (`files`), the JSON schema of each file with the description and the default of every key (`schema`), and the name and SHA-1 of each image (`images`). The images themselves are not in it: copy `images/` along, and run `/ui pack` on the other server.
 
-To bring such a file in, put it into `import/` and run `/pt import <file>`; `.json` may be left out. PumboTabasco checks the whole file first, like a reload, against the images now in `images/`:
+To bring such a file in, put it into `import/` and run `/ui import <file>`; `.json` may be left out. PumboTabasco checks the whole file first, like a reload, against the images now in `images/`:
 
 - A file with an error changes nothing, and the reply names the file and the key.
 - Otherwise the config files go to `backup/<date>-<time>/` as they are, and the files of the document take their place: keys in alphabetical order, each under its description. Comments you wrote yourself are only in the backup.
 - A config file the document lacks gets its shipped template.
-- The new files are read like `/pt reload`: players get only what changed.
+- The new files are read like `/ui reload`: players get only what changed.
 
 A document of another plugin, of another format or with a file PumboTabasco does not know is refused.
 
@@ -108,8 +108,8 @@ A document of another plugin, of another format or with a file PumboTabasco does
 | `placeholders.unresolved` | `"keep"` | A placeholder nobody answers and without a fallback: `keep` shows it as written, `hide` leaves it out. |
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
 | `resource-pack.url` | `""` | Where you host `pack/pumbotabasco.zip`, the pack of the images. Empty: images show nothing. See [Images](#images). |
-| `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/pt cpu` shows where the time goes. |
-| `commands.aliases` | `["pt"]` | Short names of `/pumbotabasco`. Change the list or clear it; `/pumbotabasco` always works. A name is lowercase letters and digits; one with other characters, `pumbotabasco` itself, a name given twice and a name of a command of Pumpkin or of another Pumbo plugin are left out with a warning. Pumpkin does not tell which commands other plugins registered, so do not use their names here. A change applies after a server restart: until then `/pt reload` keeps the commands of the start and says so in a warning. |
+| `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/ui cpu` shows where the time goes. |
+| `commands.aliases` | `["ui"]` | Short names of `/pumbotabasco`. Change the list or clear it; `/pumbotabasco` always works. A name is lowercase letters and digits; one with other characters, `pumbotabasco` itself, a name given twice and a name of a command of Pumpkin or of another Pumbo plugin are left out with a warning. Pumpkin does not tell which commands other plugins registered, so do not use their names here. A change applies after a server restart: until then `/ui reload` keeps the commands of the start and says so in a warning. |
 
 Switching `features.tablist` off and reloading gives every player the list the server sends.
 
@@ -159,7 +159,7 @@ What every player sees above the heads of the others. PumboTabasco keeps one tea
 | `color` | `"white"` | The color of the nick, one of the 16 named colors: `black`, `dark_blue`, `dark_green`, `dark_aqua`, `dark_red`, `dark_purple`, `gold`, `gray`, `dark_gray`, `blue`, `green`, `aqua`, `red`, `light_purple`, `yellow`, `white`. The colors of a prefix stay in the prefix: the client draws the nick in this color. |
 | `disabled-worlds` | `[]` | Worlds whose players have no name tag of PumboTabasco: `"the_nether"` or `"minecraft:the_nether"`. |
 
-A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one. When there is more work than time, name tags are the first to wait, and `/pt cpu` shows how many.
+A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one. When there is more work than time, name tags are the first to wait, and `/ui cpu` shows how many.
 
 With name tags on, players with the same order in the player list still stand by nick: the client orders them by the name of their team, and the team carries the nick.
 
@@ -193,7 +193,7 @@ lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%pumbotabasco_online%"]
 
 A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
 
-Builds before the first release with it called the scoreboard the sidebar. A `sidebar.toml` left in the folder is not read, and the log names it at the start and at `/pt reload`; `features.sidebar` in `config.toml` gets a warning that names `features.scoreboard`.
+Builds before the first release with it called the scoreboard the sidebar. A `sidebar.toml` left in the folder is not read, and the log names it at the start and at `/ui reload`; `features.sidebar` in `config.toml` gets a warning that names `features.scoreboard`.
 
 ## actionbar.toml
 
@@ -221,7 +221,7 @@ text = "<img:heart> <#fffffe>%pumbotabasco_online% online"
 
 A client fades the action bar 2 seconds after it got it, so PumboTabasco sends the same line again every 1.5 seconds, and a changed line at once. When the line ends (the player hides it, no bar holds, the feature goes off), nothing is sent: the client lets it fade within a second. Another plugin that shows its own action bar to a player can pause this one for some seconds (`INTEGRATION.md`).
 
-The text goes to the client exactly as written: no space, code or reset is added. A core shader of your resource pack can therefore find the line by a color of its own, such as `#fffffe` above, and move it anywhere on the screen. Images keep their own colors, as in every text. Players hide the line with `/pt toggle actionbar`.
+The text goes to the client exactly as written: no space, code or reset is added. A core shader of your resource pack can therefore find the line by a color of its own, such as `#fffffe` above, and move it anywhere on the screen. Images keep their own colors, as in every text. Players hide the line with `/ui toggle actionbar`.
 
 ## chat.toml
 
@@ -285,7 +285,7 @@ The message of a player that PumboAuth or PumboFilter holds (not logged in, in t
 
 ## Messages
 
-Every message of the plugin is in `lang/en.toml` and `lang/pl.toml`; `language` in `config.toml` picks the file. The first start writes both, with every text in that language: the replies of the commands and the help, the messages every Pumbo plugin shares included. Change a text and run `/pt reload`. A message you leave out of the file, or delete, keeps its built-in text, and `""` turns a message off.
+Every message of the plugin is in `lang/en.toml` and `lang/pl.toml`; `language` in `config.toml` picks the file. The first start writes both, with every text in that language: the replies of the commands and the help, the messages every Pumbo plugin shares included. Change a text and run `/ui reload`. A message you leave out of the file, or delete, keeps its built-in text, and `""` turns a message off.
 
 `prefix` starts every reply: `"&#f28c28PumboTabasco &8» "` in the shipped file, and `prefix = ""` gives replies without it. Texts take `&` codes; `{0}`, `{1}`, … are the values of a message and `{nl}` starts a new line.
 
@@ -294,7 +294,7 @@ prefix = ""
 command-no-permission = "&cYou can't do that here."
 ```
 
-When an update brings new messages, the next start adds them at the end of your file under a comment with the version, and leaves the texts you wrote as they are. A file you never changed follows the new version whole. A key the plugin no longer has, or one with a typo, is a warning in the log at the start and at `/pt reload`. A file with an error works like any other config file: `/pt reload` changes nothing, and a start uses the last file that worked.
+When an update brings new messages, the next start adds them at the end of your file under a comment with the version, and leaves the texts you wrote as they are. A file you never changed follows the new version whole. A key the plugin no longer has, or one with a typo, is a warning in the log at the start and at `/ui reload`. A file with an error works like any other config file: `/ui reload` changes nothing, and a start uses the last file that worked.
 
 ## animations.toml
 

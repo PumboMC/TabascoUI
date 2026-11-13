@@ -1,4 +1,4 @@
-//! `/pt version`: the plugin version, the Pumpkin it runs on, the
+//! `/ui version`: the plugin version, the Pumpkin it runs on, the
 //! workarounds that version needs and the state of PumpkinPIE.
 
 use pumbo_common::lang::Lang;

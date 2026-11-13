@@ -108,7 +108,7 @@ mod tests {
         }
     }
 
-    /// What `/pt dump` finds for a player: what the server lost, what only it has.
+    /// What `/ui dump` finds for a player: what the server lost, what only it has.
     fn dump(stack: &Stack, player: Uuid) -> (Vec<String>, Vec<String>) {
         let held = {
             let s = stack.state.borrow();
@@ -122,7 +122,7 @@ mod tests {
         stack.host.clients().flat_map(|(_, client)| client.broken.clone()).collect()
     }
 
-    /// `/pt reload` with another `scoreboard.toml`, then time for the switch.
+    /// `/ui reload` with another `scoreboard.toml`, then time for the switch.
     fn reload(stack: &mut Stack, scoreboard: &str) {
         let files = SHIPPED.iter().map(|(name, text)| (name.to_string(), (*text).to_string()));
         let files = files
@@ -227,7 +227,7 @@ mod tests {
             rank(s, "Alfa", "&a[Mod] ");
             s.ticks(120);
         });
-        part(&mut stack, "/pt reload with a new title and two lines", &|s| {
+        part(&mut stack, "/ui reload with a new title and two lines", &|s| {
             reload(s, "[[boards]]\ntitle = \"&bLobby\"\nlines = [\"&7Rank: &f{prefix}\", \"&7See you\"]\n");
         });
         part(&mut stack, "Alfa leaves and joins again", &|s| {

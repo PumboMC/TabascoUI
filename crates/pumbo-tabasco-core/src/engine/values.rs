@@ -52,7 +52,7 @@ fn owner(scope: Scope) -> Option<PlayerId> {
 }
 
 impl Core {
-    /// The module of a watch shows what `player` hid (`/pt toggle`).
+    /// The module of a watch shows what `player` hid (`/ui toggle`).
     fn skips(&self, module: usize, player: PlayerId) -> bool {
         let kind = self.modules.get(module).and_then(|m| m.toggle());
         kind.is_some_and(|kind| self.roster.hides(player, kind))

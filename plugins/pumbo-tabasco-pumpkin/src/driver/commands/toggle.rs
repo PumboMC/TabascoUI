@@ -1,4 +1,4 @@
-//! `/pt toggle <what> [player]`: a player hides a part of his screen, or
+//! `/ui toggle <what> [player]`: a player hides a part of his screen, or
 //! shows it again (`ARCHITEKTURA` §9). The choice is kept in
 //! `data/players.json` and lasts across restarts; the choice of another
 //! player needs `pumbotabasco:toggle.others`.
@@ -69,7 +69,7 @@ mod tests {
     use crate::testing::FakeHost;
     use crate::testing::scenario::Stack;
 
-    /// What a player has by default: `/pt` and his own toggle.
+    /// What a player has by default: `/ui` and his own toggle.
     const PLAYER: &[&str] = &["pumbotabasco:command", "pumbotabasco:toggle"];
 
     /// A data folder of its own for a test.
@@ -86,7 +86,7 @@ mod tests {
         stack
     }
 
-    /// `/pt <words>` of the player `nick`, who has the nodes `nodes`; the reply as text.
+    /// `/ui <words>` of the player `nick`, who has the nodes `nodes`; the reply as text.
     fn pt(stack: &mut Stack, dir: &Path, nick: &str, nodes: &[&str], words: &str) -> String {
         let lang = crate::driver::lang("en");
         let allowed = |node: &str| nodes.contains(&node);

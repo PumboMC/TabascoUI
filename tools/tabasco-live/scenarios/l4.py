@@ -1,4 +1,4 @@
-# L4: the first start writes the files; a broken config.toml and `pt reload`:
+# L4: the first start writes the files; a broken config.toml and `ui reload`:
 # the reply names the file and the key and the config stays; a restart with the
 # broken file starts from the last set that worked.
 import asyncio, glob, os, shutil, sys
@@ -27,15 +27,15 @@ async def main():
                    read('config.toml') == read('.generated', 'config.toml') == read('config.last-good', 'config.toml') == shipped)
         bots = [await join(port, 'TbAlfa')]
         pos = s.mark()
-        await s.cmd('pt dump TbAlfa')
-        checks.add('pt dump names what TbAlfa holds', await s.found('TbAlfa holds', 10, pos))
+        await s.cmd('ui dump TbAlfa')
+        checks.add('ui dump names what TbAlfa holds', await s.found('TbAlfa holds', 10, pos))
         pos = s.mark()
-        await s.cmd('pt resync TbAlfa')
-        checks.add('pt resync answers', await s.found('TbAlfa gets everything again', 10, pos))
+        await s.cmd('ui resync TbAlfa')
+        checks.add('ui resync answers', await s.found('TbAlfa gets everything again', 10, pos))
         open(os.path.join(data, 'config.toml'), 'w').write(BROKEN)
         pos = s.mark()
-        await s.cmd('pt reload')
-        checks.add('pt reload names the file and the key',
+        await s.cmd('ui reload')
+        checks.add('ui reload names the file and the key',
                    await s.found('config.toml: performance.max-ms-per-tick', 10, pos))
         checks.add('the last good set stays', read('config.last-good', 'config.toml') == shipped)
         checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
@@ -53,7 +53,7 @@ async def main():
         checks.add('the broken file stays for its owner', read('config.toml') == BROKEN)
         open(os.path.join(data, 'config.toml'), 'w').write('language = "pl"\n')
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('a fixed file reloads', await s.found('Configuration reloaded', 10, pos))
         checks.add('and becomes the last good set', read('config.last-good', 'config.toml') == 'language = "pl"\n')
     finally:

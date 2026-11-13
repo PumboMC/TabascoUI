@@ -10,7 +10,7 @@ use crate::api::{Kind, Player, PlayerId};
 pub struct Roster {
     slots: Vec<Slot>,
     free: Vec<u32>,
-    /// What players hid (`/pt toggle`), by UUID: kept while they are away.
+    /// What players hid (`/ui toggle`), by UUID: kept while they are away.
     hidden: BTreeSet<(Uuid, Kind)>,
 }
 

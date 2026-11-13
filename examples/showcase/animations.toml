@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · animations.toml · texts shown in turn
-#  Apply changes:  /pt reload
+#  Apply changes:  /ui reload
 #  Use one in any text as %animation:<name>%. Every player sees
 #  the same frame at the same time.
 # ══════════════════════════════════════════════════════════════

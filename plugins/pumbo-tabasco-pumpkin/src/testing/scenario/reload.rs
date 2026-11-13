@@ -1,4 +1,4 @@
-//! An actor for the owner: `/pt reload` with one of a few configurations,
+//! An actor for the owner: `/ui reload` with one of a few configurations,
 //! between the acts of players. A broken one changes nothing.
 
 use pumbo_tabasco_core::api::config::Candidate;

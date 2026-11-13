@@ -25,8 +25,8 @@
 - **A title over up to 15 lines** on the right of the screen. Each player gets his own, with his values.
 - **Boards by condition.** A player sees the first board whose condition holds for him, and no scoreboard when none does.
 - **No flicker.** A changed line updates that line alone; the scoreboard is never built again for a change.
-- **Built again after a rejoin**, and repaired with `/pt resync`.
-- **Players hide it** with `/pt toggle scoreboard`. The choice lasts across restarts.
+- **Built again after a rejoin**, and repaired with `/ui resync`.
+- **Players hide it** with `/ui toggle scoreboard`. The choice lasts across restarts.
 
 ## The action bar
 
@@ -37,7 +37,7 @@ Off in the shipped file; `features.actionbar = true` turns it on.
 - **Made for a HUD.** The text goes out exactly as written, so a core shader of the resource pack can find it by a color of its own and move it anywhere on the screen.
 - **No empty line at the end.** When the line ends, nothing is sent and the client lets it fade.
 - **Room for other plugins.** A plugin that shows its own action bar to a player asks PumboTabasco to pause his for some seconds (`INTEGRATION.md`); after the pause the line comes back at once.
-- **Players hide it** with `/pt toggle actionbar`. The choice lasts across restarts.
+- **Players hide it** with `/ui toggle actionbar`. The choice lasts across restarts.
 
 ## Chat
 
@@ -73,15 +73,15 @@ Off in the shipped file; `features.chat = true` turns it on.
 
 - **A budget per tick.** Each tick PumboTabasco works for at most `performance.max-ms-per-tick` and leaves the rest for the next tick.
 - **What waits first.** When there is more work than time, name tags fall behind first, then names in the list. What a joining player gets first, his own header, scoreboard and name tag included, and the screen of each player go before them.
-- **`/pt cpu`** shows where the time goes and what waits, class by class.
+- **`/ui cpu`** shows where the time goes and what waits, class by class.
 
 ## Reloads and repairs
 
-- **`/pt reload`** applies all files or none. An error names the file and the key, and the running configuration stays.
+- **`/ui reload`** applies all files or none. An error names the file and the key, and the running configuration stays.
 - **No flicker on reload.** A player keeps what he sees until the new texts have all their values, at most 2 seconds, and then gets only what changed.
 - **A broken file at the start** gives way to the last set that worked.
-- **`/pt parse`** shows a text the way a player sees it and lists what nobody answered.
-- **`/pt dump`** and **`/pt resync`** show and repair what a client holds.
+- **`/ui parse`** shows a text the way a player sees it and lists what nobody answered.
+- **`/ui dump`** and **`/ui resync`** show and repair what a client holds.
 
 ## Players on Bedrock
 
@@ -90,7 +90,7 @@ The player list, the name tags and the scoreboard of a Bedrock player stay as th
 ## Images
 
 - **Images in any text.** `<img:coin>` in a text of the files shows `images/coin.png`: in the header and footer, names, name tags, the scoreboard and the formats of chat.
-- **A pack built for you.** `/pt pack` builds the resource pack of `images/` and prints the three keys for `pumpkin.toml`. Pumpkin offers the pack to every player who joins.
+- **A pack built for you.** `/ui pack` builds the resource pack of `images/` and prints the three keys for `pumpkin.toml`. Pumpkin offers the pack to every player who joins.
 - **Or in your own pack.** `pack/files/` holds the same files, to copy into the resource pack of the server.
 - **The color of the picture.** An image keeps its own colors in any colored text.
 - **Only your texts.** A player cannot show an image in chat: images use a font of their own.
@@ -98,8 +98,8 @@ The player list, the name tags and the scoreboard of a Bedrock player stay as th
 
 ## Export and import
 
-- **The whole configuration in one file.** `/pt export` writes every config file and its schema into one JSON file in `export/`, with the name and SHA-1 of each image.
-- **Checked before anything changes.** `/pt import` checks the whole file first, like a reload. A file with an error changes nothing and the reply names the file and the key.
+- **The whole configuration in one file.** `/ui export` writes every config file and its schema into one JSON file in `export/`, with the name and SHA-1 of each image.
+- **Checked before anything changes.** `/ui import` checks the whole file first, like a reload. A file with an error changes nothing and the reply names the file and the key.
 - **A backup of the old files.** The files an import replaces go to `backup/`, a folder per import.
 - **Comments at every key.** The imported files get the description of each key above it.
 - **Only the difference on the screen.** Players get only what the import changed, as after a reload.

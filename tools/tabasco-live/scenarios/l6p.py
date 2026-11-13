@@ -1,7 +1,7 @@
 # L6p: ranks straight from a real PumboPerms 1.1.0, with the shipped
 # tablist.toml, its footer asking PumpkinPIE for `%player_ping%`. Without
 # PumpkinPIE: the names in the packets carry the rank prefix
-# (`{prefix}{name}`), the order packets carry 100, 10 and 0, `/pt
+# (`{prefix}{name}`), the order packets carry 100, 10 and 0, `/ui
 # parse` shows the values of PumboPerms, the log says PumpkinPIE is missing,
 # and a new group of a player changes its name and order within 5 s. With
 # PumpkinPIE: no `pumboperms_*` line goes to it, `%player_ping%` does.
@@ -59,7 +59,7 @@ async def server(name_, version, port, work, perms, pie):
     await s.start()
     data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
     open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST)
-    await s.cmd('pt reload')
+    await s.cmd('ui reload')
     bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')
     return s, bots, data
 
@@ -79,9 +79,9 @@ async def with_perms(checks, version, port, work):
         checks.add(f'{tag}: the log says PumpkinPIE is missing', bool(s.lines_since(0, 'PumpkinPIE is not installed')))
         checks.add(f'{tag}: the log says how PumboPerms answers', bool(s.lines_since(0, 'asks PumboPerms .* for ranks directly')))
         pos = s.mark()
-        await s.cmd('pt parse TbAlfa %pumboperms_prefix% %pumboperms_weight% %pumboperms_rank%')
+        await s.cmd('ui parse TbAlfa %pumboperms_prefix% %pumboperms_weight% %pumboperms_rank%')
         seen = await s.found('TbAlfa sees: [Admin] 100 admin', 5, pos)
-        checks.add(f'{tag}: /pt parse shows the values {s.lines_since(pos, "sees")[:1]}', seen)
+        checks.add(f'{tag}: /ui parse shows the values {s.lines_since(pos, "sees")[:1]}', seen)
         await s.cmd('pp user TbGamma parent set vip')
         await asyncio.sleep(5.5)
         checks.add(f'{tag}: a new group changes the order within 5 s ({order(alfa, gamma.uuid)})', order(alfa, gamma.uuid) == 10)
@@ -90,7 +90,7 @@ async def with_perms(checks, version, port, work):
         config = os.path.join(data, 'config.toml')
         fast = re.sub(r'(pumboperms_\w+) = 5000', r'\1 = 50', open(config).read())
         open(config, 'w').write(fast)
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(6)
         costs = fills(s.text()[pos:])[-200:]
         median = statistics.median(c for _, c in costs) if costs else None
@@ -143,7 +143,7 @@ async def without_perms(checks, version, port, work, pie):
         names = [name(gamma, b.uuid) for b in bots]
         checks.add(f'{tag}: names are the bare nicks {names}', names == ['TbAlfa', 'TbBeta', 'TbGamma'])
         open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.replace('"&6&lMy server",', '"&6&lMy server %pumboperms_rank%",'))
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(3)
         heads = [plain(f['header']) for t, n, f in alfa.log if n == 'tab_list']
         checks.add(f'{tag}: %pumboperms_rank% in the header stays as written {heads[-1:]}',

@@ -1,5 +1,5 @@
 # L6: with PumpkinPIE the header and the names show its values; without it the
-# placeholders stay as written and the log has one line about it; `/pt parse`
+# placeholders stay as written and the log has one line about it; `/ui parse`
 # by a bot, for a text with a color, a font, a click and a hover in a hover,
 # gives a system message with those fields.
 #
@@ -44,14 +44,14 @@ async def run(checks, version, port, work, with_pie):
         alfa, beta = bots
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'config.last-good'), recursive=True)[0])
         open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST)
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(3)
         if with_pie:
             checks.add(f'{tag}: the header shows the value of PumpkinPIE ({header(alfa)!r})', header(alfa) == 'L6 2 online')
             checks.add(f'{tag}: names show it ({shown(alfa, beta.uuid)!r})', shown(alfa, beta.uuid) == 'TbBeta TbBeta')
             await s.cmd('op TbAlfa')
             await asyncio.sleep(0.5)
-            alfa.command('pt parse TbAlfa ' + PARSE)
+            alfa.command('ui parse TbAlfa ' + PARSE)
             await asyncio.sleep(1.5)
             chat = [f['content'] for t, n, f in alfa.log if n == 'system_chat' and not f['overlay']]
             line = next((c for c in chat if plain(c) == 'Spawn TbAlfa'), None)
@@ -62,7 +62,7 @@ async def run(checks, version, port, work, with_pie):
                     deep = [plain(x['hover_event'].get('value')) for _, x in texts(hover.get('value')) if x.get('hover_event')]
                     fields.append((st.get('color'), st.get('font'), click.get('command'), plain(hover.get('value')), deep))
             want = ('red', 'minecraft:uniform', '/spawn', 'Go mid', ['deep'])
-            checks.add(f'{tag}: /pt parse gives the fields of the plan {fields}', bool(fields) and all(f == want for f in fields))
+            checks.add(f'{tag}: /ui parse gives the fields of the plan {fields}', bool(fields) and all(f == want for f in fields))
             replies = [plain(c) for c in chat]
             checks.add(f'{tag}: and says every placeholder has an answer', any('Every placeholder has an answer' in r for r in replies))
         else:

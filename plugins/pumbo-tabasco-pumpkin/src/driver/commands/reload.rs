@@ -1,4 +1,4 @@
-//! `/pt reload`: the files as they are now, applied whole or not at all.
+//! `/ui reload`: the files as they are now, applied whole or not at all.
 
 use std::cell::RefCell;
 use std::path::Path;

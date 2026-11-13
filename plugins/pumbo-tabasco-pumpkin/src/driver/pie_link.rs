@@ -1,6 +1,6 @@
 //! The link to PumpkinPIE (`ARCHITEKTURA` §7.1): found by a ping from the tick
 //! task, the first one 1 s after the start and then every 10 s while it is
-//! missing; another protocol is one warning and no more tries until `/pt
+//! missing; another protocol is one warning and no more tries until `/ui
 //! reload`. Questions go in one batch, one line per placeholder and player,
 //! each in its own interval: a placeholder PumpkinPIE does not know costs one
 //! line and never holds back the others of its namespace.
@@ -105,7 +105,7 @@ impl PieLink {
             }
             Heard::Pong { protocol, version } => {
                 let line = format!(
-                    "PumboTabasco: PumpkinPIE {version} speaks protocol {protocol}, this version speaks {}; placeholders stay as written until /pt reload",
+                    "PumboTabasco: PumpkinPIE {version} speaks protocol {protocol}, this version speaks {}; placeholders stay as written until /ui reload",
                     pie::PROTOCOL
                 );
                 host.log(Level::Warn, &line);
@@ -118,7 +118,7 @@ impl PieLink {
         };
     }
 
-    /// `/pt reload`: another try with a PumpkinPIE of another protocol.
+    /// `/ui reload`: another try with a PumpkinPIE of another protocol.
     pub fn reset(&mut self) {
         if matches!(self.seen, Seen::Other(..)) {
             self.seen = Seen::NotYet;

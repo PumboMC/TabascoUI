@@ -1,4 +1,4 @@
-//! `/pt export`: the running configuration as one document in `export/`
+//! `/ui export`: the running configuration as one document in `export/`
 //! (`ARCHITEKTURA` §8.5), with the schema of every file and the names and
 //! SHA-1 of the images; the images stay in `images/`.
 

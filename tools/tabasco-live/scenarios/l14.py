@@ -1,7 +1,7 @@
 # L14: export and import. The shipped files with fixed texts in place of the
-# ping and the number online, two bots. `pt export` writes one JSON document
+# ping and the number online, two bots. `ui export` writes one JSON document
 # with every config file and its schema; the first line of the header changes
-# in it, and `pt import` of that document writes the files (the new header,
+# in it, and `ui import` of that document writes the files (the new header,
 # a comment above each key), keeps the old files in `backup/`, and the bots
 # get only the difference: one header each, no team, no name, no scoreboard
 # line. A document with an error changes no file.
@@ -54,17 +54,17 @@ async def main():
                 text = text.replace(raw, fixed)
             open(os.path.join(data, name), 'w').write(text)
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('the fixed texts reload', await s.found('Configuration reloaded', 5, pos))
         bots = list(await join(port, 'TbAlfa', 'TbBeta'))
         await asyncio.sleep(3)
         pos = s.mark()
-        await s.cmd('pt export')
+        await s.cmd('ui export')
         line = await s.wait_for('Exported to ', 5, pos)
         print(f'  {line.strip()}')
         path = re.search(r'Exported to (export/pumbotabasco-[0-9-]+\.json)', line)
         document = json.load(open(os.path.join(data, path.group(1)))) if path else {}
-        checks.add(f'pt export writes one document with every file and its schema ({path and path.group(1)})',
+        checks.add(f'ui export writes one document with every file and its schema ({path and path.group(1)})',
                    document.get('format') == 1 and document.get('plugin') == 'PumboTabasco'
                    and sorted(document.get('files', {})) == sorted(FILES)
                    and sorted(document.get('schema', {})) == sorted(FILES)
@@ -77,10 +77,10 @@ async def main():
         json.dump(changed, open(os.path.join(data, 'import', 'changed.json'), 'w'))
         before = files_of(data)
         mark, pos = now(), s.mark()
-        await s.cmd('pt import changed.json')
+        await s.cmd('ui import changed.json')
         line = await s.wait_for('Imported ', 5, pos)
         print(f'  {line.strip()}')
-        checks.add('pt import reads the files again', await s.found('Configuration reloaded', 5, pos))
+        checks.add('ui import reads the files again', await s.found('Configuration reloaded', 5, pos))
         backup = re.search(r'are in (backup/[0-9-]+/)', line)
         kept = files_of(os.path.join(data, backup.group(1))) if backup else {}
         checks.add(f'a copy of every old file in {backup and backup.group(1)}', kept == before and len(kept) == 7)
@@ -102,7 +102,7 @@ async def main():
         json.dump(broken, open(os.path.join(data, 'import', 'broken.json'), 'w'))
         before, folders = files_of(data), sorted(os.listdir(os.path.join(data, 'backup')))
         mark, pos = now(), s.mark()
-        await s.cmd('pt import broken')
+        await s.cmd('ui import broken')
         refused = await s.found('Nothing was imported, the file has an error: tablist.toml: header[0]', 5, pos)
         await asyncio.sleep(2)
         checks.add('a document with an error is refused with its file and key, and changes no file',

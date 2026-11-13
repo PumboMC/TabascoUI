@@ -24,14 +24,14 @@ Without PumboPerms every player has the badge of `player` and a white nick. With
 
 ## Copy it
 
-1. Stop the server, or be ready for `/pt reload`. Keep a copy of your own files.
+1. Stop the server, or be ready for `/ui reload`. Keep a copy of your own files.
 2. Copy the seven `.toml` files and the `images` folder into `plugins/data/pumbotabasco/`, over the files there.
 3. In `config.toml`, put the address where the pack will be into `resource-pack.url`, for example `https://example.com/pumbotabasco.zip`.
-4. Start the server (or run `/pt reload`), then run `/pt pack`. It writes `pack/pumbotabasco.zip` and prints three keys.
+4. Start the server (or run `/ui reload`), then run `/ui pack`. It writes `pack/pumbotabasco.zip` and prints three keys.
 5. Put `pack/pumbotabasco.zip` at the address. Set the three printed keys under `[resource_pack.java]` in `pumpkin.toml` and restart the server.
 6. Join and accept the pack. Without it the images show as empty boxes.
 
-`/pt pack` warns that the three logo images are taller than a line. That is meant: the logo covers four lines of the header.
+`/ui pack` warns that the three logo images are taller than a line. That is meant: the logo covers four lines of the header.
 
 ## Ranks
 
@@ -76,7 +76,7 @@ The showcase does not use the prefix of a group: the badge is an image, and a pr
 
 ## The warnings at the reload
 
-`/pt reload` prints three warnings with these files:
+`/ui reload` prints three warnings with these files:
 
 | Key | Why |
 | --- | --- |
@@ -84,7 +84,7 @@ The showcase does not use the prefix of a group: the badge is an image, and a pr
 | `nametags.toml: prefix` | the badge is brighter for a second in five |
 | `nametags.toml: suffix` | the crown turns once a second, and the health is asked once a second |
 
-A name in the list and a name tag are the same for everyone who sees them, so each new frame goes to every player for every player. With 20 players that is fine. With 200 it is a lot of traffic, and PumboTabasco lets name tags and names fall behind to keep the server smooth (`/pt cpu` shows it). For a big server take the motion out of these three texts:
+A name in the list and a name tag are the same for everyone who sees them, so each new frame goes to every player for every player. With 20 players that is fine. With 200 it is a lot of traffic, and PumboTabasco lets name tags and names fall behind to keep the server smooth (`/ui cpu` shows it). For a big server take the motion out of these three texts:
 
 ```toml
 # tablist.toml
@@ -114,4 +114,4 @@ The reload is then free of warnings. The header, the footer and the scoreboard g
 
 - Replace `images/logo.png`, `logo_hop1.png` and `logo_hop2.png` with your logo, and the words in the `title` and `tips` animations with your own.
 - Draw your own badges: [Rank badges](../../docs/guides/rank-badges.md).
-- After any change in `images/`, run `/pt pack` again, put the new file at the address and set the new `sha1` before the next restart.
+- After any change in `images/`, run `/ui pack` again, put the new file at the address and set the new `sha1` before the next restart.

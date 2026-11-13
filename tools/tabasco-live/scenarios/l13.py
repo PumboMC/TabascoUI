@@ -1,5 +1,5 @@
 # L13: images. Two PNG files in `images/`, the address of the pack in
-# `config.toml` and both images in the header; `pt pack` writes the pack and
+# `config.toml` and both images in the header; `ui pack` writes the pack and
 # prints the three keys of `[resource_pack.java]`. `unzip -t` passes on the
 # written file and `shasum` gives the printed SHA-1. The keys go into
 # `pumpkin.toml` in place of the ones there, then a restart: a bot gets the
@@ -84,10 +84,10 @@ async def main():
         tablist = open(os.path.join(ASSETS, 'tablist.toml')).read().replace('"&6&lMy server",', HEADER, 1)
         open(os.path.join(data, 'tablist.toml'), 'w').write(tablist)
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('the address and the images reload', await s.found('Configuration reloaded', 5, pos))
         pos = s.mark()
-        await s.cmd('pt pack')
+        await s.cmd('ui pack')
         await s.found('sha1 = ', 5, pos)
         reply = s.text()[pos:]
         print('  ' + '\n  '.join(reply.strip().splitlines()[:12]))
@@ -95,10 +95,10 @@ async def main():
         # Simple TOML values read as JSON: `true`, and basic strings without escapes.
         keys = {k: json.loads(v) for k, v in (line.split(' = ', 1) for line in lines)}
         written = re.search(r'Wrote pack/pumbotabasco\.zip \(images: 2, SHA-1 ([0-9a-f]{40})\)', reply)
-        checks.add(f'pt pack prints enabled, url and sha1 {keys}',
+        checks.add(f'ui pack prints enabled, url and sha1 {keys}',
                    keys.get('enabled') is True and keys.get('url') == url and written
                    and keys.get('sha1') == written.group(1))
-        checks.add('pt pack warns about force = true', 'force = true' in reply)
+        checks.add('ui pack warns about force = true', 'force = true' in reply)
         checks.add('the log names the image taller than a line', bool(s.lines_since(pos, r'images/logo\.png is 12 px tall')))
         zip_path = os.path.join(data, 'pack', 'pumbotabasco.zip')
         test = subprocess.run(['unzip', '-t', zip_path], capture_output=True, text=True)

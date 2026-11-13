@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · conditions.toml · texts by values and rights
-#  Apply changes:  /pt reload
+#  Apply changes:  /ui reload
 #  Use one in any text as %condition:<name>%, or by its name in
 #  `when` of a design, a board or a chat format.
 # ══════════════════════════════════════════════════════════════

@@ -1,4 +1,4 @@
-//! `/pt resync <player>`: the client of a player gets everything again, after
+//! `/ui resync <player>`: the client of a player gets everything again, after
 //! another plugin reset its scoreboard, for instance.
 
 use std::cell::RefCell;

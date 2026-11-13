@@ -1,4 +1,4 @@
-//! Where the time of the plugin goes (`/pt cpu`, `ARCHITEKTURA` §5.2): the
+//! Where the time of the plugin goes (`/ui cpu`, `ARCHITEKTURA` §5.2): the
 //! driver splits every run of the tick task and of a handler into phases, by
 //! the clock of the host.
 

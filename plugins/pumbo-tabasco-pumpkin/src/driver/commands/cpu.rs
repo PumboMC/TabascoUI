@@ -1,4 +1,4 @@
-//! `/pt cpu`: where the time of the plugin goes and what waits, class by
+//! `/ui cpu`: where the time of the plugin goes and what waits, class by
 //! class (`ARCHITEKTURA` §3.7, §5.2).
 
 use std::cell::RefCell;
@@ -90,7 +90,7 @@ mod tests {
     use crate::driver::commands::{self, Sender};
     use crate::testing::scenario::Stack;
 
-    /// `/pt cpu` from the console, as text.
+    /// `/ui cpu` from the console, as text.
     fn cpu(stack: &mut Stack) -> String {
         let lang = crate::driver::lang("en");
         let allowed = |_: &str| true;

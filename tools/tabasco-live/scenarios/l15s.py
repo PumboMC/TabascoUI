@@ -3,7 +3,7 @@
 # set) with `@<nick>` of every other bot: after the first two join, after a
 # third joins (in the lists of the others) and after it leaves (out of them
 # again). Each list is one waiting call of the tick task, timed in the debug
-# log. With `highlight = ""` and `pt reload` a new bot brings no packet.
+# log. With `highlight = ""` and `ui reload` a new bot brings no packet.
 #
 #   python3 l15s.py <version> <port> [work dir]
 import asyncio, glob, os, re, sys, time
@@ -40,7 +40,7 @@ async def until(cond, timeout):
 async def reload(s, data, file, text):
     open(os.path.join(data, file), 'w').write(text)
     pos = s.mark()
-    await s.cmd('pt reload')
+    await s.cmd('ui reload')
     return await s.found('Configuration reloaded', 5, pos)
 
 
@@ -52,7 +52,7 @@ async def main():
     try:
         await s.start()
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
-        checks.add('chat turned on with pt reload', await reload(s, data, 'config.toml', CONFIG))
+        checks.add('chat turned on with ui reload', await reload(s, data, 'config.toml', CONFIG))
         alfa, beta = await join(port, 'TbAlfa', 'TbBeta')
         bots += [alfa, beta]
         both = lambda a, b: offered(alfa) == a and offered(beta) == b
@@ -75,7 +75,7 @@ async def main():
         # The highlight off: no list goes any more.
         before = {b.name: len(packets(b)) for b in (alfa, beta)}
         off = CHAT.replace('highlight = "&e"', 'highlight = ""  ')
-        checks.add('mentions turned off with pt reload', await reload(s, data, 'chat.toml', off))
+        checks.add('mentions turned off with ui reload', await reload(s, data, 'chat.toml', off))
         delta = await join(port, 'TbDelta')
         bots.append(delta)
         await asyncio.sleep(3)

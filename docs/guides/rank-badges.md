@@ -1,6 +1,6 @@
 # Rank badges
 
-A badge is a small picture you draw yourself. You put the PNG file into `images/`, build the pack with `/pt pack`, and write `<img:name>` where the badge should stand. This page goes from an empty folder to a badge for each rank in the player list, above heads, on the scoreboard and in chat.
+A badge is a small picture you draw yourself. You put the PNG file into `images/`, build the pack with `/ui pack`, and write `<img:name>` where the badge should stand. This page goes from an empty folder to a badge for each rank in the player list, above heads, on the scoreboard and in chat.
 
 The files of this page are in the [showcase](../../examples/showcase/README.md): `images/owner.png`, `admin.png`, `mod.png`, `vip.png` and `player.png`.
 
@@ -31,7 +31,7 @@ Give all badges the same width, and the nicks after them line up.
 
 Three more things about how the game places an image:
 
-- **A taller image grows upward.** Its bottom row always sits one pixel below the feet of the letters, and the rest goes up. An image up to 9 pixels tall stays in its line. A taller one reaches into the lines above it, and `/pt pack` warns about it. That is how a logo covers several lines of the header: the logo of the showcase is 34 pixels tall, stands on the fourth line and has three empty lines above it.
+- **A taller image grows upward.** Its bottom row always sits one pixel below the feet of the letters, and the rest goes up. An image up to 9 pixels tall stays in its line. A taller one reaches into the lines above it, and `/ui pack` warns about it. That is how a logo covers several lines of the header: the logo of the showcase is 34 pixels tall, stands on the fourth line and has three empty lines above it.
 - **Empty columns on the right do not count.** The game cuts them off and adds one pixel of space after every image. For more space, write a space in the text.
 - **The image keeps its own colors**, whatever the color of the text around it. Styles do reach it: inside bold text the game draws the image twice, one pixel apart, and inside underlined text it gets a line. Put the image before the style code: `<img:coin>&l Shop`, not `&l<img:coin> Shop`.
 
@@ -47,8 +47,8 @@ Players see images through a resource pack. PumboTabasco builds it; you host one
    url = "https://example.com/pumbotabasco.zip"
    ```
 
-   Run `/pt reload`. While this address is empty, images are off and `<img:…>` shows nothing.
-3. Run `/pt pack`. It writes `pack/pumbotabasco.zip` and prints three keys:
+   Run `/ui reload`. While this address is empty, images are off and `<img:…>` shows nothing.
+3. Run `/ui pack`. It writes `pack/pumbotabasco.zip` and prints three keys:
 
    ```toml
    enabled = true
@@ -61,7 +61,7 @@ Players see images through a resource pack. PumboTabasco builds it; you host one
 
 Pumpkin now offers the pack to every player who joins. A player who declines it sees an empty box in place of each image. With `force = true` in the same section the server kicks a player who declines.
 
-**After every change in `images/`, do the round again**: `/pt pack`, the new file to the address, the new `sha1` into `pumpkin.toml`, a restart. Each image is a character of a font, given out in the order of the file names, so a new or removed image moves the ones after it. Players who still have the old pack would see the wrong pictures. A new image whose name sorts after all the others moves nothing: `zz_event.png` is safe to add on a running server, and shows after the next round.
+**After every change in `images/`, do the round again**: `/ui pack`, the new file to the address, the new `sha1` into `pumpkin.toml`, a restart. Each image is a character of a font, given out in the order of the file names, so a new or removed image moves the ones after it. Players who still have the old pack would see the wrong pictures. A new image whose name sorts after all the others moves nothing: `zz_event.png` is safe to add on a running server, and shows after the next round.
 
 If the server already has a resource pack of its own, do not host two. `pack/files/` holds the same files loose: copy that folder into your pack and build your pack as before.
 

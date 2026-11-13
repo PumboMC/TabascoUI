@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · actionbar.toml · a line above the hotbar
-#  Apply changes:  /pt reload   (switch it on: features.actionbar in config.toml)
+#  Apply changes:  /ui reload   (switch it on: features.actionbar in config.toml)
 #  Texts take &-codes, &#rrggbb, tags, images (<img:name>) and animations.
 # ══════════════════════════════════════════════════════════════
 

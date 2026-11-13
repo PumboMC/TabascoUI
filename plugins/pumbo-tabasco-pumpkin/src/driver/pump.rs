@@ -97,7 +97,7 @@ enum Work {
 
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
 /// spent. `from_tick` is false in a run from a handler. The run counts for
-/// `/pt cpu`.
+/// `/ui cpu`.
 pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool) {
     let mut lap = Lap::new(host.now_us());
     if pump_on(state, host, budget_us, from_tick, &mut lap) {

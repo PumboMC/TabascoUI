@@ -21,7 +21,7 @@ fn page(name: &str) -> String {
 fn docs_name_every_command_and_key() {
     let commands_page = page("commands.md");
     for sub in commands::tree(None).subs() {
-        assert!(commands_page.contains(&format!("`/pt {}", sub.name)), "docs/commands.md lacks /pt {}", sub.name);
+        assert!(commands_page.contains(&format!("`/ui {}", sub.name)), "docs/commands.md lacks /ui {}", sub.name);
         let node = format!("`pumbotabasco:{}`", sub.action);
         assert!(commands_page.contains(&node), "docs/commands.md lacks {node}");
     }
