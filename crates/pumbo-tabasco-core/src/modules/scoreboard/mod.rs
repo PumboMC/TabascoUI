@@ -68,6 +68,11 @@ impl Module for Scoreboard {
         out
     }
 
+    /// Each viewer gets his own title and lines.
+    fn each_viewer(&self, _key: &str) -> bool {
+        true
+    }
+
     fn when(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         config.boards.iter().enumerate().map(|(b, board)| (format!("boards[{b}].when"), board.when.clone())).collect()

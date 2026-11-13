@@ -111,6 +111,8 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
             if let Some(template) = meaning::template(file, &key, &source, &names, &mut problems) {
                 if module.slow(&key) {
                     meaning::fast(file, &key, &template, &derived, &settings, &mut problems);
+                } else if module.each_viewer(&key) {
+                    meaning::frames(file, &key, &template, &derived, &mut problems);
                 }
                 templates.insert(source, template);
             }

@@ -41,6 +41,13 @@ pub trait Module: Debug {
         false
     }
 
+    /// Keys of [`Module::templates`] whose texts each player gets on his own,
+    /// again with every new frame (header, footer, scoreboard, action bar):
+    /// validation warns when an animation in one is faster than 250 ms.
+    fn each_viewer(&self, _key: &str) -> bool {
+        false
+    }
+
     /// The `when` of a section, each with its key: the name of a condition
     /// of `conditions.toml`, checked before anything changes.
     fn when(&self, _section: &Value) -> Vec<(String, String)> {

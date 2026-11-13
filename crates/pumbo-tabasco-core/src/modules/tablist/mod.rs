@@ -111,6 +111,11 @@ impl Module for Tablist {
         key == "name"
     }
 
+    /// Each viewer gets his own header and footer.
+    fn each_viewer(&self, key: &str) -> bool {
+        !matches!(key, "name" | "sort-by")
+    }
+
     fn when(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         config
