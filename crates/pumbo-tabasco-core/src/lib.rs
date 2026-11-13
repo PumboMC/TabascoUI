@@ -6,5 +6,7 @@
 
 pub mod api;
 pub mod config;
+pub mod engine;
+pub mod roster;
 pub mod template;
 pub mod text;
