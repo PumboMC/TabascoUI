@@ -9,8 +9,7 @@ use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Line, Segment, Text};
 use pumbo_common::style;
 use pumbo_common::text::Args;
-use pumbo_tabasco_core::engine::Backlog;
-use pumbo_tabasco_core::roster::Roster;
+use pumbo_tabasco_core::engine::{Backlog, Core};
 use pumbo_tabasco_core::view::audience::Item;
 
 use super::Run;
@@ -31,27 +30,27 @@ fn took(us: u64) -> String {
 }
 
 /// What a mark brings up to date, and for whom.
-fn object(lang: &Lang, roster: &Roster, item: &Item) -> String {
-    let nick = |id| roster.get(id).map_or_else(|| "?".to_string(), |p| p.name.clone());
+fn object(lang: &Lang, core: &Core, item: &Item) -> String {
+    let nick = |id| core.roster().get(id).map_or_else(|| "?".to_string(), |p| p.name.clone());
     match item {
         Item::Header(viewer) => lang.fmt("cpu-header", &[&nick(*viewer)]),
         Item::Scoreboard(viewer) => lang.fmt("cpu-scoreboard", &[&nick(*viewer)]),
         Item::ActionBar(viewer) => lang.fmt("cpu-actionbar", &[&nick(*viewer)]),
         Item::TabName(target) => lang.fmt("cpu-tab-name", &[&nick(*target)]),
         Item::TabOrder(target) => lang.fmt("cpu-tab-order", &[&nick(*target)]),
-        Item::Team(viewer, team) => lang.fmt("cpu-team", &[team, &nick(*viewer)]),
+        Item::Team(viewer, team) => lang.fmt("cpu-team", &[core.team(*team).unwrap_or("?"), &nick(*viewer)]),
     }
 }
 
 /// The row of one class: its name, and what waits in it.
-fn class_row(lang: &Lang, roster: &Roster, backlog: Backlog) -> (String, String) {
+fn class_row(lang: &Lang, core: &Core, backlog: Backlog) -> (String, String) {
     let name = lang.get(&format!("cpu-class-{}", backlog.class));
     let label = lang.fmt("cpu-class", &[&backlog.class.to_string(), &name]);
     let count = style::number(lang, u64::try_from(backlog.count).unwrap_or(u64::MAX));
     let value = match backlog.oldest {
         Some((item, age_ms)) => {
             let age = took(age_ms.saturating_mul(1_000));
-            lang.fmt("cpu-oldest", &[&count, &age, &object(lang, roster, &item)])
+            lang.fmt("cpu-oldest", &[&count, &age, &object(lang, core, &item)])
         }
         None => lang.fmt("cpu-waiting", &[&count]),
     };
@@ -62,7 +61,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host) -> Text 
     let now = host.now_us();
     let got = with(state, host, |s| {
         let classes: Vec<(String, String)> =
-            s.core.backlog(now / 1_000).into_iter().map(|b| class_row(lang, s.core.roster(), b)).collect();
+            s.core.backlog(now / 1_000).into_iter().map(|b| class_row(lang, &s.core, b)).collect();
         (s.stats.clone(), s.core.render_count(), classes)
     });
     let Some((stats, renders, classes)) = got else { return style::error(lang, "command-error", &Args::new()) };

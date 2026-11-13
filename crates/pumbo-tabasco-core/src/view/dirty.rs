@@ -139,7 +139,8 @@ mod tests {
         assert!(board < others && own < others && others < waiting, "{ops:?}");
         // A change of the name tag later is a name tag like any other.
         tag(&roster, &mut view, gamma, "G");
-        let class = view.marks.get(&Item::Team(gamma, "tb_ngamma".into())).map(|m| m.class);
+        let team = view.records.number("tb_ngamma").expect("the team of Gamma");
+        let class = view.marks.get(&Item::Team(gamma, team)).map(|m| m.class);
         assert_eq!(class, Some(crate::view::audience::TAGS));
     }
 
