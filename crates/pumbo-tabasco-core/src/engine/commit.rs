@@ -33,6 +33,8 @@ impl Core {
         self.retake_rights();
         // Values nothing watches any more go; the others keep what they know.
         self.values.sweep();
+        let settings = &self.settings;
+        self.values.retune(|p| crate::values::interval_ms(settings, p));
         self.running = candidate;
         Ok(Summary { warnings: checked.warnings })
     }

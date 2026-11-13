@@ -29,6 +29,9 @@ pub struct Core {
     pub(super) clock_ms: u64,
     /// What modules watch, rendered again when a value in it changes.
     pub(super) watches: BTreeMap<WatchKey, Watched>,
+    /// The watches that show each placeholder, as written: who renders again
+    /// when one of its values changes.
+    pub(super) shown_by: BTreeMap<String, std::collections::BTreeSet<WatchKey>>,
     pub(super) values: Table,
     /// The question that is out: its number, when it went and its rows in order.
     pub(super) asked: Option<(u32, u64, Vec<Key>)>,
@@ -69,6 +72,7 @@ impl Core {
             derived: Derived::default(),
             clock_ms: 0,
             watches: BTreeMap::new(),
+            shown_by: BTreeMap::new(),
             values: Table::default(),
             asked: None,
             tickets: 0,

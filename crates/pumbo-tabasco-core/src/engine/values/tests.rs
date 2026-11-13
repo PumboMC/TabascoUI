@@ -409,3 +409,20 @@ fn long_value_is_named() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes.iter().all(|n| n.contains("%clan_tag%") && n.contains("9000")), "{notes:?}");
 }
+
+#[test]
+fn watches_are_found_by_the_values_they_show() {
+    let mut core = many(Box::new(Watcher("%player_ping% %x_y%")), 5);
+    // One player stops watching.
+    core.event(PlayerEvent::GameMode { uuid: Uuid(2), game_mode: GameMode::Creative });
+    core.step(0, 0, true);
+    let mut wanted: Vec<(String, WatchKey)> = Vec::new();
+    for (at, watch) in &core.watches {
+        wanted.extend(watch.needs.values.iter().map(|(p, _)| (p.written(), *at)));
+    }
+    wanted.sort();
+    let held: Vec<(String, WatchKey)> =
+        core.shown_by.iter().flat_map(|(written, ats)| ats.iter().map(move |at| (written.clone(), *at))).collect();
+    assert_eq!(held, wanted);
+    assert_eq!(core.watches.len(), 4);
+}
