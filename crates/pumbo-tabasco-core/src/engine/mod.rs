@@ -4,6 +4,7 @@ mod chat;
 mod command;
 mod commit;
 mod core;
+mod render;
 mod step;
 mod values;
 

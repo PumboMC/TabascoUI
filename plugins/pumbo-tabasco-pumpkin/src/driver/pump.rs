@@ -114,6 +114,8 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
         return false;
     }
     let start = lap.at();
+    // The time of the last step, for the core to learn what a render costs.
+    let mut step_us = 0;
     loop {
         let now = lap.at();
         let left = budget_us.saturating_sub(u32::try_from(now.saturating_sub(start)).unwrap_or(u32::MAX));
@@ -121,6 +123,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
             break;
         }
         let work = with(state, host, |s| {
+            s.core.spent(step_us);
             if let Some(event) = s.queue.pop_front() {
                 s.own.saw(&event, now / 1_000);
                 ping::saw(&mut s.pings, &event);
@@ -137,7 +140,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
             }
         });
         let at = host.now_us();
-        lap.split(Phase::Core, at);
+        step_us = u32::try_from(lap.split(Phase::Core, at)).unwrap_or(u32::MAX);
         match work {
             Some(Some(Work::Apply(calls))) => {
                 lap.ops += u64::try_from(calls.len()).unwrap_or(u64::MAX);
@@ -161,7 +164,10 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
             _ => break,
         }
     }
-    with(state, host, |s| s.running = false);
+    with(state, host, |s| {
+        s.core.spent(step_us);
+        s.running = false;
+    });
     true
 }
 

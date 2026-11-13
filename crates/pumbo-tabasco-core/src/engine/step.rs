@@ -15,9 +15,19 @@ impl Core {
         while let Some(event) = self.events.pop_front() {
             self.take_in(event, now_ms);
         }
-        // A new frame of an animation renders the texts that show it.
+        // A new frame of an animation asks for the renders of the texts that show it.
         self.animate(before);
         self.view.tick(&self.roster, now_ms);
+        // Renders take turns with the rest of the work, with half of the
+        // time while operations wait; a step that rendered gives no operation.
+        let renders = budget_us > 0 && !self.to_render.is_empty();
+        if renders && !self.rendered {
+            let share = if self.view.marks.is_empty() { budget_us } else { budget_us / 2 };
+            self.last_renders = self.render_waiting(share);
+            self.rendered = true;
+            return Step::Apply(Vec::new());
+        }
+        self.rendered = false;
         // Questions and operations take turns while both wait; a run from a
         // handler sends first images before it asks anything (A §3.7).
         let first = !ask_extensions && self.view.first_waits();
@@ -27,12 +37,21 @@ impl Core {
             return Step::Fetch { ticket, requests };
         }
         self.fetched = false;
-        let ops = self.serve(budget_us);
-        if ops.is_empty() { Step::Idle } else { Step::Apply(ops) }
+        let ops = self.view.serve(&self.roster, budget_us);
+        match ops.is_empty() {
+            // Renders wait: the next step makes them.
+            true if renders => Step::Apply(ops),
+            true => Step::Idle,
+            false => Step::Apply(ops),
+        }
     }
 
-    /// The operations of one portion of the view that fit `budget_us`.
+    /// The renders that wait, then the operations of one portion of the view
+    /// that fit `budget_us`.
     pub fn serve(&mut self, budget_us: u32) -> Vec<Op> {
+        if budget_us > 0 {
+            self.render_waiting(budget_us);
+        }
         self.view.serve(&self.roster, budget_us)
     }
 }

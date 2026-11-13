@@ -44,6 +44,11 @@ impl View {
         self.switch.waiting.iter().copied().collect()
     }
 
+    /// Some client still shows the state before the commit.
+    pub fn switching(&self) -> bool {
+        !self.switch.waiting.is_empty()
+    }
+
     /// Every client still waiting switches now.
     pub fn finish(&mut self, roster: &Roster) {
         for viewer in std::mem::take(&mut self.switch.waiting) {
