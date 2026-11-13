@@ -92,4 +92,4 @@ TabascoUI also works behind [PumboProx](https://github.com/PumboMC/PumboProx): t
 
 TabascoUI is licensed under the GNU General Public License v3.0. It is not affiliated with Mojang, Microsoft or the Pumpkin project.
 
-![TabascoUI in the game: players join, the /ui menu with tooltips, the player list, chat and name tags](assets/market/demo.webp)
+![TabascoUI in the game: name tags, the /ui menu, the player list and chat](assets/market/demo.webp)
