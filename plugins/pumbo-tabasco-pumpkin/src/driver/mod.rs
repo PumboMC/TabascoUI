@@ -3,6 +3,8 @@
 
 pub mod commands;
 pub mod host;
+pub mod pump;
+pub mod state;
 
 use std::sync::OnceLock;
 

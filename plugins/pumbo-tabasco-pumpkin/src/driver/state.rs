@@ -1,0 +1,78 @@
+//! The state of the driver and the one way into it.
+
+use std::cell::RefCell;
+use std::collections::VecDeque;
+
+use pumbo_tabasco_core::api::PlayerEvent;
+use pumbo_tabasco_core::engine::Core;
+
+use super::host::{HostBase, Level};
+
+#[derive(Debug, Default)]
+pub struct State {
+    pub core: Core,
+    /// Events of the server waiting for the core.
+    pub queue: VecDeque<PlayerEvent>,
+    /// A pump runs further up the stack: a second one only queues.
+    pub running: bool,
+    pub clock: Clock,
+}
+
+/// Times of the tick task, in microseconds of the host.
+#[derive(Debug, Default)]
+pub struct Clock {
+    last_call_us: Option<u64>,
+    pub(super) last_run_end_us: Option<u64>,
+    longest_gap_us: u64,
+    last_report_us: u64,
+    last_roster_check_us: u64,
+}
+
+/// What a call of the tick task does.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct TickRun {
+    pub go: bool,
+    pub check_roster: bool,
+    /// The debug line `tick gap max=<ms> ms`, every 10 s.
+    pub report: Option<String>,
+}
+
+/// Late task calls come one after another (T8): a run that starts this soon
+/// after the end of the last run of the task is skipped.
+pub const MIN_TICK_GAP_US: u64 = 25_000;
+/// The roster is compared with the players of the server this often.
+pub const ROSTER_CHECK_US: u64 = 5_000_000;
+pub const GAP_REPORT_US: u64 = 10_000_000;
+
+impl Clock {
+    pub(super) fn tick(&mut self, now: u64) -> TickRun {
+        if let Some(last) = self.last_call_us {
+            self.longest_gap_us = self.longest_gap_us.max(now.saturating_sub(last));
+        }
+        self.last_call_us = Some(now);
+        let report = (now.saturating_sub(self.last_report_us) >= GAP_REPORT_US).then(|| {
+            let line = format!("tick gap max={} ms", self.longest_gap_us / 1_000);
+            self.longest_gap_us = 0;
+            self.last_report_us = now;
+            line
+        });
+        let go = self.last_run_end_us.is_none_or(|end| now.saturating_sub(end) >= MIN_TICK_GAP_US);
+        let check_roster = go && now.saturating_sub(self.last_roster_check_us) >= ROSTER_CHECK_US;
+        if check_roster {
+            self.last_roster_check_us = now;
+        }
+        TickRun { go, check_roster, report }
+    }
+}
+
+/// Runs `f` on the state. An entry that finds it busy gets a line in the log
+/// and nothing done: a panic would stop the plugin until the server restarts.
+pub fn with<R>(state: &RefCell<State>, host: &mut impl HostBase, f: impl FnOnce(&mut State) -> R) -> Option<R> {
+    match state.try_borrow_mut() {
+        Ok(mut s) => Some(f(&mut s)),
+        Err(_) => {
+            host.log(Level::Warn, "PumboTabasco is busy, a call into it was refused");
+            None
+        }
+    }
+}
