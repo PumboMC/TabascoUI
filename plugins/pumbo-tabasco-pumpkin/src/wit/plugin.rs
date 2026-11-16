@@ -1,9 +1,20 @@
 //! Registration of the plugin with Pumpkin.
 
+use std::cell::RefCell;
+
 use pumpkin_plugin_api::logging::{LogLevel, log};
+use pumpkin_plugin_api::scheduler::SchedulerExt;
 use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
 
-use super::commands;
+use super::host_wit::{WitHost, facts};
+use super::{commands, events};
+use crate::driver::pump;
+use crate::driver::state::State;
+
+thread_local! {
+    /// The state of the driver; every entry takes it with `try_borrow_mut`.
+    pub static STATE: RefCell<State> = RefCell::new(State::default());
+}
 
 pub struct PumboTabasco;
 
@@ -25,7 +36,17 @@ impl Plugin for PumboTabasco {
 
     fn on_load(&self, context: Context) -> Result<(), String> {
         commands::register(&context);
-        let pumpkin = context.get_server().get_sys_info().pumpkin_version;
+        events::register(&context)?;
+        let server = context.get_server();
+        // Players online already (`plugin load` on a running server).
+        for player in server.get_all_players() {
+            let facts = facts(&player);
+            STATE.with(|state| pump::joined(state, &mut WitHost::new(&server), &facts));
+        }
+        context.schedule_repeating_task(1, 1, |server| {
+            STATE.with(|state| pump::tick(state, &mut WitHost::new(&server)));
+        });
+        let pumpkin = server.get_sys_info().pumpkin_version;
         log(
             LogLevel::Info,
             &format!(
@@ -33,6 +54,15 @@ impl Plugin for PumboTabasco {
                 env!("CARGO_PKG_VERSION")
             ),
         );
+        Ok(())
+    }
+
+    fn on_unload(&self, _context: Context) -> Result<(), String> {
+        STATE.with(|state| {
+            if let Ok(mut s) = state.try_borrow_mut() {
+                *s = State::default();
+            }
+        });
         Ok(())
     }
 }
