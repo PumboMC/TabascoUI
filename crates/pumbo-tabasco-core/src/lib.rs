@@ -10,3 +10,4 @@ pub mod engine;
 pub mod roster;
 pub mod template;
 pub mod text;
+pub mod view;
