@@ -1,6 +1,7 @@
 //! The view: what every client should hold, and the operations that get it
 //! there.
 
+pub mod audience;
 mod caps;
 pub mod diff;
 pub mod mirror;
