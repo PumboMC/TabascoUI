@@ -2,6 +2,7 @@
 //! showed how it behaves, bugs included. Every packet it sends goes through a
 //! [`ClientModel`] of the player, which flags what a vanilla client refuses.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 
 use pumbo_common::id::Uuid;
@@ -29,6 +30,9 @@ pub struct FakePlayer {
 #[derive(Debug, Default)]
 pub struct FakeHost {
     pub now_us: u64,
+    /// The clock moves on this much with every look at it.
+    pub drift_us: u64,
+    looks: Cell<u64>,
     pub version: String,
     /// Online, in the order they joined.
     players: Vec<FakePlayer>,
@@ -184,7 +188,8 @@ impl FakeHost {
 
 impl HostBase for FakeHost {
     fn now_us(&self) -> u64 {
-        self.now_us
+        self.looks.set(self.looks.get() + 1);
+        self.now_us + self.drift_us * self.looks.get()
     }
 
     fn version(&self) -> String {

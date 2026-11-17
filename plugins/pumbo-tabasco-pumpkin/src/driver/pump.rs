@@ -8,8 +8,9 @@ use std::cell::RefCell;
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
-use super::host::{self, HostBase, Level, PlayerFacts};
+use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
+use super::{apply, bars, players};
 
 /// Work of one run of the tick task.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -17,7 +18,7 @@ pub const TICK_BUDGET_US: u32 = 2_000;
 pub const HANDLER_BUDGET_US: u32 = 500;
 
 /// The task that Pumpkin calls once per tick.
-pub fn tick(state: &RefCell<State>, host: &mut impl HostBase) {
+pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     let now = host.now_us();
     let Some(run) = with(state, host, |s| s.clock.tick(now)) else { return };
     if let Some(line) = run.report {
@@ -35,32 +36,34 @@ pub fn tick(state: &RefCell<State>, host: &mut impl HostBase) {
 }
 
 /// An event from a handler of the server: queued, then a short run.
-pub fn event(state: &RefCell<State>, host: &mut impl HostBase, event: PlayerEvent) {
+pub fn event(state: &RefCell<State>, host: &mut impl Host, event: PlayerEvent) {
     if with(state, host, |s| s.queue.push_back(event)).is_some() {
         pump(state, host, HANDLER_BUDGET_US, false);
     }
 }
 
-/// A player joined the server.
-pub fn joined(state: &RefCell<State>, host: &mut impl HostBase, facts: &PlayerFacts) {
+/// A player joined the server: bars of its earlier connections go first.
+pub fn joined(state: &RefCell<State>, host: &mut impl Host, facts: &PlayerFacts) {
     host.log(Level::Debug, &format!("PumboTabasco: join {} {}", facts.name, facts.dimension));
+    bars::drop_uuid(state, host, facts.uuid);
     event(state, host, PlayerEvent::Join(player(facts)));
 }
 
 /// A player left the server.
-pub fn left(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str) {
+pub fn left(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: leave {name}"));
+    bars::drop_uuid(state, host, uuid);
     event(state, host, PlayerEvent::Leave(uuid));
 }
 
 /// A player is in another world now (a teleport).
-pub fn changed_world(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str, to: &str) {
+pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, to: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: world {name} {to}"));
     event(state, host, PlayerEvent::World { uuid, world: to.into() });
 }
 
 /// A player respawned, in the same world or another one.
-pub fn respawned(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, name: &str, from: &str, to: &str) {
+pub fn respawned(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, from: &str, to: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: respawn {name} {from} -> {to}"));
     if from != to {
         event(state, host, PlayerEvent::World { uuid, world: to.into() });
@@ -68,8 +71,9 @@ pub fn respawned(state: &RefCell<State>, host: &mut impl HostBase, uuid: Uuid, n
 }
 
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
-/// spent. `from_tick` is false in a run from a handler.
-pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, from_tick: bool) {
+/// spent. `from_tick` is false in a run from a handler. The operations of a
+/// step are carried out after the state is let go.
+pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool) {
     if with(state, host, |s| std::mem::replace(&mut s.running, true)) != Some(false) {
         return;
     }
@@ -80,14 +84,17 @@ pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, fr
         if left == 0 {
             break;
         }
-        let step = with(state, host, |s| {
+        let work = with(state, host, |s| {
             if let Some(event) = s.queue.pop_front() {
                 s.core.event(event);
             }
-            (s.core.step(now / 1_000, left, from_tick), s.queue.is_empty())
+            match s.core.step(now / 1_000, left, from_tick) {
+                Step::Apply(ops) => Some(players::resolve(s.core.roster(), ops)),
+                Step::Idle => (!s.queue.is_empty()).then(Vec::new),
+            }
         });
-        match step {
-            Some((Step::Idle, false)) => {}
+        match work {
+            Some(Some(calls)) => apply::run(state, host, calls),
             _ => break,
         }
     }
@@ -97,7 +104,7 @@ pub fn pump(state: &RefCell<State>, host: &mut impl HostBase, budget_us: u32, fr
 /// Compares the roster with the players of the server and queues the joins
 /// and leaves the server never reported (a leave during a world change fires
 /// no event). Skipped while events still wait.
-fn check_roster(state: &RefCell<State>, host: &mut impl HostBase) {
+fn check_roster(state: &RefCell<State>, host: &mut impl Host) {
     let online = host.players();
     let found = with(state, host, |s| {
         if !s.queue.is_empty() {
@@ -141,13 +148,12 @@ pub fn player(facts: &PlayerFacts) -> Player {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::{Cell, RefCell};
+    use std::cell::RefCell;
 
-    use pumbo_common::id::Uuid;
     use pumbo_tabasco_core::api::PlayerEvent;
 
     use super::*;
-    use crate::driver::host::{HostBase, IpcReply, Level, PlayerFacts};
+    use crate::driver::host::{HostBase, Level, PlayerFacts};
     use crate::testing::FakeHost;
 
     fn join(host: &FakeHost, name: &str) -> PlayerEvent {
@@ -168,38 +174,6 @@ mod tests {
         state.borrow().core.roster().len()
     }
 
-    /// A host whose clock moves on 100 µs with every look at it.
-    #[derive(Default)]
-    struct SlowHost {
-        now: Cell<u64>,
-        log: Vec<String>,
-    }
-
-    impl HostBase for SlowHost {
-        fn now_us(&self) -> u64 {
-            self.now.set(self.now.get() + 100);
-            self.now.get()
-        }
-        fn version(&self) -> String {
-            String::new()
-        }
-        fn players(&self) -> Vec<PlayerFacts> {
-            Vec::new()
-        }
-        fn ping(&self, _: Uuid) -> u32 {
-            0
-        }
-        fn has_permission(&mut self, _: Uuid, _: &str) -> bool {
-            false
-        }
-        fn ipc(&mut self, _: &str, _: &[u8]) -> IpcReply {
-            IpcReply::Missing
-        }
-        fn log(&mut self, _: Level, line: &str) {
-            self.log.push(line.into());
-        }
-    }
-
     #[test]
     fn pump_stops_when_the_budget_is_spent() {
         let state = RefCell::new(State::default());
@@ -207,7 +181,9 @@ mod tests {
         for i in 0..40 {
             state.borrow_mut().queue.push_back(join(&host, &format!("P{i}")));
         }
-        let mut slow = SlowHost::default();
+        // A clock that moves on 100 µs with every look at it.
+        let mut slow = FakeHost::new();
+        slow.drift_us = 100;
         pump(&state, &mut slow, TICK_BUDGET_US, true);
         let first = players(&state);
         assert!((1..40).contains(&first), "{first}");
@@ -303,5 +279,32 @@ mod tests {
         }
         let lines: Vec<&str> = host.log.iter().filter(|(l, _)| *l == Level::Debug).map(|(_, s)| s.as_str()).collect();
         assert_eq!(lines, ["tick gap max=180 ms"]);
+    }
+
+    #[test]
+    fn pump_applies_what_the_step_returns() {
+        use pumbo_tabasco_core::api::{Caps, Module, ModuleIn, ModuleOut, Object, PlayerChange, Scope, Text};
+        use pumbo_tabasco_core::engine::Core;
+
+        /// A header for each player who joins, with the name in it.
+        #[derive(Debug)]
+        struct Hello;
+        impl Module for Hello {
+            fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
+                if let ModuleIn::Player(PlayerChange::Joined { id, player }) = message
+                    && let Ok(text) = Text::new(&format!("Hello {}", player.name))
+                {
+                    let object = Object::HeaderFooter { header: text.clone(), footer: text };
+                    out.push(ModuleOut::Put { object, scope: Scope::Viewer(*id) });
+                }
+            }
+        }
+        let state = RefCell::new(State { core: Core::new(Caps::pumpkin(), vec![Box::new(Hello)]), ..State::default() });
+        let mut host = FakeHost::new();
+        let alfa = host.join("Alfa");
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        assert_eq!(host.client(alfa).header.plain_text(), "Hello Alfa");
+        assert!(host.client(alfa).broken.is_empty());
     }
 }

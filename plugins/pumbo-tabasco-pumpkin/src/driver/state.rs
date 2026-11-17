@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use pumbo_tabasco_core::api::PlayerEvent;
 use pumbo_tabasco_core::engine::Core;
 
+use super::bars::Bars;
 use super::host::{HostBase, Level};
 
 #[derive(Debug, Default)]
@@ -13,6 +14,7 @@ pub struct State {
     pub core: Core,
     /// Events of the server waiting for the core.
     pub queue: VecDeque<PlayerEvent>,
+    pub bars: Bars,
     /// A pump runs further up the stack: a second one only queues.
     pub running: bool,
     pub clock: Clock,

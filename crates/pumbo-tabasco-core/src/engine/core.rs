@@ -162,7 +162,8 @@ mod tests {
         for (i, name) in ["Alfa", "Beta", "Gamma"].into_iter().enumerate() {
             join(&mut core, name, i as u128 + 1);
         }
-        core.step(0, 2_000, true);
+        // Without time for the view: the marks stay for the look below.
+        core.step(0, 0, true);
         assert_eq!(format!("{:?}", core.modules), "[Header { watching: true, rendered: 1 }]");
         let mut ops = Vec::new();
         for item in core.view.marked() {
