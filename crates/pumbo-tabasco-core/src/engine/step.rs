@@ -2,6 +2,7 @@
 
 use super::Core;
 use crate::api::Step;
+use crate::view::Op;
 
 impl Core {
     /// Takes in the queued events, then gives the next piece of work that
@@ -12,6 +13,11 @@ impl Core {
             self.take_in(event);
         }
         Step::Idle
+    }
+
+    /// The operations of one portion of the view that fit `budget_us`.
+    pub fn serve(&mut self, budget_us: u32) -> Vec<Op> {
+        self.view.serve(&self.roster, budget_us)
     }
 }
 
@@ -35,5 +41,47 @@ mod tests {
         }));
         assert_eq!(core.step(50, 2_000, false), Step::Idle);
         assert_eq!(core.roster().len(), 1);
+    }
+
+    #[test]
+    fn events_enter_in_every_step() {
+        use crate::api::{Module, ModuleIn, ModuleOut, Object, Scope, Text};
+        use crate::view::Op;
+
+        /// Puts one header for everyone at every join.
+        #[derive(Debug)]
+        struct Header;
+        impl Module for Header {
+            fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
+                if let (ModuleIn::Player(crate::api::PlayerChange::Joined { .. }), Ok(text)) =
+                    (message, Text::new("Head"))
+                {
+                    out.push(ModuleOut::Put {
+                        object: Object::HeaderFooter { header: text.clone(), footer: text },
+                        scope: Scope::Global,
+                    });
+                }
+            }
+        }
+        let player = |name: &str, uuid: u128| Player {
+            uuid: Uuid(uuid),
+            name: name.into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        };
+        let mut core = Core::new(crate::api::Caps::pumpkin(), vec![Box::new(Header)]);
+        core.event(PlayerEvent::Join(player("Alfa", 1)));
+        core.event(PlayerEvent::Join(player("Beta", 2)));
+        // A step without time still takes every event in.
+        core.step(0, 0, true);
+        assert_eq!(core.roster().len(), 2);
+        assert_eq!(core.serve(0), []);
+        // Work waits, and the next event comes in all the same.
+        core.event(PlayerEvent::Join(player("Gamma", 3)));
+        core.step(50, 0, true);
+        assert_eq!(core.roster().len(), 3);
+        let headers = core.serve(u32::MAX).into_iter().filter(|op| matches!(op, Op::HeaderFooter { .. })).count();
+        assert_eq!(headers, 3);
     }
 }

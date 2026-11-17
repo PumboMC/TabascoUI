@@ -4,6 +4,7 @@
 pub mod audience;
 mod caps;
 pub mod diff;
+mod dirty;
 pub mod mirror;
 pub mod object;
 pub mod op;
