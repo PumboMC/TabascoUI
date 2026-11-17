@@ -2,6 +2,8 @@
 //! there.
 
 mod caps;
+pub mod diff;
+pub mod mirror;
 pub mod object;
 pub mod op;
 
