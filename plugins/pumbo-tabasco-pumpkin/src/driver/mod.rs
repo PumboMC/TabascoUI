@@ -5,6 +5,7 @@ pub mod apply;
 pub mod bars;
 pub mod commands;
 pub mod component_plan;
+pub mod dump;
 pub mod host;
 pub mod players;
 pub mod pump;

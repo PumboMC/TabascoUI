@@ -133,22 +133,54 @@ impl View {
     /// should show.
     pub fn joined(&mut self, roster: &Roster, id: PlayerId) {
         self.clients.insert(id, Client { fresh: true, ..Client::default() });
+        self.first_image(roster, id);
+    }
+
+    /// The server and the client of `id` went apart from the mirror (another
+    /// plugin reset the scoreboard, the plugin loaded with players online).
+    /// What the mirror says is open is closed now, by the operations that
+    /// come back. The mirror starts again from the teams the server has, as
+    /// teams with unknown texts, and from a sidebar objective with a new
+    /// name: the client may still hold the old one, and a second objective of
+    /// the same name drops the connection. Then everything is sent again.
+    pub fn desync(&mut self, roster: &Roster, id: PlayerId, teams: &[String]) -> Vec<Op> {
+        let mut out = Vec::new();
+        let Some(client) = self.clients.get_mut(&id) else { return out };
+        diff::sidebar(id, None, &mut client.mirror, &mut out);
+        diff::bars(id, &[], &mut client.mirror, &mut out);
+        let repairs = client.mirror.repairs.wrapping_add(1);
+        *client = Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() };
+        for team in teams {
+            client.teams.adopt(team);
+        }
+        self.first_image(roster, id);
+        for team in teams {
+            self.mark(Item::Team(id, team.clone()), FIRST);
+        }
+        out
+    }
+
+    /// Marks everything the client and the entry of `id` should show.
+    fn first_image(&mut self, roster: &Roster, id: PlayerId) {
         let Some(edition) = roster.get(id).map(|p| p.edition) else { return };
         let keys: Vec<(ObjectKey, Scope)> = self.wanted.keys().copied().collect();
         for (key, scope) in keys {
-            match (scope, self.caps.delivery(edition, key.kind())) {
-                (Scope::Global, Delivery::Viewer) => {
-                    if let Some(item) = Item::of(key, id) {
-                        self.mark(item, FIRST);
-                    }
+            let kind = key.kind();
+            let item = match (scope, self.caps.delivery(edition, kind)) {
+                (Scope::Global, Delivery::Viewer) => Item::of(key, id),
+                (Scope::Viewer(v), Delivery::Viewer) if v == id => Item::of(key, id),
+                (Scope::Target(t), Delivery::EveryViewer) => {
+                    roster.get(t).map(|p| Item::Team(id, self.names.name(t, &p.name)))
                 }
-                (Scope::Target(target), Delivery::EveryViewer) => {
-                    if let Some(player) = roster.get(target) {
-                        let team = self.names.name(target, &player.name);
-                        self.mark(Item::Team(id, team), FIRST);
-                    }
+                (Scope::Target(t), _)
+                    if t == id && self.caps.delivery(Edition::Java, kind) == Delivery::TargetWorld =>
+                {
+                    Item::of(key, id)
                 }
-                _ => {}
+                _ => None,
+            };
+            if let Some(item) = item {
+                self.mark(item, FIRST);
             }
         }
     }

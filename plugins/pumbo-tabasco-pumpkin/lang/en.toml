@@ -1,2 +1,9 @@
 # PumboTabasco on Pumpkin (English).
 prefix = "&#f28c28PumboTabasco &8» "
+dump-description = "What a player holds, next to the server"
+dump-holds = "{0} holds: teams {1}, sidebar {2}, bars {3}"
+dump-same = "The server has the same."
+dump-lost = "The server lost: {0}"
+dump-extra = "Only the server has: {0}"
+resync-description = "Send a player everything again"
+resync-done = "{0} gets everything again."

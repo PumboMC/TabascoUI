@@ -87,6 +87,11 @@ impl Teams {
         }
     }
 
+    /// The teams held, with their members.
+    pub fn list(&self) -> Vec<(String, Vec<String>)> {
+        self.held.iter().map(|(name, held)| (name.clone(), held.members.iter().cloned().collect())).collect()
+    }
+
     pub fn skipped(&self, team: &str) -> Vec<String> {
         self.held.get(team).map(|h| h.skipped.iter().cloned().collect()).unwrap_or_default()
     }

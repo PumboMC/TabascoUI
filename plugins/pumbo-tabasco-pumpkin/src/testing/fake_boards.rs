@@ -70,6 +70,12 @@ impl FakeHost {
         self.broadcast(board, &Packet::TeamLeave { team: team.into(), members: vec![entry.into()] });
     }
 
+    /// `reset-scoreboard` of another plugin: the server forgets the scoreboard
+    /// of a player and tells its client nothing.
+    pub fn foreign_reset(&mut self, player: Uuid) {
+        self.boards.remove(&Board::Player(player));
+    }
+
     fn warn(&mut self, line: String) {
         self.host_warnings.push(line);
     }
