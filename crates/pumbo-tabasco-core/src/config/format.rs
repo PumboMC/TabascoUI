@@ -1,21 +1,69 @@
 //! The format of the config and message files: TOML. No other part of the core
 //! knows it; the rest works on the tree ([`serde_json::Value`]).
 
-use serde_json::Value;
+use serde_json::{Map, Number, Value};
 
-/// A file that is not valid TOML, with the line and column of the mistake.
+/// A mistake in the text of a file: in a value, with its dotted key, or in
+/// the syntax, with its line.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SyntaxError(pub String);
+pub struct FormatError {
+    pub key: String,
+    pub line: Option<usize>,
+    pub message: String,
+}
 
-/// The text of a file as a tree.
-pub fn parse(text: &str) -> Result<Value, SyntaxError> {
-    toml::from_str(text).map_err(|e| SyntaxError(e.to_string()))
+/// The text of a file as a tree. What TOML has and the tree has not is a
+/// mistake, never something else in silence: a date without quotes, `inf`
+/// and `nan`.
+pub fn parse(text: &str) -> Result<Value, FormatError> {
+    let table = toml::from_str::<toml::Table>(text).map_err(|e| syntax(text, &e))?;
+    tree(toml::Value::Table(table), "")
+}
+
+fn syntax(text: &str, error: &toml::de::Error) -> FormatError {
+    let line = error.span().map(|span| text.get(..span.start).unwrap_or(text).matches('\n').count() + 1);
+    let mut message = error.message().trim().to_string();
+    // `pumboperms_meta:rank = 1`: a bare key takes no colon.
+    let written = line.and_then(|n| text.lines().nth(n.saturating_sub(1))).and_then(|l| l.split_once('='));
+    if let Some((key, _)) = written.filter(|(key, _)| key.contains(':') && !key.trim().starts_with(['"', '\''])) {
+        message.push_str(&format!("; a key with `:` goes in quotes: \"{}\"", key.trim()));
+    }
+    FormatError { key: String::new(), line, message }
+}
+
+fn tree(value: toml::Value, at: &str) -> Result<Value, FormatError> {
+    let refuse = |message: String| FormatError { key: at.to_string(), line: None, message };
+    Ok(match value {
+        toml::Value::String(s) => Value::String(s),
+        toml::Value::Integer(i) => Value::Number(i.into()),
+        toml::Value::Float(f) => match Number::from_f64(f) {
+            Some(n) => Value::Number(n),
+            None => {
+                let word = if f.is_nan() { "nan" } else { "inf" };
+                return Err(refuse(format!("`{word}` is no number a setting takes; write a number")));
+            }
+        },
+        toml::Value::Boolean(b) => Value::Bool(b),
+        toml::Value::Datetime(d) => return Err(refuse(format!("{d} is a date for TOML; write it in quotes: \"{d}\""))),
+        toml::Value::Array(items) => Value::Array(
+            items.into_iter().enumerate().map(|(i, v)| tree(v, &format!("{at}[{i}]"))).collect::<Result<_, _>>()?,
+        ),
+        toml::Value::Table(table) => Value::Object(
+            table
+                .into_iter()
+                .map(|(key, v)| {
+                    let path = if at.is_empty() { key.clone() } else { format!("{at}.{key}") };
+                    tree(v, &path).map(|v| (key, v))
+                })
+                .collect::<Result<Map<_, _>, _>>()?,
+        ),
+    })
 }
 
 /// A flat message file (`key = "text"`) as text for `pumbo_common::lang`: one
 /// `"key": "text"` line per message in JSON quotes, which its reader takes as
 /// written. Characters it refuses even inside quotes go in as `\uXXXX`.
-pub fn lang_text(text: &str) -> Result<String, SyntaxError> {
+pub fn lang_text(text: &str) -> Result<String, FormatError> {
     let mut out = String::new();
     if let Value::Object(messages) = parse(text)? {
         for (key, value) in &messages {
