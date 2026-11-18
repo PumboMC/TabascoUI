@@ -35,3 +35,8 @@ pumpkin-plugin-api = ">=0.2.0, <0.2.2"
 
 [lints]
 workspace = true
+
+# The random run through core, driver and fake host.
+[[test]]
+name = "whole_stack"
+required-features = ["testing"]
