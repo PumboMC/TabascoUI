@@ -5,6 +5,9 @@
 
 use std::fmt::Debug;
 
+use serde_json::Value;
+
+use super::config::Problem;
 use super::player::{GameMode, Player, PlayerId};
 use super::text::Text;
 use super::view::{Object, ObjectKey, Scope};
@@ -13,6 +16,24 @@ use super::view::{Object, ObjectKey, Scope};
 pub type SlotId = u32;
 
 pub trait Module: Debug {
+    /// The file of the module next to `config.toml` (`tablist.toml`); its tree
+    /// comes in [`ModuleIn::Configure`].
+    fn file(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// The templates of a section, each with its key. The core compiles them
+    /// and checks what they refer to before anything changes.
+    fn templates(&self, _section: &Value) -> Vec<(String, String)> {
+        Vec::new()
+    }
+
+    /// What is wrong in a section, apart from its templates; pure. A section
+    /// without an error here never fails in [`ModuleIn::Configure`].
+    fn check(&self, _section: &Value) -> Vec<Problem> {
+        Vec::new()
+    }
+
     fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>);
 }
 
@@ -28,6 +49,8 @@ pub enum PlayerChange {
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ModuleIn {
+    /// The section of the module from a candidate that passed every check.
+    Configure(Value),
     Player(PlayerChange),
     /// A watched template, rendered for `scope`.
     Rendered {

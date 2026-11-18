@@ -1,5 +1,6 @@
 //! The only part of the core that modules see: plain data.
 
+pub mod config;
 pub mod module;
 pub mod player;
 pub mod step;

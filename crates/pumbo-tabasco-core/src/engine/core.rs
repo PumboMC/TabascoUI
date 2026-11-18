@@ -1,12 +1,13 @@
 //! The core: everything a platform layer drives.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use pumbo_text::template::escape_mini;
 
 use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, PlayerId, Text};
+use crate::config::types::Settings;
 use crate::roster::Roster;
-use crate::template::compile;
+use crate::template::{Template, compile};
 use crate::view::audience::View;
 
 #[derive(Debug)]
@@ -16,6 +17,9 @@ pub struct Core {
     pub(super) events: VecDeque<PlayerEvent>,
     pub(super) view: View,
     pub(super) modules: Vec<Box<dyn Module>>,
+    pub(super) settings: Settings,
+    /// Templates of the running configuration, compiled at its commit.
+    pub(super) templates: BTreeMap<String, Template>,
 }
 
 impl Default for Core {
@@ -26,7 +30,14 @@ impl Default for Core {
 
 impl Core {
     pub fn new(caps: Caps, modules: Vec<Box<dyn Module>>) -> Core {
-        Core { roster: Roster::default(), events: VecDeque::new(), view: View::new(caps), modules }
+        Core {
+            roster: Roster::default(),
+            events: VecDeque::new(),
+            view: View::new(caps),
+            modules,
+            settings: Settings::default(),
+            templates: BTreeMap::new(),
+        }
     }
 
     /// Queues an event of the platform; the next [`Core::step`] takes it in.
@@ -47,7 +58,7 @@ impl Core {
                 }
                 let id = self.roster.join(player.clone());
                 self.view.joined(&self.roster, id);
-                self.tell(ModuleIn::Player(PlayerChange::Joined { id, player }));
+                self.tell(None, ModuleIn::Player(PlayerChange::Joined { id, player }));
             }
             PlayerEvent::Leave(uuid) => {
                 if let Some(id) = self.roster.leave(uuid) {
@@ -57,25 +68,25 @@ impl Core {
             PlayerEvent::World { uuid, world } => {
                 let Some((id, p)) = self.roster.id_of(uuid).zip(self.roster.get_mut(uuid)) else { return };
                 p.world.clone_from(&world);
-                self.tell(ModuleIn::Player(PlayerChange::World { id, world }));
+                self.tell(None, ModuleIn::Player(PlayerChange::World { id, world }));
             }
             PlayerEvent::GameMode { uuid, game_mode } => {
                 let Some((id, p)) = self.roster.id_of(uuid).zip(self.roster.get_mut(uuid)) else { return };
                 p.game_mode = game_mode;
-                self.tell(ModuleIn::Player(PlayerChange::GameMode { id, game_mode }));
+                self.tell(None, ModuleIn::Player(PlayerChange::GameMode { id, game_mode }));
             }
         }
     }
 
     fn gone(&mut self, id: PlayerId) {
         self.view.left(&self.roster, id);
-        self.tell(ModuleIn::Player(PlayerChange::Left(id)));
+        self.tell(None, ModuleIn::Player(PlayerChange::Left(id)));
     }
 
-    /// Hands a message to every module and works off what they answer; a
-    /// watched template comes back to its module at once.
-    fn tell(&mut self, message: ModuleIn) {
-        let mut queue = VecDeque::from([(None, message)]);
+    /// Hands a message to one module or to every module and works off what
+    /// they answer; a watched template comes back to its module at once.
+    pub(super) fn tell(&mut self, to: Option<usize>, message: ModuleIn) {
+        let mut queue = VecDeque::from([(to, message)]);
         while let Some((to, message)) = queue.pop_front() {
             for (i, module) in self.modules.iter_mut().enumerate() {
                 if to.is_some_and(|to| to != i) {
@@ -86,7 +97,7 @@ impl Core {
                 for o in out {
                     match o {
                         ModuleOut::Watch { slot, template, scope, args } => {
-                            if let Some(text) = render(&template, &args) {
+                            if let Some(text) = render(&self.templates, &template, &args) {
                                 queue.push_back((Some(i), ModuleIn::Rendered { slot, scope, text }));
                             }
                         }
@@ -102,11 +113,13 @@ impl Core {
 }
 
 /// A template with its slots filled; placeholders stay as written. A template
-/// that does not compile shows as written.
-fn render(template: &str, args: &[(String, String)]) -> Option<Text> {
+/// the commit did not compile is compiled here, and one that does not compile
+/// shows as written.
+fn render(compiled: &BTreeMap<String, Template>, template: &str, args: &[(String, String)]) -> Option<Text> {
     let slots: Vec<(&str, &str)> = args.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
-    let markup = match compile(template) {
-        Ok(compiled) => compiled.template.render(&slots, true, |_| None),
+    let markup = match compiled.get(template).cloned().map(Ok).unwrap_or_else(|| compile(template).map(|c| c.template))
+    {
+        Ok(template) => template.render(&slots, true, |_| None),
         Err(_) => escape_mini(template),
     };
     Text::new(&markup).ok()

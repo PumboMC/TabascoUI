@@ -1,0 +1,95 @@
+//! The check a candidate passes before it replaces the running configuration:
+//! `config.toml` read strictly, every template of every module compiled with
+//! what it refers to, and the check of every module. Nothing here changes
+//! anything.
+
+use std::collections::BTreeMap;
+
+use serde_json::{Map, Value};
+
+use super::candidate::Candidate;
+use super::format;
+use super::meaning::{self, Names};
+use super::read::{Problem, read};
+use super::types::Settings;
+use crate::api::Module;
+use crate::template::Template;
+
+pub const CONFIG: &str = "config.toml";
+
+/// A candidate that passed every check.
+#[derive(Debug)]
+pub struct Checked {
+    pub settings: Settings,
+    /// The section of each module, in the order of the modules.
+    pub sections: Vec<Value>,
+    /// Every template, compiled, by its text.
+    pub templates: BTreeMap<String, Template>,
+    pub warnings: Vec<Problem>,
+}
+
+fn error(file: &str, key: String, message: String, line: Option<usize>) -> Problem {
+    Problem { file: file.into(), key, message, line, warning: false }
+}
+
+/// The tree of a file; a missing file is an empty one.
+fn tree(candidate: &Candidate, file: &str, problems: &mut Vec<Problem>) -> Value {
+    match candidate.text(file).map(format::parse) {
+        Some(Ok(tree)) => tree,
+        Some(Err(e)) => {
+            problems.push(error(file, e.key, e.message, e.line));
+            Value::Object(Map::new())
+        }
+        None => Value::Object(Map::new()),
+    }
+}
+
+/// `config.toml` alone, read strictly.
+pub fn settings(candidate: &Candidate) -> Result<(Settings, Vec<Problem>), Vec<Problem>> {
+    let Some(text) = candidate.text(CONFIG) else { return Ok((Settings::default(), Vec::new())) };
+    let (settings, mut problems) = read::<Settings>(CONFIG, text)?;
+    let errors = settings.problems().into_iter().map(|(key, message)| error(CONFIG, key, message, None));
+    problems.extend(errors);
+    if problems.iter().any(|p| !p.warning) { Err(problems) } else { Ok((settings, problems)) }
+}
+
+/// Every check of the whole candidate; all problems when one is an error.
+pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Checked, Vec<Problem>> {
+    let mut problems = Vec::new();
+    let settings = match settings(candidate) {
+        Ok((settings, warnings)) => {
+            problems.extend(warnings);
+            settings
+        }
+        Err(found) => {
+            problems.extend(found);
+            Settings::default()
+        }
+    };
+    let mut tables = |file: &str| match tree(candidate, file, &mut problems) {
+        Value::Object(map) => map.into_iter().map(|(name, _)| name).collect(),
+        _ => Default::default(),
+    };
+    let names =
+        Names { animations: tables("animations.toml"), conditions: tables("conditions.toml"), ..Names::default() };
+    let mut sections = Vec::new();
+    let mut templates = BTreeMap::new();
+    for module in modules {
+        let Some(file) = module.file() else {
+            sections.push(Value::Null);
+            continue;
+        };
+        let section = tree(candidate, file, &mut problems);
+        for (key, source) in module.templates(&section) {
+            if let Some(template) = meaning::template(file, &key, &source, &names, &mut problems) {
+                templates.insert(source, template);
+            }
+        }
+        problems.extend(module.check(&section));
+        sections.push(section);
+    }
+    if problems.iter().any(|p| !p.warning) {
+        return Err(problems);
+    }
+    Ok(Checked { settings, sections, templates, warnings: problems })
+}
