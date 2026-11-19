@@ -32,3 +32,17 @@ fn binding_never_calls_a_function_that_waits() {
         }
     }
 }
+
+/// Boss bars belong to announcements, not to PumboTabasco: the binding calls
+/// nothing of them.
+#[test]
+fn binding_has_no_boss_bar_call() {
+    let mut files = Vec::new();
+    sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/wit"), &mut files);
+    assert!(files.len() >= 3, "{files:?}");
+    for (path, text) in &files {
+        for name in ["boss_bar", "BossBar"] {
+            assert!(!text.contains(name), "{path} names {name}");
+        }
+    }
+}

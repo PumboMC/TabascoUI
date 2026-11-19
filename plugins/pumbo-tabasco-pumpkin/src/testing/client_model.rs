@@ -30,11 +30,6 @@ pub enum Packet {
     DisplaySidebar { objective: Option<String> },
     ScoreSet { entry: String, objective: String, value: i32 },
     ScoreReset { entry: String, objective: String },
-    BarAdd { bar: u64, title: Component, progress: f32 },
-    BarRemove { bar: u64 },
-    BarProgress { bar: u64, progress: f32 },
-    BarTitle { bar: u64, title: Component },
-    BarStyle { bar: u64 },
     HeaderFooter { header: Component, footer: Component },
     InfoAdd { player: Uuid, name: String },
     InfoRemove { players: Vec<Uuid> },
@@ -62,7 +57,6 @@ pub struct ClientModel {
     pub objectives: BTreeMap<String, Component>,
     pub sidebar: Option<String>,
     pub scores: BTreeMap<(String, String), i32>,
-    pub bars: BTreeMap<u64, (Component, f32)>,
     pub header: Component,
     pub footer: Component,
     pub entries: BTreeMap<Uuid, Entry>,
@@ -163,24 +157,6 @@ impl ClientModel {
             Packet::ScoreReset { entry, objective } => {
                 self.scores.remove(&(entry.clone(), objective.clone()));
             }
-            // `BossHealthOverlay`: an update of a bar the client does not know
-            // dereferences null.
-            Packet::BarAdd { bar, title, progress } => {
-                self.bars.insert(*bar, (title.clone(), *progress));
-            }
-            Packet::BarRemove { bar } => {
-                self.bars.remove(bar);
-            }
-            Packet::BarProgress { bar, .. } | Packet::BarTitle { bar, .. } | Packet::BarStyle { bar } => {
-                match self.bars.get_mut(bar) {
-                    None => self.broken.push(format!("unknown bar: {packet:?}")),
-                    Some(known) => match packet {
-                        Packet::BarProgress { progress, .. } => known.1 = *progress,
-                        Packet::BarTitle { title, .. } => known.0 = title.clone(),
-                        _ => {}
-                    },
-                }
-            }
             Packet::HeaderFooter { header, footer } => {
                 self.header = header.clone();
                 self.footer = footer.clone();
@@ -237,10 +213,7 @@ fn texts(packet: &Packet) -> Vec<&Component> {
         Packet::TeamCreate { look, .. } | Packet::TeamUpdate { look, .. } => {
             vec![&look.prefix, &look.suffix, &look.display_name]
         }
-        Packet::ObjectiveCreate { title, .. }
-        | Packet::ObjectiveUpdate { title, .. }
-        | Packet::BarAdd { title, .. }
-        | Packet::BarTitle { title, .. } => vec![title],
+        Packet::ObjectiveCreate { title, .. } | Packet::ObjectiveUpdate { title, .. } => vec![title],
         Packet::HeaderFooter { header, footer } => vec![header, footer],
         Packet::InfoName { name: Some(name), .. } => vec![name],
         Packet::SystemChat { text } | Packet::ActionBar { text } => vec![text],
@@ -500,25 +473,6 @@ mod tests {
         assert!(client.broken.is_empty());
         client.apply(&create);
         assert_eq!(client.broken.len(), 1);
-    }
-
-    #[test]
-    fn update_of_an_unknown_bar_breaks() {
-        let mut client = ClientModel::default();
-        client.apply(&Packet::BarRemove { bar: 7 });
-        assert!(client.broken.is_empty());
-        client.apply(&Packet::BarAdd { bar: 1, title: Component::text("a"), progress: 0.0 });
-        client.apply(&Packet::BarProgress { bar: 1, progress: 0.5 });
-        client.apply(&Packet::BarTitle { bar: 1, title: Component::text("b") });
-        assert!(client.broken.is_empty());
-        for packet in [
-            Packet::BarProgress { bar: 2, progress: 0.5 },
-            Packet::BarTitle { bar: 2, title: Component::text("b") },
-            Packet::BarStyle { bar: 2 },
-        ] {
-            client.apply(&packet);
-        }
-        assert_eq!(client.broken.len(), 3);
     }
 
     #[test]

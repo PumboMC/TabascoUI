@@ -9,13 +9,10 @@ use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Text;
 
 use super::client_model::{ClientModel, Packet};
-use super::fake_bars::FakeBar;
 use super::fake_boards::FakeBoard;
 use super::fake_events::{HostEvent, Listener};
 use super::fake_tab::FakeEntry;
-use crate::driver::host::{
-    BarId, Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts,
-};
+use crate::driver::host::{Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts};
 
 const OVERWORLD: &str = "minecraft:overworld";
 
@@ -41,8 +38,6 @@ pub struct FakeHost {
     /// Every packet sent, in order.
     sent: Vec<(Uuid, Packet)>,
     pub(super) boards: HashMap<Board, FakeBoard>,
-    pub(super) bars: BTreeMap<BarId, FakeBar>,
-    pub(super) next_bar: u32,
     pub(super) tab: BTreeMap<Uuid, FakeEntry>,
     pub(super) listener: Listener,
     /// What the plugin wrote to the log.
@@ -90,8 +85,7 @@ impl FakeHost {
         uuid
     }
 
-    /// The connection ends: the entry goes, then the leave is fired. Bars keep
-    /// the UUID on their lists (T7).
+    /// The connection ends: the entry goes, then the leave is fired.
     pub fn leave(&mut self, player: Uuid) {
         if self.remove(player) {
             self.fire(HostEvent::Leave(player));
