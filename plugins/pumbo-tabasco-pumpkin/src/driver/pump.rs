@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, players};
+use super::{apply, ping, players};
 
 /// Work of one run of the tick task.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -30,6 +30,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     pump(state, host, TICK_BUDGET_US, true);
     if run.check_roster {
         check_roster(state, host);
+        ping::check(state, host);
     }
     let end = host.now_us();
     with(state, host, |s| s.clock.last_run_end_us = Some(end));
