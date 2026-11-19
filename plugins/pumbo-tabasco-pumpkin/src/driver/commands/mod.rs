@@ -2,10 +2,12 @@
 //! subcommand per file.
 
 pub mod dump;
+pub mod reload;
 pub mod resync;
 pub mod version;
 
 use std::cell::RefCell;
+use std::path::Path;
 
 use pumbo_common::command::{Commands, Dispatch, Sub};
 use pumbo_common::help::Help;
@@ -25,6 +27,7 @@ pub enum Run {
     Version,
     Dump,
     Resync,
+    Reload,
 }
 
 /// The sender of a command.
@@ -34,6 +37,8 @@ pub struct Sender<'a> {
     pub console: bool,
     /// Whether the sender has a Pumpkin permission node (`pumbotabasco:command`).
     pub allowed: &'a dyn Fn(&str) -> bool,
+    /// The data folder of the plugin.
+    pub dir: &'a Path,
 }
 
 /// The subcommands; `/pt` and `/pumbotabasco` share them.
@@ -44,6 +49,7 @@ pub fn tree() -> Commands<Run> {
         .with(Sub::new("version", "command", Run::Version).description("version-description"))
         .with(dump::sub())
         .with(resync::sub())
+        .with(reload::sub())
 }
 
 /// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
@@ -68,6 +74,7 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Version => version::reply(lang, &host.version()),
                 Run::Dump => dump::reply(lang, state, host, player),
                 Run::Resync => resync::reply(lang, state, host, player),
+                Run::Reload => reload::reply(lang, state, host, sender.dir),
             }
         }
         Dispatch::Help { page } => {

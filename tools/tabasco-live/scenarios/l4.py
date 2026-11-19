@@ -1,0 +1,66 @@
+# L4: the first start writes the files; a broken config.toml and `pt reload`:
+# the reply names the file and the key and the config stays; a restart with the
+# broken file starts from the last set that worked.
+import asyncio, glob, os, shutil, sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import live  # noqa: E402
+from mc import join  # noqa: E402
+
+BROKEN = '[performance]\nmax-ms-per-tick = "fast"\n'
+
+
+async def main():
+    version, port, work = live.args()
+    s = live.Server(f'l4-{version}', version, port, [live.PLUGIN], work)
+    checks = live.Checks()
+    errors = []
+    try:
+        await s.start()
+        checks.add('first start writes config.toml', await s.found('PumboTabasco wrote config.toml', 5))
+        found = glob.glob(os.path.join(s.dir, '**', 'config.last-good', 'config.toml'), recursive=True)
+        data = os.path.dirname(os.path.dirname(found[0])) if found else ''
+        shipped = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets/config.toml')).read()
+        print(f'  data folder: {os.path.relpath(data, s.dir) if data else "?"}')
+        read = lambda *p: open(os.path.join(data, *p)).read() if data else ''
+        checks.add('config.toml, .generated/ and config.last-good/ hold the shipped file',
+                   read('config.toml') == read('.generated', 'config.toml') == read('config.last-good', 'config.toml') == shipped)
+        bots = [await join(port, 'TbAlfa')]
+        pos = s.mark()
+        await s.cmd('pt dump TbAlfa')
+        checks.add('pt dump names what TbAlfa holds', await s.found('TbAlfa holds', 10, pos))
+        pos = s.mark()
+        await s.cmd('pt resync TbAlfa')
+        checks.add('pt resync answers', await s.found('TbAlfa gets everything again', 10, pos))
+        open(os.path.join(data, 'config.toml'), 'w').write(BROKEN)
+        pos = s.mark()
+        await s.cmd('pt reload')
+        checks.add('pt reload names the file and the key',
+                   await s.found('config.toml: performance.max-ms-per-tick', 10, pos))
+        checks.add('the last good set stays', read('config.last-good', 'config.toml') == shipped)
+        checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
+        for b in bots:
+            b.close()
+    finally:
+        checks.add('stop ends the server within 30 s', await s.stop())
+    errors += s.errors()
+    shutil.copy(s.logf, os.path.join(s.dir, 'console-1.log'))
+    # The same folder again, with the broken file in it.
+    try:
+        await s.start()
+        checks.add('restart names the broken key', await s.found('config.toml: performance.max-ms-per-tick', 10, 0))
+        checks.add('restart runs on the last good set', await s.found('started with the last files that worked', 10, 0))
+        checks.add('the broken file stays for its owner', read('config.toml') == BROKEN)
+        open(os.path.join(data, 'config.toml'), 'w').write('language = "pl"\n')
+        pos = s.mark()
+        await s.cmd('pt reload')
+        checks.add('a fixed file reloads', await s.found('Configuration reloaded', 10, pos))
+        checks.add('and becomes the last good set', read('config.last-good', 'config.toml') == 'language = "pl"\n')
+    finally:
+        checks.add('stop ends the server within 30 s', await s.stop())
+    errors += s.errors()
+    checks.add(f'no ERROR line in the logs {errors}', not errors)
+    checks.done()
+
+
+asyncio.run(main())

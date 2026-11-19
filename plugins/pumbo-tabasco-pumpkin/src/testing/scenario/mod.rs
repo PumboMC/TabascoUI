@@ -3,6 +3,7 @@
 //! file per kind of actor.
 
 pub mod players;
+pub mod reload;
 
 use std::cell::RefCell;
 use std::rc::Rc;

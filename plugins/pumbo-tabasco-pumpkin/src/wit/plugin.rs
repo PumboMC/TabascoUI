@@ -1,15 +1,19 @@
 //! Registration of the plugin with Pumpkin.
 
 use std::cell::RefCell;
+use std::path::Path;
 
 use pumpkin_plugin_api::logging::{LogLevel, log};
+use pumpkin_plugin_api::permissions::{FS_READ_DATA, FS_WRITE_DATA};
 use pumpkin_plugin_api::scheduler::SchedulerExt;
 use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
 
 use super::host_wit::{WitHost, facts};
 use super::{commands, events};
+use crate::driver::files::{self, SHIPPED};
+use crate::driver::host::HostBase;
 use crate::driver::pump;
-use crate::driver::state::State;
+use crate::driver::state::{State, with};
 
 thread_local! {
     /// The state of the driver; every entry takes it with `try_borrow_mut`.
@@ -30,14 +34,25 @@ impl Plugin for PumboTabasco {
             authors: vec!["Patryk Skoczylas".into()],
             description: "Player list, name tags, sidebar, bars and chat".into(),
             dependencies: vec![],
-            permissions: vec![],
+            // The config files in the data folder.
+            permissions: vec![FS_READ_DATA.into(), FS_WRITE_DATA.into()],
         }
     }
 
     fn on_load(&self, context: Context) -> Result<(), String> {
-        commands::register(&context);
-        events::register(&context)?;
+        let dir = context.get_data_folder();
         let server = context.get_server();
+        // The configuration before the commands and the players that need it.
+        STATE.with(|state| {
+            let host = &mut WitHost::new(&server);
+            for (level, line) in
+                with(state, host, |s| files::start(Path::new(&dir), SHIPPED, &mut s.core)).unwrap_or_default()
+            {
+                host.log(level, &line);
+            }
+        });
+        commands::register(&context, &dir);
+        events::register(&context)?;
         // Players online already (`plugin load` on a running server).
         for player in server.get_all_players() {
             let facts = facts(&player);

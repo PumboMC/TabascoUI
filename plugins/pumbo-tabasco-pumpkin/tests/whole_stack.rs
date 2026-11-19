@@ -7,6 +7,7 @@ use pumbo_tabasco_pumpkin::testing::client_model::ClientModel;
 use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
 use pumbo_tabasco_pumpkin::testing::scenario::players::{Act, NICKS};
+use pumbo_tabasco_pumpkin::testing::scenario::reload::CONFIGS;
 
 /// Runs of up to `len` acts.
 fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
@@ -19,6 +20,7 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
         2 => nick.clone().prop_map(Act::World),
         1 => nick.prop_map(Act::Respawn),
         2 => (1..40_u8).prop_map(Act::Ticks),
+        1 => (0..CONFIGS.len()).prop_map(Act::Reload),
     ];
     prop::collection::vec(act, 1..len)
 }
