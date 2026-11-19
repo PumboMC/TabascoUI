@@ -1,0 +1,14 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · tablist.toml · the player list
+#  Apply changes:  /pt reload
+#  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
+# ══════════════════════════════════════════════════════════════
+
+header = [
+  "&6&lMy server",
+  "&7Online: &f%server_online%",
+]
+footer = [
+  "&7Ping: &f%player_ping% ms",
+]
+disabled-worlds = []          # no header and footer here: "the_nether", "the_end"

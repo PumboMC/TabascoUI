@@ -3,12 +3,13 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 
-use pumbo_tabasco_core::api::PlayerEvent;
+use pumbo_tabasco_core::api::{Caps, PlayerEvent};
 use pumbo_tabasco_core::engine::Core;
+use pumbo_tabasco_core::modules;
 
 use super::host::{HostBase, Level};
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct State {
     pub core: Core,
     /// Events of the server waiting for the core.
@@ -16,6 +17,18 @@ pub struct State {
     /// A pump runs further up the stack: a second one only queues.
     pub running: bool,
     pub clock: Clock,
+}
+
+impl Default for State {
+    /// The core with every module of the plugin.
+    fn default() -> Self {
+        State {
+            core: Core::new(Caps::pumpkin(), modules::all()),
+            queue: VecDeque::new(),
+            running: false,
+            clock: Clock::default(),
+        }
+    }
 }
 
 /// Times of the tick task, in microseconds of the host.
