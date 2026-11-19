@@ -2,7 +2,7 @@
 //! the view wants. Each one says what to do (create or update, a new line or
 //! a changed one), so the driver never guesses what the server has.
 
-use crate::api::{Bar, BarColor, BarStyle, PlayerId, Tag, Text};
+use crate::api::{PlayerId, Tag, Text};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
@@ -73,24 +73,6 @@ pub enum Op {
         objective: String,
         lines: u8,
     },
-    /// A bar of its own for `viewer`, under the bars it shows already.
-    BarShow {
-        viewer: PlayerId,
-        index: u8,
-        bar: Bar,
-    },
-    /// What changed of a bar `viewer` is shown.
-    BarSet {
-        viewer: PlayerId,
-        index: u8,
-        title: Option<Text>,
-        progress: Option<f32>,
-        look: Option<(BarColor, BarStyle)>,
-    },
-    BarHide {
-        viewer: PlayerId,
-        index: u8,
-    },
     ActionBar {
         viewer: PlayerId,
         text: Text,
@@ -106,7 +88,7 @@ mod tests {
     use pumbo_text::NamedColor;
 
     use super::*;
-    use crate::api::{Bar, BarColor, BarStyle, PlayerId, Tag, Text};
+    use crate::api::{PlayerId, Tag, Text};
 
     /// The team members an operation takes off the client. The match has no
     /// wildcard: a new operation has to answer for itself here.
@@ -124,9 +106,6 @@ mod tests {
             | Op::SidebarOpen { .. }
             | Op::SidebarTitle { .. }
             | Op::SidebarLine { .. }
-            | Op::BarShow { .. }
-            | Op::BarSet { .. }
-            | Op::BarHide { .. }
             | Op::ActionBar { .. }
             | Op::Message { .. } => Vec::new(),
         }
@@ -137,7 +116,6 @@ mod tests {
         let id = PlayerId::new(0, 1);
         let text = Text::new("x").expect("a text");
         let tag = Tag { prefix: text.clone(), suffix: text.clone(), color: NamedColor::White };
-        let bar = Bar { title: text.clone(), progress: 0.5, color: BarColor::Red, style: BarStyle::Solid };
         let objective = String::from("tb_sb");
         let members = vec![String::from("Alfa")];
         let every = [
@@ -152,9 +130,6 @@ mod tests {
             Op::SidebarLine { viewer: id, objective: objective.clone(), line: 0, text: text.clone(), new: true },
             Op::SidebarResize { viewer: id, objective: objective.clone(), keep: 1, had: 2 },
             Op::SidebarClose { viewer: id, objective, lines: 1 },
-            Op::BarShow { viewer: id, index: 0, bar: bar.clone() },
-            Op::BarSet { viewer: id, index: 0, title: None, progress: Some(1.0), look: None },
-            Op::BarHide { viewer: id, index: 0 },
             Op::ActionBar { viewer: id, text: text.clone() },
             Op::Message { viewer: id, text },
         ];

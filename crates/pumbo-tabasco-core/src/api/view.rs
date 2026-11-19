@@ -2,7 +2,7 @@
 
 use super::player::{Edition, PlayerId};
 
-pub use crate::view::object::{Bar, BarColor, BarStyle, Object, ObjectKey, Tag};
+pub use crate::view::object::{Object, ObjectKey, Tag};
 
 /// What the content of an object depends on. A module states content in the
 /// widest scope in which it is one and never spreads it over viewers itself.
@@ -24,22 +24,13 @@ pub enum Kind {
     TabOrder,
     Nametag,
     Sidebar,
-    Bar,
     ActionBar,
     Chat,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] = [
-        Kind::HeaderFooter,
-        Kind::TabName,
-        Kind::TabOrder,
-        Kind::Nametag,
-        Kind::Sidebar,
-        Kind::Bar,
-        Kind::ActionBar,
-        Kind::Chat,
-    ];
+    pub const ALL: [Kind; 7] =
+        [Kind::HeaderFooter, Kind::TabName, Kind::TabOrder, Kind::Nametag, Kind::Sidebar, Kind::ActionBar, Kind::Chat];
 }
 
 /// How a platform gets a thing of one kind to a client.
@@ -62,8 +53,8 @@ pub enum Delivery {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Caps {
     /// Per [`Kind`], in the order of [`Kind::ALL`].
-    pub java: [Delivery; 8],
-    pub bedrock: [Delivery; 8],
+    pub java: [Delivery; 7],
+    pub bedrock: [Delivery; 7],
     /// The server loses the names in the player list on a world change (T7).
     pub tab_names_lost_on_world_change: bool,
     /// A player who changes world keeps the entries of the old one (T7).

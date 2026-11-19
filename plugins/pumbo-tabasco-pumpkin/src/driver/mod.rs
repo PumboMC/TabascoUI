@@ -2,7 +2,6 @@
 //! and tested natively; `wit` only calls it.
 
 pub mod apply;
-pub mod bars;
 pub mod commands;
 pub mod component_plan;
 pub mod dump;

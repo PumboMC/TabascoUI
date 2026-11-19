@@ -12,14 +12,13 @@ pub struct Held {
     pub teams: Vec<(String, Vec<String>)>,
     /// The sidebar objective and its number of lines.
     pub sidebar: Option<(String, usize)>,
-    pub bars: usize,
 }
 
 impl Core {
     pub fn dump(&self, player: PlayerId) -> Option<Held> {
         let client = self.view.clients.get(&player)?;
         let sidebar = client.mirror.sidebar.as_ref().map(|s| (s.objective.clone(), s.lines.len()));
-        Some(Held { teams: client.teams.list(), sidebar, bars: client.mirror.bars.len() })
+        Some(Held { teams: client.teams.list(), sidebar })
     }
 
     /// `teams` (`tb_*`) are on the scoreboard of `player` on the server. What

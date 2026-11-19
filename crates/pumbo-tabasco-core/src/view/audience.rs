@@ -9,12 +9,12 @@ use super::diff;
 use super::mirror::Mirror;
 use super::op::Op;
 use super::teams::{TeamNames, Teams};
-use crate::api::{Bar, Caps, Delivery, Edition, Object, ObjectKey, PlayerId, Scope};
+use crate::api::{Caps, Delivery, Edition, Object, ObjectKey, PlayerId, Scope};
 use crate::roster::Roster;
 
 /// The first image of a client, and what goes after a player left.
 pub const FIRST: u8 = 0;
-/// What one player sees: header, sidebar, bars, action bar.
+/// What one player sees: header, sidebar, action bar.
 pub const OWN: u8 = 1;
 /// Entries of the player list.
 pub const ENTRIES: u8 = 2;
@@ -26,8 +26,6 @@ pub const TAGS: u8 = 3;
 pub enum Item {
     Header(PlayerId),
     Sidebar(PlayerId),
-    /// Every bar of a viewer: their order is one thing.
-    Bars(PlayerId),
     ActionBar(PlayerId),
     /// The entry of a player in the player list of its world.
     TabName(PlayerId),
@@ -40,7 +38,7 @@ impl Item {
     /// The player whose client or entry it is.
     pub fn player(&self) -> PlayerId {
         match self {
-            Item::Header(p) | Item::Sidebar(p) | Item::Bars(p) | Item::ActionBar(p) => *p,
+            Item::Header(p) | Item::Sidebar(p) | Item::ActionBar(p) => *p,
             Item::TabName(p) | Item::TabOrder(p) | Item::Team(p, _) => *p,
         }
     }
@@ -54,7 +52,6 @@ impl Item {
         Some(match key {
             ObjectKey::HeaderFooter => Item::Header(player),
             ObjectKey::Sidebar => Item::Sidebar(player),
-            ObjectKey::Bar(_) => Item::Bars(player),
             ObjectKey::ActionBar => Item::ActionBar(player),
             ObjectKey::TabName => Item::TabName(player),
             ObjectKey::TabOrder => Item::TabOrder(player),
@@ -147,7 +144,6 @@ impl View {
         let mut out = Vec::new();
         let Some(client) = self.clients.get_mut(&id) else { return out };
         diff::sidebar(id, None, &mut client.mirror, &mut out);
-        diff::bars(id, &[], &mut client.mirror, &mut out);
         let repairs = client.mirror.repairs.wrapping_add(1);
         *client = Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() };
         for team in teams {
@@ -275,21 +271,6 @@ impl View {
                     _ => None,
                 };
                 diff::sidebar(*v, content, mirror, &mut out);
-            }
-            Item::Bars(v) => {
-                let mut bars: BTreeMap<u8, &Bar> = BTreeMap::new();
-                for ((_, scope), object) in wanted {
-                    match (object, scope) {
-                        (Object::Bar { index, bar }, Scope::Viewer(p)) if p == v => {
-                            bars.insert(*index, bar);
-                        }
-                        (Object::Bar { index, bar }, Scope::Global) => {
-                            bars.entry(*index).or_insert(bar);
-                        }
-                        _ => {}
-                    }
-                }
-                diff::bars(*v, &bars.into_iter().collect::<Vec<_>>(), mirror, &mut out);
             }
             Item::ActionBar(v) => {
                 let content = match find(wanted, ObjectKey::ActionBar, *v) {

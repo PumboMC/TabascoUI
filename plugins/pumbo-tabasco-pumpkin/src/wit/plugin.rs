@@ -32,7 +32,7 @@ impl Plugin for PumboTabasco {
             name: "pumbotabasco".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Patryk Skoczylas".into()],
-            description: "Player list, name tags, sidebar, bars and chat".into(),
+            description: "Player list, name tags, sidebar, action bar and chat".into(),
             dependencies: vec![],
             // The config files in the data folder.
             permissions: vec![FS_READ_DATA.into(), FS_WRITE_DATA.into()],

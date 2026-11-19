@@ -43,8 +43,6 @@ pub struct Features {
     pub nametags: bool,
     /// The sidebar (`sidebar.toml`).
     pub sidebar: bool,
-    /// Boss bars (`bossbar.toml`).
-    pub bossbar: bool,
     /// The action bar (`actionbar.toml`).
     pub actionbar: bool,
     /// The format of chat lines (`chat.toml`).
@@ -53,7 +51,7 @@ pub struct Features {
 
 impl Default for Features {
     fn default() -> Self {
-        Features { tablist: true, nametags: true, sidebar: true, bossbar: false, actionbar: false, chat: false }
+        Features { tablist: true, nametags: true, sidebar: true, actionbar: false, chat: false }
     }
 }
 
@@ -146,5 +144,15 @@ mod tests {
         assert_eq!(serde_json::from_value::<Settings>(tree).expect("settings"), defaults);
         let wrong = Settings { performance: Performance { max_ms_per_tick: 0 }, ..Settings::default() };
         assert_eq!(wrong.problems().first().map(|(key, _)| key.as_str()), Some("performance.max-ms-per-tick"));
+    }
+
+    #[test]
+    fn bossbar_key_is_an_unknown_key() {
+        let read = crate::config::read::read::<Settings>("config.toml", "[features]\nbossbar = true\n");
+        let (_, warnings) = read.expect("a warning only");
+        assert_eq!(
+            warnings.iter().map(|w| (w.key.as_str(), w.warning)).collect::<Vec<_>>(),
+            [("features.bossbar", true)]
+        );
     }
 }
