@@ -1,0 +1,20 @@
+# Gamma dies in the nether and respawns in the overworld.
+## at once
+Gamma: name of Gamma: [Gamma]
+Delta: name of Gamma: [Gamma]
+Delta: Gamma removed
+Alfa: entry of Gamma
+Gamma: entry of Alfa
+Beta: entry of Gamma
+Gamma: entry of Beta
+## within 1 s
+Alfa: name of Gamma: [Gamma]
+Beta: name of Gamma: [Gamma]
+Gamma: name of Gamma: [Gamma]
+Alfa: name of Alfa: [Alfa]
+Beta: name of Alfa: [Alfa]
+Gamma: name of Alfa: [Alfa]
+Alfa: name of Beta: [Beta]
+Beta: name of Beta: [Beta]
+Gamma: name of Beta: [Beta]
+## later

@@ -18,8 +18,17 @@ pub const FIRST: u8 = 0;
 pub const OWN: u8 = 1;
 /// Entries of the player list.
 pub const ENTRIES: u8 = 2;
-/// Name tags.
+/// Name tags, and the names of a world sent again.
 pub const TAGS: u8 = 3;
+
+/// The name of a player who changed world goes again this much later: after
+/// a respawn the event comes before the entries (T7).
+pub const AGAIN_MS: u64 = 1_000;
+/// The names of a world go again at most this often after arrivals (T7)…
+pub const WORLD_NAMES_MS: u64 = 1_000;
+/// …and this often in a world with more than [`BIG_WORLD`] players.
+pub const BIG_WORLD_NAMES_MS: u64 = 5_000;
+pub const BIG_WORLD: usize = 100;
 
 /// One thing to bring up to date, on one client or one entry.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -86,6 +95,10 @@ pub struct View {
     next: u64,
     /// Portions served, for the turn of the lower classes.
     pub(crate) portions: u32,
+    /// Players whose name goes once more, and when.
+    again: Vec<(u64, PlayerId)>,
+    /// Per world: when its names went again last, and when they go next.
+    world_names: BTreeMap<String, (Option<u64>, Option<u64>)>,
 }
 
 /// The content one viewer should see: its own, else the one for everyone.
@@ -103,6 +116,8 @@ impl View {
             marks: BTreeMap::new(),
             next: 0,
             portions: 0,
+            again: Vec::new(),
+            world_names: BTreeMap::new(),
         }
     }
 
@@ -193,6 +208,57 @@ impl View {
                 self.mark(Item::Team(viewer, team.clone()), FIRST);
             }
         }
+    }
+
+    /// `id` changed world. The server sends its entry and the entries of the
+    /// new world without names (T7): the name of `id` goes at once and again
+    /// after [`AGAIN_MS`], the names of the new world once when the time of
+    /// the world allows.
+    pub fn travelled(&mut self, roster: &Roster, id: PlayerId, now_ms: u64) {
+        self.name_again(id, ENTRIES);
+        self.again.push((now_ms + AGAIN_MS, id));
+        let Some(world) = roster.get(id).map(|p| p.world.clone()) else { return };
+        if !self.caps.tab_names_lost_on_world_change {
+            return;
+        }
+        let players = roster.iter().filter(|(_, p)| p.world == world).count();
+        let every = if players > BIG_WORLD { BIG_WORLD_NAMES_MS } else { WORLD_NAMES_MS };
+        let (last, next) = self.world_names.entry(world).or_default();
+        if next.is_none() {
+            *next = Some(last.map_or(0, |last| last + every).max(now_ms + AGAIN_MS));
+        }
+    }
+
+    /// Names whose time has come go again.
+    pub fn tick(&mut self, roster: &Roster, now_ms: u64) {
+        let due: Vec<PlayerId> = self.again.iter().filter(|(at, _)| *at <= now_ms).map(|(_, id)| *id).collect();
+        self.again.retain(|(at, _)| *at > now_ms);
+        for id in due.into_iter().filter(|id| roster.get(*id).is_some()) {
+            self.name_again(id, ENTRIES);
+        }
+        let mut worlds = Vec::new();
+        for (world, (last, next)) in &mut self.world_names {
+            if next.is_some_and(|at| at <= now_ms) {
+                (*last, *next) = (Some(now_ms), None);
+                worlds.push(world.clone());
+            }
+        }
+        let players: Vec<PlayerId> =
+            roster.iter().filter(|(_, p)| worlds.contains(&p.world)).map(|(id, _)| id).collect();
+        for id in players {
+            self.name_again(id, TAGS);
+        }
+    }
+
+    /// The name of `id` goes again, though the mirror says it went.
+    fn name_again(&mut self, id: PlayerId, class: u8) {
+        if !self.wanted.contains_key(&(ObjectKey::TabName, Scope::Target(id))) {
+            return;
+        }
+        if let Some(client) = self.clients.get_mut(&id) {
+            client.mirror.tab_name = None;
+        }
+        self.mark(Item::TabName(id), class);
     }
 
     /// Marks every receiver of `key` in `scope`.
@@ -399,6 +465,81 @@ mod tests {
             ops,
             [Op::TabName { target: ids[0], name: Some(t("<red>Alfa")) }, Op::TabOrder { target: ids[0], order: 10 }]
         );
+    }
+
+    const NETHER: &str = "minecraft:the_nether";
+
+    /// Moves the player of UUID `n` (1 for the first one) into `world`.
+    fn move_to(roster: &mut Roster, n: u128, world: &str) {
+        if let Some(p) = roster.get_mut(Uuid(n)) {
+            p.world = world.into();
+        }
+    }
+
+    /// The players whose name went to the server at `now_ms`.
+    fn names_at(view: &mut View, roster: &Roster, now_ms: u64) -> Vec<PlayerId> {
+        view.tick(roster, now_ms);
+        let ops = flush(view, roster);
+        ops.iter().filter_map(|op| if let Op::TabName { target, .. } = op { Some(*target) } else { None }).collect()
+    }
+
+    fn named(roster: &Roster, ids: &[PlayerId]) -> View {
+        let mut view = view(roster, ids);
+        for (id, p) in roster.iter() {
+            view.put(roster, Object::TabName(t(&format!("<aqua>{}", p.name))), Scope::Target(id));
+        }
+        flush(&mut view, roster);
+        view
+    }
+
+    #[test]
+    fn traveller_name_is_sent_at_once_and_again_after_1_s() {
+        let (mut roster, ids) = roster(&[("Alfa", Edition::Java), ("Beta", Edition::Java)]);
+        let mut view = named(&roster, &ids);
+        move_to(&mut roster, 1, NETHER);
+        view.travelled(&roster, ids[0], 0);
+        assert_eq!(names_at(&mut view, &roster, 0), [ids[0]]);
+        assert_eq!(names_at(&mut view, &roster, 999), []);
+        assert_eq!(names_at(&mut view, &roster, 1_000), [ids[0]]);
+        assert_eq!(names_at(&mut view, &roster, 5_000), []);
+    }
+
+    #[test]
+    fn world_names_are_resent_once_per_interval() {
+        let players =
+            [("Alfa", Edition::Java), ("Beta", Edition::Java), ("Gamma", Edition::Java), ("Delta", Edition::Java)];
+        let (mut roster, ids) = roster(&players);
+        move_to(&mut roster, 1, NETHER);
+        move_to(&mut roster, 2, NETHER);
+        let mut view = named(&roster, &ids);
+        let (alfa, beta, gamma, delta) = (ids[0], ids[1], ids[2], ids[3]);
+        // Gamma and Delta arrive in the nether 300 ms apart.
+        move_to(&mut roster, 3, NETHER);
+        view.travelled(&roster, gamma, 0);
+        assert_eq!(names_at(&mut view, &roster, 0), [gamma]);
+        move_to(&mut roster, 4, NETHER);
+        view.travelled(&roster, delta, 300);
+        assert_eq!(names_at(&mut view, &roster, 300), [delta]);
+        // One round for the whole world, in the class of name tags.
+        view.tick(&roster, 1_000);
+        let class = |id| view.marks.get(&Item::TabName(id)).map(|m| m.class);
+        assert_eq!((class(alfa), class(beta)), (Some(TAGS), Some(TAGS)), "{:?}", view.marks);
+        let mut round = names_at(&mut view, &roster, 1_000);
+        round.sort();
+        assert_eq!(round, [alfa, beta, gamma, delta]);
+        assert_eq!(names_at(&mut view, &roster, 1_300), [delta]);
+        // Gamma comes back at 1.5 s: the next round waits for 1 s after the last one.
+        move_to(&mut roster, 3, "minecraft:overworld");
+        view.travelled(&roster, gamma, 1_400);
+        assert_eq!(names_at(&mut view, &roster, 1_400), [gamma]);
+        move_to(&mut roster, 3, NETHER);
+        view.travelled(&roster, gamma, 1_500);
+        assert_eq!(names_at(&mut view, &roster, 1_500), [gamma]);
+        assert_eq!(names_at(&mut view, &roster, 2_000), []);
+        assert_eq!(names_at(&mut view, &roster, 2_400).len(), 1, "Gamma again, 1 s after its first travel");
+        let mut round = names_at(&mut view, &roster, 2_500);
+        round.sort();
+        assert_eq!(round, [alfa, beta, gamma, delta]);
     }
 
     #[test]

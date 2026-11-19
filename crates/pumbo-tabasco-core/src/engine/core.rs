@@ -49,8 +49,8 @@ impl Core {
         &self.roster
     }
 
-    /// One event: the roster, the view and every module learn of it.
-    pub(super) fn take_in(&mut self, event: PlayerEvent) {
+    /// One event at `now_ms`: the roster, the view and every module learn of it.
+    pub(super) fn take_in(&mut self, event: PlayerEvent, now_ms: u64) {
         match event {
             PlayerEvent::Join(player) => {
                 if let Some(old) = self.roster.leave(player.uuid) {
@@ -67,7 +67,11 @@ impl Core {
             }
             PlayerEvent::World { uuid, world } => {
                 let Some((id, p)) = self.roster.id_of(uuid).zip(self.roster.get_mut(uuid)) else { return };
+                if p.world == world {
+                    return;
+                }
                 p.world.clone_from(&world);
+                self.view.travelled(&self.roster, id, now_ms);
                 self.tell(None, ModuleIn::Player(PlayerChange::World { id, world }));
             }
             PlayerEvent::GameMode { uuid, game_mode } => {

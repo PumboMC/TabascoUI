@@ -1,8 +1,9 @@
 //! `tablist`: the player list. Header and footer are one text for everyone,
-//! each line a template of its own, joined by line breaks; a player in a
-//! world of `disabled-worlds` sees none.
+//! each line a template of its own, joined by line breaks; names are one text
+//! per player ([`names`]). A world of `disabled-worlds` shows neither.
 
 mod config;
+mod names;
 
 use std::collections::BTreeMap;
 
@@ -15,14 +16,23 @@ use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, P
 const FILE: &str = "tablist.toml";
 /// Slots of header lines start at 0, of footer lines here.
 const FOOTER: SlotId = 1 << 16;
+/// The slot of the name of a player.
+const NAME: SlotId = 2 << 16;
 
 #[derive(Debug, Default)]
 pub struct Tablist {
     config: TablistConfig,
-    /// The world of every player online.
-    worlds: BTreeMap<PlayerId, String>,
-    /// Rendered lines, by slot and scope.
+    /// Every player online.
+    players: BTreeMap<PlayerId, Seen>,
+    /// Rendered texts, by slot and scope.
     lines: BTreeMap<(SlotId, Scope), Text>,
+}
+
+/// A player as the module needs it.
+#[derive(Debug)]
+struct Seen {
+    name: String,
+    world: String,
 }
 
 fn read(section: &Value) -> Result<(TablistConfig, Vec<Problem>), Vec<Problem>> {
@@ -42,7 +52,8 @@ impl Module for Tablist {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         let header = config.header.iter().enumerate().map(|(i, line)| (format!("header[{i}]"), line.clone()));
         let footer = config.footer.iter().enumerate().map(|(i, line)| (format!("footer[{i}]"), line.clone()));
-        header.chain(footer).collect()
+        let name = (!config.name.is_empty()).then(|| ("name".to_string(), config.name.clone()));
+        header.chain(footer).chain(name).collect()
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {
@@ -56,21 +67,27 @@ impl Module for Tablist {
         match message {
             ModuleIn::Configure(section) => self.configure(section, out),
             ModuleIn::Player(PlayerChange::Joined { id, player }) => {
-                self.worlds.insert(*id, player.world.clone());
+                self.players.insert(*id, Seen { name: player.name.clone(), world: player.world.clone() });
                 self.header_of(*id, out);
+                self.watch_name(*id, out);
             }
             ModuleIn::Player(PlayerChange::World { id, world }) => {
-                self.worlds.insert(*id, world.clone());
+                if let Some(seen) = self.players.get_mut(id) {
+                    seen.world.clone_from(world);
+                }
                 self.header_of(*id, out);
+                self.show_name(*id, out);
             }
             ModuleIn::Player(PlayerChange::Left(id)) => {
-                self.worlds.remove(id);
-                self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id));
+                self.players.remove(id);
+                self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
+                out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
             }
             ModuleIn::Player(PlayerChange::GameMode { .. }) => {}
             ModuleIn::Rendered { slot, scope, text } => {
                 self.lines.insert((*slot, *scope), text.clone());
                 match scope {
+                    Scope::Target(target) if *slot == NAME => self.show_name(*target, out),
                     Scope::Viewer(viewer) => self.header_of(*viewer, out),
                     Scope::Global | Scope::Target(_) => self.header_of_all(out),
                 }
@@ -104,6 +121,9 @@ impl Tablist {
             .collect();
         out.extend(watches);
         self.header_of_all(out);
+        for id in self.players.keys() {
+            self.watch_name(*id, out);
+        }
     }
 
     /// Lines of one section for a viewer: its own render, else the one for
@@ -129,7 +149,7 @@ impl Tablist {
         if let Some(object) = self.content(None).filter(|_| self.line_slots().next().is_some()) {
             out.push(ModuleOut::Put { object, scope: Scope::Global });
         }
-        for viewer in self.worlds.keys() {
+        for viewer in self.players.keys() {
             self.header_of(*viewer, out);
         }
     }
@@ -138,7 +158,7 @@ impl Tablist {
     /// in a disabled world, its own lines where some line has a render of its own.
     fn header_of(&self, viewer: PlayerId, out: &mut Vec<ModuleOut>) {
         let scope = Scope::Viewer(viewer);
-        if self.worlds.get(&viewer).is_some_and(|world| self.config.disabled(world)) {
+        if self.players.get(&viewer).is_some_and(|p| self.config.disabled(&p.world)) {
             if let Ok(empty) = Text::new("") {
                 let object = Object::HeaderFooter { header: empty.clone(), footer: empty };
                 out.push(ModuleOut::Put { object, scope });
