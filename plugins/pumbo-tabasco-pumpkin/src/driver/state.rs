@@ -10,6 +10,7 @@ use pumbo_tabasco_core::modules;
 use super::host::{HostBase, Level};
 use super::ping;
 use super::quirks::{self, Workarounds};
+use super::source::Links;
 
 #[derive(Debug)]
 pub struct State {
@@ -23,6 +24,8 @@ pub struct State {
     pub workarounds: Workarounds,
     /// The ping bars each player got last.
     pub pings: ping::Sent,
+    /// The sources of values.
+    pub links: Links,
 }
 
 impl State {
@@ -35,6 +38,7 @@ impl State {
             clock: Clock::default(),
             workarounds: Workarounds::new(version),
             pings: ping::Sent::new(),
+            links: Links::default(),
         }
     }
 }

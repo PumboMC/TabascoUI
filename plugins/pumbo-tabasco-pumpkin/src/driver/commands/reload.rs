@@ -20,7 +20,13 @@ pub fn sub() -> Sub<Run> {
 
 /// The reply names the first problem with its file and key; the log has all.
 pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
-    let Some(result) = with(state, host, |s| files::reload(dir, SHIPPED, &mut s.core)) else {
+    let reload = |s: &mut State| {
+        let result = files::reload(dir, SHIPPED, &mut s.core);
+        // PumpkinPIE of another protocol gets another try.
+        s.links.pie.reset();
+        result
+    };
+    let Some(result) = with(state, host, reload) else {
         return style::error(lang, "command-error", &Args::new());
     };
     match result {

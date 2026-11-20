@@ -11,6 +11,7 @@ use pumbo_tabasco_core::api::Text;
 use super::client_model::{ClientModel, Packet};
 use super::fake_boards::FakeBoard;
 use super::fake_events::{HostEvent, Listener};
+use super::fake_pie::FakePie;
 use super::fake_tab::FakeEntry;
 use crate::driver::host::{Board, ChatMode, Edition, GameMode, HostBase, HostChat, IpcReply, Level, PlayerFacts};
 
@@ -44,6 +45,8 @@ pub struct FakeHost {
     pub log: Vec<(Level, String)>,
     /// What Pumpkin itself wrote to its log about the calls of the plugin.
     pub host_warnings: Vec<String>,
+    /// PumpkinPIE, when it is loaded.
+    pub pie: Option<FakePie>,
 }
 
 impl FakeHost {
@@ -202,8 +205,11 @@ impl HostBase for FakeHost {
         self.player(player).is_some_and(|p| p.permissions.iter().any(|n| n == node))
     }
 
-    fn ipc(&mut self, _to: &str, _message: &[u8]) -> IpcReply {
-        IpcReply::Missing
+    fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
+        match self.pie.as_mut().filter(|_| to == pumbo_tabasco_core::pie::PROVIDER) {
+            Some(pie) => pie.reply(message),
+            None => IpcReply::Missing,
+        }
     }
 
     fn log(&mut self, level: Level, line: &str) {

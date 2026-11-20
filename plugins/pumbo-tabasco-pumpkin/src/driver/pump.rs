@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, ping, players};
+use super::{apply, ping, players, source};
 
 /// Work of one run of the tick task.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -27,6 +27,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     if !run.go {
         return;
     }
+    source::check(state, host);
     pump(state, host, TICK_BUDGET_US, true);
     if run.check_roster {
         check_roster(state, host);
@@ -69,6 +70,12 @@ pub fn respawned(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name:
     }
 }
 
+/// What a step of the core leaves for the driver to do.
+enum Work {
+    Apply(Vec<(Uuid, pumbo_tabasco_core::view::Op)>),
+    Fetch(u32, Vec<source::Question>, source::Links),
+}
+
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
 /// spent. `from_tick` is false in a run from a handler. The operations of a
 /// step are carried out after the state is let go.
@@ -88,12 +95,26 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
                 s.core.event(event);
             }
             match s.core.step(now / 1_000, left, from_tick) {
-                Step::Apply(ops) => Some(players::resolve(s.core.roster(), ops)),
-                Step::Idle => (!s.queue.is_empty()).then(Vec::new),
+                Step::Apply(ops) => Some(Work::Apply(players::resolve(s.core.roster(), ops))),
+                Step::Fetch { ticket, requests } => {
+                    let questions = source::questions(s.core.roster(), requests);
+                    Some(Work::Fetch(ticket, questions, std::mem::take(&mut s.links)))
+                }
+                Step::Idle => (!s.queue.is_empty()).then_some(Work::Apply(Vec::new())),
             }
         });
         match work {
-            Some(Some(calls)) => apply::run(host, calls),
+            Some(Some(Work::Apply(calls))) => apply::run(host, calls),
+            // The links leave the state for the calls to other plugins.
+            Some(Some(Work::Fetch(ticket, questions, mut links))) => {
+                let start = host.now_us();
+                let replies = source::fetch(host, &mut links, start / 1_000, &questions);
+                let took = u32::try_from(host.now_us().saturating_sub(start)).unwrap_or(u32::MAX);
+                with(state, host, |s| {
+                    s.links = links;
+                    s.core.values(ticket, replies, took);
+                });
+            }
             _ => break,
         }
     }
@@ -305,5 +326,35 @@ mod tests {
         event(&state, &mut host, e);
         assert_eq!(host.client(alfa).header.plain_text(), "Hello Alfa");
         assert!(host.client(alfa).broken.is_empty());
+    }
+
+    #[test]
+    fn pump_asks_what_the_step_wants() {
+        use pumbo_tabasco_core::api::config::Candidate;
+
+        use crate::testing::fake_pie::FakePie;
+
+        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let tablist = "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\n";
+        let candidate = Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())]);
+        state.borrow_mut().core.commit(candidate).expect("configured");
+        let mut host = FakeHost::new();
+        host.pie = Some(FakePie::with(&[("%server_online%", "2")]));
+        if let Some(pie) = host.pie.as_mut() {
+            pie.per_player.insert(("%player_ping%".into(), "Alfa".into()), "17".into());
+        }
+        let alfa = host.join("Alfa");
+        let e = join(&host, "Alfa");
+        event(&state, &mut host, e);
+        host.now_us = 50_000;
+        tick(&state, &mut host);
+        let batches = host.pie.as_ref().map(|p| p.batches.clone()).unwrap_or_default();
+        let lines: Vec<(String, Option<String>)> = batches.into_iter().flatten().collect();
+        assert_eq!(
+            lines,
+            [("%server_online%".to_string(), None), ("%player_ping%".to_string(), Some("Alfa".to_string()))]
+        );
+        assert_eq!(host.client(alfa).header.plain_text(), "Online 2");
+        assert_eq!(host.client(alfa).footer.plain_text(), "Ping 17");
     }
 }

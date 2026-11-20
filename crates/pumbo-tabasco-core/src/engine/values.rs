@@ -139,6 +139,9 @@ impl Core {
     /// PumpkinPIE answers itself. A question without an answer for
     /// [`LOST_MS`] counts as lost.
     pub fn fetch(&mut self, now_ms: u64, budget_us: u32, ask_extensions: bool) -> Option<(u32, Vec<ValueRequest>)> {
+        if budget_us == 0 {
+            return None;
+        }
         if let Some((_, at, keys)) = &self.asked {
             if now_ms < at.saturating_add(LOST_MS) {
                 return None;

@@ -83,7 +83,8 @@ impl Probe {
             let args = vec![("world".into(), (if nether { "N" } else { "O" }).into()), ("name".into(), name.clone())];
             out.push(ModuleOut::Watch {
                 slot: NAME,
-                template: "&7[{world}] {name}".into(),
+                // A value of PumpkinPIE, so the random run asks for values too.
+                template: "&7[{world}] {name} %player_ping%".into(),
                 scope: Scope::Target(*id),
                 args,
             });

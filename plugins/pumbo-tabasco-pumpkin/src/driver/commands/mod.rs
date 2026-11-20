@@ -18,7 +18,7 @@ use pumbo_common::style;
 use pumbo_common::text::Args;
 
 use super::host::Host;
-use super::state::State;
+use super::state::{State, with};
 use super::{NAME, PLUGIN};
 
 /// What a subcommand runs.
@@ -71,7 +71,10 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
         Dispatch::Run { sub, args } => {
             let player = args.first().map_or("", String::as_str);
             match sub.handler {
-                Run::Version => version::reply(lang, &host.version()),
+                Run::Version => {
+                    let pie = with(state, host, |s| s.links.pie.seen.clone()).unwrap_or_default();
+                    version::reply(lang, &host.version(), &pie)
+                }
                 Run::Dump => dump::reply(lang, state, host, player),
                 Run::Resync => resync::reply(lang, state, host, player),
                 Run::Reload => reload::reply(lang, state, host, sender.dir),
