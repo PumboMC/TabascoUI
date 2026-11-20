@@ -11,4 +11,5 @@ pub mod modules;
 pub mod roster;
 pub mod template;
 pub mod text;
+pub mod values;
 pub mod view;

@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use pumbo_text::template::escape_mini;
-
-use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, PlayerId, Text};
+use super::values::{WatchKey, Watched};
+use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, PlayerId};
 use crate::config::types::Settings;
 use crate::roster::Roster;
-use crate::template::{Template, compile};
+use crate::template::Template;
+use crate::values::{Key, Table};
 use crate::view::audience::View;
 
 #[derive(Debug)]
@@ -20,6 +20,11 @@ pub struct Core {
     pub(super) settings: Settings,
     /// Templates of the running configuration, compiled at its commit.
     pub(super) templates: BTreeMap<String, Template>,
+    /// What modules watch, rendered again when a value in it changes.
+    pub(super) watches: BTreeMap<WatchKey, Watched>,
+    pub(super) values: Table,
+    /// The rows of the questions that are out, in their order.
+    pub(super) asked: Vec<Key>,
 }
 
 impl Default for Core {
@@ -37,6 +42,9 @@ impl Core {
             modules,
             settings: Settings::default(),
             templates: BTreeMap::new(),
+            watches: BTreeMap::new(),
+            values: Table::default(),
+            asked: Vec::new(),
         }
     }
 
@@ -59,6 +67,8 @@ impl Core {
                 let id = self.roster.join(player.clone());
                 self.view.joined(&self.roster, id);
                 self.tell(None, ModuleIn::Player(PlayerChange::Joined { id, player }));
+                let renders = self.watch_joined(id);
+                self.deliver(renders);
             }
             PlayerEvent::Leave(uuid) => {
                 if let Some(id) = self.roster.leave(uuid) {
@@ -85,28 +95,33 @@ impl Core {
     fn gone(&mut self, id: PlayerId) {
         self.view.left(&self.roster, id);
         self.tell(None, ModuleIn::Player(PlayerChange::Left(id)));
+        self.watch_left(id);
     }
 
     /// Hands a message to one module or to every module and works off what
     /// they answer; a watched template comes back to its module at once.
     pub(super) fn tell(&mut self, to: Option<usize>, message: ModuleIn) {
-        let mut queue = VecDeque::from([(to, message)]);
+        self.deliver(VecDeque::from([(to, message)]));
+    }
+
+    pub(super) fn deliver(&mut self, mut queue: VecDeque<(Option<usize>, ModuleIn)>) {
         while let Some((to, message)) = queue.pop_front() {
-            for (i, module) in self.modules.iter_mut().enumerate() {
+            for i in 0..self.modules.len() {
                 if to.is_some_and(|to| to != i) {
                     continue;
                 }
                 let mut out = Vec::new();
-                module.handle(&message, &mut out);
+                if let Some(module) = self.modules.get_mut(i) {
+                    module.handle(&message, &mut out);
+                }
                 for o in out {
                     match o {
                         ModuleOut::Watch { slot, template, scope, args } => {
-                            if let Some(text) = render(&self.templates, &template, &args) {
+                            for (scope, text) in self.watch((i, slot, scope), template, args) {
                                 queue.push_back((Some(i), ModuleIn::Rendered { slot, scope, text }));
                             }
                         }
-                        // A watch is rendered once and not kept: nothing to forget.
-                        ModuleOut::Unwatch { .. } => {}
+                        ModuleOut::Unwatch { slot, scope } => self.unwatch((i, slot, scope)),
                         ModuleOut::Put { object, scope } => self.view.put(&self.roster, object, scope),
                         ModuleOut::Drop { key, scope } => self.view.drop(&self.roster, key, scope),
                     }
@@ -114,19 +129,6 @@ impl Core {
             }
         }
     }
-}
-
-/// A template with its slots filled; placeholders stay as written. A template
-/// the commit did not compile is compiled here, and one that does not compile
-/// shows as written.
-fn render(compiled: &BTreeMap<String, Template>, template: &str, args: &[(String, String)]) -> Option<Text> {
-    let slots: Vec<(&str, &str)> = args.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
-    let markup = match compiled.get(template).cloned().map(Ok).unwrap_or_else(|| compile(template).map(|c| c.template))
-    {
-        Ok(template) => template.render(&slots, true, |_| None),
-        Err(_) => escape_mini(template),
-    };
-    Text::new(&markup).ok()
 }
 
 #[cfg(test)]

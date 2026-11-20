@@ -22,6 +22,8 @@ impl Core {
         }
         // Every render is done by now.
         self.view.finish(&self.roster);
+        // Values nothing watches any more go; the others keep what they know.
+        self.values.sweep();
         Ok(Summary { warnings: checked.warnings })
     }
 
