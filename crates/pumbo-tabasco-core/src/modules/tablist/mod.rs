@@ -21,6 +21,8 @@ const NAME: SlotId = 2 << 16;
 
 #[derive(Debug, Default)]
 pub struct Tablist {
+    /// Off until a configuration comes, and while its feature is off.
+    on: bool,
     config: TablistConfig,
     /// Every player online.
     players: BTreeMap<PlayerId, Seen>,
@@ -66,24 +68,8 @@ impl Module for Tablist {
     fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
         match message {
             ModuleIn::Configure(section) => self.configure(section, out),
-            ModuleIn::Player(PlayerChange::Joined { id, player }) => {
-                self.players.insert(*id, Seen { name: player.name.clone(), world: player.world.clone() });
-                self.header_of(*id, out);
-                self.watch_name(*id, out);
-            }
-            ModuleIn::Player(PlayerChange::World { id, world }) => {
-                if let Some(seen) = self.players.get_mut(id) {
-                    seen.world.clone_from(world);
-                }
-                self.header_of(*id, out);
-                self.show_name(*id, out);
-            }
-            ModuleIn::Player(PlayerChange::Left(id)) => {
-                self.players.remove(id);
-                self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
-                out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
-            }
-            ModuleIn::Player(PlayerChange::GameMode { .. }) => {}
+            ModuleIn::Player(change) => self.player(change, out),
+            ModuleIn::Rendered { .. } if !self.on => {}
             ModuleIn::Rendered { slot, scope, text } => {
                 self.lines.insert((*slot, *scope), text.clone());
                 match scope {
@@ -97,16 +83,59 @@ impl Module for Tablist {
 }
 
 impl Tablist {
+    /// Players are followed while the module is off too.
+    fn player(&mut self, change: &PlayerChange, out: &mut Vec<ModuleOut>) {
+        let id = match change {
+            PlayerChange::Joined { id, player } => {
+                self.players.insert(*id, Seen { name: player.name.clone(), world: player.world.clone() });
+                *id
+            }
+            PlayerChange::World { id, world } => {
+                if let Some(seen) = self.players.get_mut(id) {
+                    seen.world.clone_from(world);
+                }
+                *id
+            }
+            PlayerChange::Left(id) => {
+                self.players.remove(id);
+                self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
+                if self.on {
+                    out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
+                }
+                return;
+            }
+            PlayerChange::GameMode { .. } => return,
+        };
+        if !self.on {
+            return;
+        }
+        self.header_of(id, out);
+        match change {
+            PlayerChange::Joined { .. } => self.watch_name(id, out),
+            _ => self.show_name(id, out),
+        }
+    }
+
     fn line_slots(&self) -> impl Iterator<Item = (SlotId, &String)> {
         let header = self.config.header.iter().enumerate().map(|(i, line)| (slot(i, 0), line));
         header.chain(self.config.footer.iter().enumerate().map(|(i, line)| (slot(i, FOOTER), line)))
     }
 
+    /// A new configuration: everything is stated again, since the core starts
+    /// the new state empty. `null` turns the module off.
     fn configure(&mut self, section: &Value, out: &mut Vec<ModuleOut>) {
-        let old: Vec<SlotId> = self.line_slots().map(|(slot, _)| slot).collect();
-        out.extend(old.into_iter().map(|slot| ModuleOut::Unwatch { slot, scope: Scope::Global }));
-        self.config = read(section).map(|(config, _)| config).unwrap_or_default();
+        if self.on {
+            let old: Vec<SlotId> = self.line_slots().map(|(slot, _)| slot).collect();
+            out.extend(old.into_iter().map(|slot| ModuleOut::Unwatch { slot, scope: Scope::Global }));
+            let names = self.players.keys().map(|id| ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
+            out.extend(names.collect::<Vec<_>>());
+        }
         self.lines.clear();
+        self.on = !section.is_null();
+        if !self.on {
+            return;
+        }
+        self.config = read(section).map(|(config, _)| config).unwrap_or_default();
         if self.config.header.is_empty() && self.config.footer.is_empty() {
             out.push(ModuleOut::Drop { key: ObjectKey::HeaderFooter, scope: Scope::Global });
         }

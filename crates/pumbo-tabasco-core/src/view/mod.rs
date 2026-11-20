@@ -8,6 +8,7 @@ mod dirty;
 pub mod mirror;
 pub mod object;
 pub mod op;
+pub mod switch;
 pub mod teams;
 
 pub use op::Op;
