@@ -3,7 +3,7 @@
 
 use super::Core;
 use crate::api::PlayerId;
-use crate::view::Op;
+use crate::view::{Op, diff};
 
 /// What the view sent to the client of a player.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -26,5 +26,18 @@ impl Core {
     /// back; then the client gets everything again.
     pub fn resync(&mut self, player: PlayerId, teams: &[String]) -> Vec<Op> {
         self.view.desync(&self.roster, player, teams)
+    }
+
+    /// What the plugin takes off every client when it unloads: header,
+    /// sidebar and names it set, one round per player. Name tag teams stay
+    /// until the player leaves or the plugin loads again and adopts them.
+    pub fn unload(&mut self) -> Vec<Op> {
+        let mut out = Vec::new();
+        for (id, client) in &mut self.view.clients {
+            diff::header(*id, None, &mut client.mirror, &mut out);
+            diff::sidebar(*id, None, &mut client.mirror, &mut out);
+            diff::tab_name(*id, None, &mut client.mirror, &mut out);
+        }
+        out
     }
 }

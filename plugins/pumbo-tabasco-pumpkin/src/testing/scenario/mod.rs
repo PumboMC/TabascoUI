@@ -2,6 +2,7 @@
 //! the probe module, and actors that do what players and the server do. One
 //! file per kind of actor.
 
+pub mod lifecycle;
 pub mod players;
 pub mod reload;
 

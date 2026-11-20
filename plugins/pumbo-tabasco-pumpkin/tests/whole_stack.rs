@@ -21,6 +21,7 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
         1 => nick.prop_map(Act::Respawn),
         2 => (1..40_u8).prop_map(Act::Ticks),
         1 => (0..CONFIGS.len()).prop_map(Act::Reload),
+        1 => Just(Act::Restart),
     ];
     prop::collection::vec(act, 1..len)
 }
@@ -88,11 +89,12 @@ fn wanted(online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> V
 fn seen(client: &ClientModel, online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> Vec<String> {
     let mut out =
         vec![format!("header {}", client.header.plain_text()), format!("footer {}", client.footer.plain_text())];
-    if client.sidebar.as_deref() == Some("tb_sb") {
+    // `tb_sb`, or `tb_sb2`, … after a repair or a load with players online.
+    if let Some(objective) = client.sidebar.clone().filter(|o| o.starts_with("tb_sb")) {
         for i in 0..15 {
             let entry = format!("§{i:x}");
             match client.team_look(&format!("tb_l{i}")) {
-                Some(look) if client.scores.contains_key(&(entry, "tb_sb".to_string())) => {
+                Some(look) if client.scores.contains_key(&(entry, objective.clone())) => {
                     out.push(format!("line {i} {}", look.prefix.plain_text()));
                 }
                 _ => break,
@@ -113,7 +115,16 @@ fn seen(client: &ClientModel, online: &[(String, String, pumbo_common::id::Uuid)
 #[test]
 fn acts_cover_every_actor() {
     let mut stack = Stack::new();
-    for act in [Act::Join(0), Act::Join(4), Act::World(0), Act::Respawn(0), Act::Rejoin(4), Act::LeaveSilently(4)] {
+    let acts = [
+        Act::Join(0),
+        Act::Join(4),
+        Act::World(0),
+        Act::Respawn(0),
+        Act::Rejoin(4),
+        Act::Restart,
+        Act::LeaveSilently(4),
+    ];
+    for act in acts {
         stack.act(&act);
     }
     stack.calm();

@@ -113,7 +113,9 @@ def plain(c):
     if isinstance(c, str): return c
     if isinstance(c, list): return ''.join(plain(x) for x in c)
     if isinstance(c, dict):
-        return str(c.get('text', c.get('translate', ''))) + ''.join(plain(x) for x in c.get('extra', []))
+        # A text in a list next to compounds comes wrapped: {"": "text"}.
+        text = c.get('text', c.get('translate', c.get('', '')))
+        return str(text) + ''.join(plain(x) for x in c.get('extra', []))
     return str(c)
 
 
