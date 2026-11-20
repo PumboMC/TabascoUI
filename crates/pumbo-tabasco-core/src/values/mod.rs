@@ -1,5 +1,6 @@
 //! The values of placeholders the core watches (`ARCHITEKTURA` §3.4).
 
+pub mod portion;
 pub mod table;
 
 pub use self::table::{Key, Known, Table};

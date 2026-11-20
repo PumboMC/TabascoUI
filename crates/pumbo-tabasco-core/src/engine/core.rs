@@ -7,6 +7,7 @@ use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, P
 use crate::config::types::Settings;
 use crate::roster::Roster;
 use crate::template::Template;
+use crate::values::portion::Costs;
 use crate::values::{Key, Table};
 use crate::view::audience::View;
 
@@ -23,8 +24,10 @@ pub struct Core {
     /// What modules watch, rendered again when a value in it changes.
     pub(super) watches: BTreeMap<WatchKey, Watched>,
     pub(super) values: Table,
-    /// The rows of the questions that are out, in their order.
-    pub(super) asked: Vec<Key>,
+    /// The question that is out: its number, when it went and its rows in order.
+    pub(super) asked: Option<(u32, u64, Vec<Key>)>,
+    pub(super) tickets: u32,
+    pub(super) costs: Costs,
 }
 
 impl Default for Core {
@@ -44,7 +47,9 @@ impl Core {
             templates: BTreeMap::new(),
             watches: BTreeMap::new(),
             values: Table::default(),
-            asked: Vec::new(),
+            asked: None,
+            tickets: 0,
+            costs: Costs::default(),
         }
     }
 
