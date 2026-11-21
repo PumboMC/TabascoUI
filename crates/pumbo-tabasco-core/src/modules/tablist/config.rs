@@ -12,6 +12,8 @@ pub struct TablistConfig {
     pub footer: Vec<String>,
     /// The name of every player in the list; `{name}` is the nick. Empty: the plain name.
     pub name: String,
+    /// A placeholder that orders the list: higher first, then by name; by name when nobody answers it.
+    pub sort_by: String,
     /// Worlds where the list shows no header, footer and names of its own: `the_nether` or `minecraft:the_nether`.
     pub disabled_worlds: Vec<String>,
 }
@@ -22,6 +24,7 @@ impl Default for TablistConfig {
             header: vec!["&6&lMy server".into(), "&7Online: &f%server_online%".into()],
             footer: vec!["&7Ping: &f%player_ping% ms".into()],
             name: "{name}".into(),
+            sort_by: "%pumboperms_weight%".into(),
             disabled_worlds: Vec::new(),
         }
     }

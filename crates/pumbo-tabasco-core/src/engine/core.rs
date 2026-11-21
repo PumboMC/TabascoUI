@@ -129,8 +129,8 @@ impl Core {
                 }
                 for o in out {
                     match o {
-                        ModuleOut::Watch { slot, template, scope, args } => {
-                            for (scope, text) in self.watch((i, slot, scope), template, args) {
+                        ModuleOut::Watch { slot, template, scope, args, quiet } => {
+                            for (scope, text) in self.watch((i, slot, scope), template, args, quiet) {
                                 queue.push_back((Some(i), ModuleIn::Rendered { slot, scope, text }));
                             }
                         }
@@ -166,7 +166,7 @@ mod tests {
                     self.watching = true;
                     let template = "&6Hello {server}, %server_online% online".into();
                     let args = vec![("server".into(), "Pumbo".into())];
-                    out.push(ModuleOut::Watch { slot: 1, template, scope: Scope::Global, args });
+                    out.push(ModuleOut::Watch { slot: 1, template, scope: Scope::Global, args, quiet: false });
                 }
                 ModuleIn::Rendered { slot: 1, scope, text } => {
                     self.rendered += 1;

@@ -33,6 +33,8 @@ struct Row {
     /// A question for it is out.
     out: bool,
     uses: u32,
+    /// Uses by watches that are not quiet.
+    loud: u32,
 }
 
 #[derive(Debug, Default)]
@@ -42,22 +44,30 @@ pub struct Table {
 
 impl Table {
     /// A watched text uses the row of `key`.
-    pub fn take(&mut self, key: Key, placeholder: &Placeholder) {
+    pub fn take(&mut self, key: Key, placeholder: &Placeholder, quiet: bool) {
         let row = self.rows.entry(key).or_insert_with(|| Row {
             placeholder: placeholder.clone(),
             known: None,
             asked_ms: None,
             out: false,
             uses: 0,
+            loud: 0,
         });
         row.uses += 1;
+        row.loud += u32::from(!quiet);
     }
 
     /// A watched text no longer uses it.
-    pub fn give_back(&mut self, key: &Key) {
+    pub fn give_back(&mut self, key: &Key, quiet: bool) {
         if let Some(row) = self.rows.get_mut(key) {
             row.uses = row.uses.saturating_sub(1);
+            row.loud = row.loud.saturating_sub(u32::from(!quiet));
         }
+    }
+
+    /// A watch that is not quiet uses the row.
+    pub fn loud(&self, key: &Key) -> bool {
+        self.rows.get(key).is_some_and(|row| row.loud > 0)
     }
 
     /// Rows nobody uses go.

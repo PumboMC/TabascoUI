@@ -339,7 +339,8 @@ mod tests {
         use crate::testing::fake_pie::FakePie;
 
         let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
-        let tablist = "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\n";
+        let tablist =
+            "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
         let candidate = Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())]);
         state.borrow_mut().core.commit(candidate).expect("configured");
         let mut host = FakeHost::new();

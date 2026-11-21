@@ -66,12 +66,15 @@ pub enum ModuleIn {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ModuleOut {
     /// Render `template` for `scope`, with `args` in its slots (`{name}`); the
-    /// text comes back as [`ModuleIn::Rendered`].
+    /// text comes back as [`ModuleIn::Rendered`], again whenever a value in it
+    /// changes. A `quiet` watch writes no line about a placeholder nobody
+    /// answers (a value that orders the list, not one that is shown).
     Watch {
         slot: SlotId,
         template: String,
         scope: Scope,
         args: Vec<(String, String)>,
+        quiet: bool,
     },
     Unwatch {
         slot: SlotId,

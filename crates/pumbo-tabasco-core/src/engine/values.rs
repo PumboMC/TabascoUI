@@ -28,6 +28,8 @@ pub struct Watched {
     args: Vec<(String, String)>,
     /// For everyone, with a value of a player in it: one render per player.
     per_viewer: bool,
+    /// Its placeholders go to no log line.
+    quiet: bool,
     /// The rows its renders use.
     taken: Vec<Key>,
 }
@@ -55,7 +57,7 @@ impl Core {
     /// Takes the rows of one render into use.
     fn take(&mut self, watch: &mut Watched, player: Option<PlayerId>) {
         for (key, placeholder) in self.rows(watch, player) {
-            self.values.take(key.clone(), &placeholder);
+            self.values.take(key.clone(), &placeholder, watch.quiet);
             watch.taken.push(key);
         }
     }
@@ -109,11 +111,17 @@ impl Core {
 
     /// `ModuleOut::Watch`: kept, its values taken into use, rendered now. A
     /// watch on the same slot and scope replaces the one before.
-    pub(super) fn watch(&mut self, at: WatchKey, source: String, args: Vec<(String, String)>) -> Vec<(Scope, Text)> {
+    pub(super) fn watch(
+        &mut self,
+        at: WatchKey,
+        source: String,
+        args: Vec<(String, String)>,
+        quiet: bool,
+    ) -> Vec<(Scope, Text)> {
         let template = self.templates.get(&source).cloned().or_else(|| compile(&source).ok().map(|c| c.template));
         let mine = |p: &Placeholder| !values::global(&self.settings, p);
         let per_viewer = at.2 == Scope::Global && template.as_ref().is_some_and(|t| t.placeholders().any(mine));
-        let mut watch = Watched { template, source, args, per_viewer, taken: Vec::new() };
+        let mut watch = Watched { template, source, args, per_viewer, quiet, taken: Vec::new() };
         let mut out = Vec::new();
         for scope in self.renders(at.2, &watch) {
             self.take(&mut watch, owner(scope));
@@ -125,8 +133,9 @@ impl Core {
     }
 
     pub(super) fn unwatch(&mut self, at: WatchKey) {
-        for key in self.watches.remove(&at).map(|w| w.taken).unwrap_or_default() {
-            self.values.give_back(&key);
+        let Some(watch) = self.watches.remove(&at) else { return };
+        for key in &watch.taken {
+            self.values.give_back(key, watch.quiet);
         }
     }
 
@@ -191,7 +200,12 @@ impl Core {
         self.values.ask(&keys, now_ms);
         self.tickets = self.tickets.wrapping_add(1);
         self.asked = Some((self.tickets, now_ms, keys));
-        let requests = picked.into_iter().map(|(key, placeholder)| ValueRequest { placeholder, player: key.player });
+        let quiet = |key: &Key| !self.values.loud(key);
+        let requests = picked.into_iter().map(|(key, placeholder)| ValueRequest {
+            quiet: quiet(&key),
+            placeholder,
+            player: key.player,
+        });
         Some((self.tickets, requests.collect()))
     }
 
@@ -206,7 +220,7 @@ impl Core {
         for (key, reply) in keys.into_iter().zip(replies) {
             if self.values.answer(&key, reply) {
                 let unresolved = self.values.known(&key) == Some(&Known::Unresolved);
-                if unresolved && self.logged.insert(key.written.clone()) {
+                if unresolved && self.values.loud(&key) && self.logged.insert(key.written.clone()) {
                     let shown = if self.settings.placeholders.keep() { "stays as written" } else { "is left out" };
                     self.notes.push(format!("PumboTabasco: nobody answers {}; it {shown}", key.written));
                 }
@@ -252,6 +266,7 @@ mod tests {
                     template: self.0.into(),
                     scope: Scope::Target(*id),
                     args: Vec::new(),
+                    quiet: false,
                 }),
                 ModuleIn::Player(PlayerChange::GameMode { id, .. }) => {
                     out.push(ModuleOut::Unwatch { slot: 1, scope: Scope::Target(*id) })
@@ -330,7 +345,10 @@ mod tests {
 
     #[test]
     fn values_survive_a_commit() {
-        let file = [("tablist.toml".to_string(), "header = [\"Online %server_online%\"]\nfooter = []\n".to_string())];
+        let file = [(
+            "tablist.toml".to_string(),
+            "header = [\"Online %server_online%\"]\nfooter = []\nsort-by = \"\"\n".to_string(),
+        )];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(file.clone())).expect("a good file");
         join(&mut core, "Alfa", 1);
@@ -375,7 +393,7 @@ mod tests {
 
     #[test]
     fn fetch_takes_at_most_half_when_operations_wait() {
-        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\n".to_string())];
+        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\nsort-by = \"\"\n".to_string())];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(file)).expect("a good file");
         for i in 0..300 {
@@ -428,7 +446,7 @@ mod tests {
 
     /// Alfa online with the tablist module and a header of one line.
     fn header_of(line: &str, config: &str) -> Core {
-        let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\n");
+        let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
         let files = [("tablist.toml".to_string(), tablist), ("config.toml".to_string(), config.to_string())];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(files)).expect("good files");
@@ -485,7 +503,7 @@ mod tests {
         let mut core = header_of("Online %server_online%", "");
         answer(&mut core, 0, ValueReply::Value("3".into()));
         assert_eq!(shown(&mut core), ["Online 3"]);
-        let tablist = "header = [\"Max %server_max%\"]\nfooter = []\nname = \"\"\n".to_string();
+        let tablist = "header = [\"Max %server_max%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n".to_string();
         core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist)])).expect("a good file");
         assert_eq!(shown(&mut core), Vec::<String>::new(), "the old header stays while %server_max% has no answer");
         answer(&mut core, 100, ValueReply::Value("20".into()));

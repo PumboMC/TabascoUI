@@ -4,6 +4,7 @@
 
 mod config;
 mod names;
+pub mod order;
 
 use std::collections::BTreeMap;
 
@@ -18,6 +19,8 @@ const FILE: &str = "tablist.toml";
 const FOOTER: SlotId = 1 << 16;
 /// The slot of the name of a player.
 const NAME: SlotId = 2 << 16;
+/// The slot of the value that orders a player.
+const SORT: SlotId = 3 << 16;
 
 #[derive(Debug, Default)]
 pub struct Tablist {
@@ -55,7 +58,8 @@ impl Module for Tablist {
         let header = config.header.iter().enumerate().map(|(i, line)| (format!("header[{i}]"), line.clone()));
         let footer = config.footer.iter().enumerate().map(|(i, line)| (format!("footer[{i}]"), line.clone()));
         let name = (!config.name.is_empty()).then(|| ("name".to_string(), config.name.clone()));
-        header.chain(footer).chain(name).collect()
+        let sort = (!config.sort_by.is_empty()).then(|| ("sort-by".to_string(), config.sort_by.clone()));
+        header.chain(footer).chain(name).chain(sort).collect()
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {
@@ -74,6 +78,7 @@ impl Module for Tablist {
                 self.lines.insert((*slot, *scope), text.clone());
                 match scope {
                     Scope::Target(target) if *slot == NAME => self.show_name(*target, out),
+                    Scope::Target(target) if *slot == SORT => self.show_order(*target, out),
                     Scope::Viewer(viewer) => self.header_of(*viewer, out),
                     Scope::Global | Scope::Target(_) => self.header_of_all(out),
                 }
@@ -101,6 +106,7 @@ impl Tablist {
                 self.lines.retain(|(_, scope), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
                 if self.on {
                     out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
+                    out.push(ModuleOut::Unwatch { slot: SORT, scope: Scope::Target(*id) });
                 }
                 return;
             }
@@ -111,8 +117,14 @@ impl Tablist {
         }
         self.header_of(id, out);
         match change {
-            PlayerChange::Joined { .. } => self.watch_name(id, out),
-            _ => self.show_name(id, out),
+            PlayerChange::Joined { .. } => {
+                self.watch_name(id, out);
+                self.watch_order(id, out);
+            }
+            _ => {
+                self.show_name(id, out);
+                self.show_order(id, out);
+            }
         }
     }
 
@@ -127,8 +139,10 @@ impl Tablist {
         if self.on {
             let old: Vec<SlotId> = self.line_slots().map(|(slot, _)| slot).collect();
             out.extend(old.into_iter().map(|slot| ModuleOut::Unwatch { slot, scope: Scope::Global }));
-            let names = self.players.keys().map(|id| ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
-            out.extend(names.collect::<Vec<_>>());
+            for id in self.players.keys() {
+                out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });
+                out.push(ModuleOut::Unwatch { slot: SORT, scope: Scope::Target(*id) });
+            }
         }
         self.lines.clear();
         self.on = !section.is_null();
@@ -142,6 +156,7 @@ impl Tablist {
         let watches: Vec<ModuleOut> = self
             .line_slots()
             .map(|(slot, line)| ModuleOut::Watch {
+                quiet: false,
                 slot,
                 template: line.clone(),
                 scope: Scope::Global,
@@ -152,6 +167,7 @@ impl Tablist {
         self.header_of_all(out);
         for id in self.players.keys() {
             self.watch_name(*id, out);
+            self.watch_order(*id, out);
         }
     }
 
