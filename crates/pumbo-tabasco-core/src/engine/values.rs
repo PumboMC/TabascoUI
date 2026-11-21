@@ -246,6 +246,8 @@ impl Core {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use pumbo_common::id::Uuid;
 
     use super::*;
@@ -508,5 +510,74 @@ mod tests {
         assert_eq!(shown(&mut core), Vec::<String>::new(), "the old header stays while %server_max% has no answer");
         answer(&mut core, 100, ValueReply::Value("20".into()));
         assert_eq!(shown(&mut core), ["Max 20"]);
+    }
+
+    /// Answers the question of `now_ms`, if there is one; the number of rows asked.
+    fn reply_at(core: &mut Core, now_ms: u64, reply: ValueReply) -> usize {
+        let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) else { return 0 };
+        core.values(ticket, vec![reply; requests.len()], 0);
+        requests.len()
+    }
+
+    #[test]
+    fn not_yet_is_asked_again_after_1_s() {
+        let mut core = many(Box::new(Watcher("%pumboperms_prefix%")), 1);
+        assert_eq!(reply_at(&mut core, 0, ValueReply::Later), 1);
+        assert_eq!(reply_at(&mut core, 999, ValueReply::Later), 0);
+        assert_eq!(reply_at(&mut core, 1_000, ValueReply::Value("[A]".into())), 1);
+        // Back to its own interval of 5 s.
+        assert_eq!(reply_at(&mut core, 2_000, ValueReply::Later), 0);
+        assert_eq!(reply_at(&mut core, 6_000, ValueReply::Later), 1);
+    }
+
+    #[test]
+    fn object_stays_hidden_until_the_value_arrives() {
+        let mut core = header_of("Rank %pumboperms_rank%", "");
+        reply_at(&mut core, 0, ValueReply::Later);
+        assert_eq!(shown(&mut core), Vec::<String>::new());
+        reply_at(&mut core, 1_000, ValueReply::Value("Admin".into()));
+        assert_eq!(shown(&mut core), ["Rank Admin"]);
+    }
+
+    #[test]
+    fn later_keeps_a_value_that_is_already_shown() {
+        let mut core = header_of("Rank %pumboperms_rank%", "");
+        reply_at(&mut core, 0, ValueReply::Value("Admin".into()));
+        assert_eq!(shown(&mut core), ["Rank Admin"]);
+        for at in [1_000, 2_000, 3_000, 4_000, 5_000, 6_000] {
+            reply_at(&mut core, at, ValueReply::Later);
+        }
+        assert_eq!(shown(&mut core), Vec::<String>::new(), "the client keeps `Rank Admin`");
+    }
+
+    #[test]
+    fn five_misses_end_like_a_source_error() {
+        let mut core = header_of("Rank %pumboperms_rank%", "");
+        for at in [0, 1_000, 2_000, 3_000] {
+            reply_at(&mut core, at, ValueReply::Later);
+            assert_eq!(shown(&mut core), Vec::<String>::new(), "still waiting at {at} ms");
+        }
+        reply_at(&mut core, 4_000, ValueReply::Later);
+        assert_eq!(shown(&mut core), ["Rank %pumboperms_rank%"]);
+    }
+
+    #[test]
+    fn source_that_always_says_later_is_asked_every_30_s() {
+        let mut core = header_of("Rank %pumboperms_rank%", "");
+        let asked: Vec<u64> =
+            (0..=70).map(|s| s * 1_000).filter(|at| reply_at(&mut core, *at, ValueReply::Later) > 0).collect();
+        assert_eq!(asked, [0, 1_000, 2_000, 3_000, 4_000, 34_000, 64_000]);
+    }
+
+    #[test]
+    fn keys_of_one_player_stay_together_in_a_portion() {
+        let mut core = many(Box::new(Watcher("%pumboperms_prefix% %pumboperms_suffix% %pumboperms_weight%")), 20);
+        let (_, requests) = core.fetch(0, 100, true).expect("a portion");
+        let mut per_player: BTreeMap<Option<PlayerId>, usize> = BTreeMap::new();
+        for r in &requests {
+            *per_player.entry(r.player).or_default() += 1;
+        }
+        assert!(per_player.len() >= 2, "{per_player:?}");
+        assert!(per_player.values().all(|n| *n == 3), "{per_player:?}");
     }
 }

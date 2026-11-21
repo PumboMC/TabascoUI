@@ -23,4 +23,8 @@ pub enum ValueReply {
     /// The source failed: the last value stays, and without one the
     /// placeholder is unresolved.
     Failed,
+    /// The source has no answer yet (PumboPerms behind a proxy before the data
+    /// of the player arrived): asked again after a second, and a text waits
+    /// instead of showing the placeholder. A value already shown stays.
+    Later,
 }
