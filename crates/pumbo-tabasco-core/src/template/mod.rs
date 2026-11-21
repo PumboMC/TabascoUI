@@ -5,6 +5,7 @@
 //! one pass whenever a value changes ([`Template::render`]).
 
 mod compile;
+pub mod parse_command;
 mod render;
 
 pub use compile::{Compiled, compile};

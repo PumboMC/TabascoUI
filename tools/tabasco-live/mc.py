@@ -119,6 +119,26 @@ def plain(c):
     return str(c)
 
 
+def texts(c, style=None):
+    """(text, style inherited from the parents) of every node of a component."""
+    style = dict(style or {})
+    if isinstance(c, str):
+        yield c, style
+        return
+    if isinstance(c, list):
+        for x in c:
+            yield from texts(x, style)
+        return
+    if not isinstance(c, dict):
+        return
+    for key in ('color', 'font', 'click_event', 'hover_event', 'bold'):
+        if key in c:
+            style[key] = c[key]
+    yield str(c.get('text', c.get('', ''))), style
+    for x in c.get('extra', []):
+        yield from texts(x, style)
+
+
 def number_format(r):
     if not r.bool(): return None
     k = r.vi()

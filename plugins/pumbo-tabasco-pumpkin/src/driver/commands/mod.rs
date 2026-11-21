@@ -2,6 +2,7 @@
 //! subcommand per file.
 
 pub mod dump;
+pub mod parse;
 pub mod reload;
 pub mod resync;
 pub mod version;
@@ -28,6 +29,7 @@ pub enum Run {
     Dump,
     Resync,
     Reload,
+    Parse,
 }
 
 /// The sender of a command.
@@ -39,6 +41,8 @@ pub struct Sender<'a> {
     pub allowed: &'a dyn Fn(&str) -> bool,
     /// The data folder of the plugin.
     pub dir: &'a Path,
+    /// The player who sent it; `None` for the console.
+    pub player: Option<Uuid>,
 }
 
 /// The subcommands; `/pt` and `/pumbotabasco` share them.
@@ -50,6 +54,7 @@ pub fn tree() -> Commands<Run> {
         .with(dump::sub())
         .with(resync::sub())
         .with(reload::sub())
+        .with(parse::sub())
 }
 
 /// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
@@ -78,6 +83,7 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Dump => dump::reply(lang, state, host, player),
                 Run::Resync => resync::reply(lang, state, host, player),
                 Run::Reload => reload::reply(lang, state, host, sender.dir),
+                Run::Parse => parse::reply(lang, state, host, sender.player, args),
             }
         }
         Dispatch::Help { page } => {
