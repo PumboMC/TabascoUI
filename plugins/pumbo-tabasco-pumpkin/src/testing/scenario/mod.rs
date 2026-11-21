@@ -3,6 +3,7 @@
 //! file per kind of actor.
 
 pub mod lifecycle;
+pub mod perms;
 pub mod pie;
 pub mod players;
 pub mod reload;

@@ -84,8 +84,8 @@ impl Probe {
             out.push(ModuleOut::Watch {
                 quiet: false,
                 slot: NAME,
-                // A value of PumpkinPIE, so the random run asks for values too.
-                template: "&7[{world}] {name} %player_ping%".into(),
+                // Values of PumpkinPIE and PumboPerms, so the random run asks for values too.
+                template: "&7[{world}] {name} %player_ping% %pumboperms_prefix%".into(),
                 scope: Scope::Target(*id),
                 args,
             });

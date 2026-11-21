@@ -22,8 +22,9 @@ pub fn sub() -> Sub<Run> {
 pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
     let reload = |s: &mut State| {
         let result = files::reload(dir, SHIPPED, &mut s.core);
-        // PumpkinPIE of another protocol gets another try.
+        // PumpkinPIE and PumboPerms of another protocol get another try.
         s.links.pie.reset();
+        s.links.perms.reset();
         result
     };
     let Some(result) = with(state, host, reload) else {

@@ -4,6 +4,7 @@
 
 use proptest::prelude::*;
 use pumbo_tabasco_pumpkin::testing::client_model::ClientModel;
+use pumbo_tabasco_pumpkin::testing::fake_perms::PermsMode;
 use pumbo_tabasco_pumpkin::testing::fake_pie::PieMode;
 use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
@@ -25,6 +26,8 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
         1 => Just(Act::Restart),
         1 => prop::sample::select(vec![None, Some(PieMode::Answers), Some(PieMode::Refuses), Some(PieMode::Fails), Some(PieMode::Gone)])
             .prop_map(Act::Pie),
+        1 => prop::sample::select(vec![None, Some(PermsMode::Answers), Some(PermsMode::ProxyRules), Some(PermsMode::Busy), Some(PermsMode::Gone)])
+            .prop_map(Act::Perms),
     ];
     prop::collection::vec(act, 1..len)
 }
@@ -121,10 +124,12 @@ fn acts_cover_every_actor() {
     let acts = [
         Act::Join(0),
         Act::Pie(Some(PieMode::Answers)),
+        Act::Perms(Some(PermsMode::Answers)),
         Act::Join(4),
         Act::World(0),
         Act::Respawn(0),
         Act::Pie(Some(PieMode::Refuses)),
+        Act::Perms(Some(PermsMode::ProxyRules)),
         Act::Rejoin(4),
         Act::Restart,
         Act::Pie(None),

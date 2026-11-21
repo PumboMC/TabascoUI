@@ -3,6 +3,7 @@
 
 use super::Stack;
 use crate::testing::FakeHost;
+use crate::testing::fake_perms::PermsMode;
 use crate::testing::fake_pie::PieMode;
 use crate::testing::probe_module::NETHER;
 
@@ -30,6 +31,8 @@ pub enum Act {
     Restart,
     /// PumpkinPIE answers, refuses, fails or is gone (`None`).
     Pie(Option<PieMode>),
+    /// PumboPerms answers, says `proxy-rules`, is busy or is gone (`None`).
+    Perms(Option<PermsMode>),
 }
 
 impl Stack {
@@ -75,6 +78,7 @@ impl Stack {
             Act::Reload(i) => self.reload(*i),
             Act::Restart => self.restart(),
             Act::Pie(mode) => self.pie(*mode),
+            Act::Perms(mode) => self.perms(*mode),
         }
     }
 }
