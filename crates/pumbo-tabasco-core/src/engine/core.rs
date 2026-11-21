@@ -30,6 +30,9 @@ pub struct Core {
     pub(super) costs: Costs,
     /// The last step gave questions: operations that wait go next.
     pub(super) fetched: bool,
+    /// Lines for the log, and the placeholders they named.
+    pub(super) notes: Vec<String>,
+    pub(super) logged: std::collections::BTreeSet<String>,
 }
 
 impl Default for Core {
@@ -53,6 +56,8 @@ impl Core {
             tickets: 0,
             costs: Costs::default(),
             fetched: false,
+            notes: Vec::new(),
+            logged: std::collections::BTreeSet::new(),
         }
     }
 
@@ -191,6 +196,9 @@ mod tests {
         }
         // Without time for the view: the marks stay for the look below.
         core.step(0, 0, true);
+        // The value of the placeholder comes first; nobody knows it.
+        let (ticket, requests) = core.fetch(0, u32::MAX, true).expect("a question for %server_online%");
+        core.values(ticket, vec![crate::api::ValueReply::Unresolved; requests.len()], 0);
         assert_eq!(format!("{:?}", core.modules), "[Header { watching: true, rendered: 1 }]");
         let mut ops = Vec::new();
         for item in core.view.marked() {

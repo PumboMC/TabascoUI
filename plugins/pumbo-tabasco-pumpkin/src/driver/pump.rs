@@ -110,10 +110,14 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
                 let start = host.now_us();
                 let replies = source::fetch(host, &mut links, start / 1_000, &questions);
                 let took = u32::try_from(host.now_us().saturating_sub(start)).unwrap_or(u32::MAX);
-                with(state, host, |s| {
+                let notes = with(state, host, |s| {
                     s.links = links;
                     s.core.values(ticket, replies, took);
+                    s.core.notes()
                 });
+                for line in notes.unwrap_or_default() {
+                    host.log(Level::Info, &line);
+                }
             }
             _ => break,
         }
