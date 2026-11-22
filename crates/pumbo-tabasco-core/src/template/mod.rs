@@ -7,6 +7,7 @@
 mod compile;
 pub mod parse_command;
 mod render;
+pub mod soft;
 
 pub use compile::{Compiled, compile};
 pub use pumbo_text::template::Placeholder;
@@ -26,6 +27,8 @@ enum Part {
     Value(Placeholder),
     /// Filled by the module; shown literally.
     Slot(String),
+    /// `{prefix}` or `{suffix}`: a value of the player that is empty without an answer.
+    Soft(Placeholder),
     Animation(String),
     Condition(String),
     Image(String),
@@ -63,6 +66,14 @@ impl Template {
     pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
         self.parts.iter().filter_map(|p| match p {
             Part::Value(placeholder) => Some(placeholder),
+            _ => None,
+        })
+    }
+
+    /// The placeholders behind its `{prefix}` and `{suffix}`.
+    pub fn soft(&self) -> impl Iterator<Item = &Placeholder> {
+        self.parts.iter().filter_map(|p| match p {
+            Part::Soft(placeholder) => Some(placeholder),
             _ => None,
         })
     }

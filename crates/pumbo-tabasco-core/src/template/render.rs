@@ -41,6 +41,12 @@ impl Template {
                     Fill::Unresolved => {}
                     Fill::Pending => return None,
                 },
+                // Empty without an answer, also with `keep`.
+                Part::Soft(p) => match ask(Ask::Value(p)) {
+                    Fill::Value(value) => out.push_str(&rich::mini(&value)),
+                    Fill::Unresolved => {}
+                    Fill::Pending => return None,
+                },
                 Part::Slot(name) => match slots.iter().find(|(n, _)| n == name) {
                     Some((_, value)) => out.push_str(&escape_mini(value)),
                     None => out.push_str(&format!("{{{name}}}")),

@@ -30,8 +30,8 @@ pub struct Watched {
     per_viewer: bool,
     /// Its placeholders go to no log line.
     quiet: bool,
-    /// The rows its renders use.
-    taken: Vec<Key>,
+    /// The rows its renders use, and whether each one is quiet.
+    taken: Vec<(Key, bool)>,
 }
 
 /// The player whose values a render in `scope` shows.
@@ -49,16 +49,18 @@ impl Core {
     }
 
     /// The rows a render for `player` uses.
-    fn rows(&self, watch: &Watched, player: Option<PlayerId>) -> Vec<(Key, Placeholder)> {
-        let placeholders = watch.template.iter().flat_map(Template::placeholders);
-        placeholders.map(|p| (values::key(&self.settings, p, player), p.clone())).collect()
+    /// `{prefix}` and `{suffix}` are always quiet.
+    fn rows(&self, watch: &Watched, player: Option<PlayerId>) -> Vec<(Key, Placeholder, bool)> {
+        let row = |p: &Placeholder, quiet| (values::key(&self.settings, p, player), p.clone(), quiet);
+        let values = watch.template.iter().flat_map(Template::placeholders).map(|p| row(p, watch.quiet));
+        values.chain(watch.template.iter().flat_map(Template::soft).map(|p| row(p, true))).collect()
     }
 
     /// Takes the rows of one render into use.
     fn take(&mut self, watch: &mut Watched, player: Option<PlayerId>) {
-        for (key, placeholder) in self.rows(watch, player) {
-            self.values.take(key.clone(), &placeholder, watch.quiet);
-            watch.taken.push(key);
+        for (key, placeholder, quiet) in self.rows(watch, player) {
+            self.values.take(key.clone(), &placeholder, quiet);
+            watch.taken.push((key, quiet));
         }
     }
 
@@ -89,7 +91,7 @@ impl Core {
                 Scope::Viewer(p) | Scope::Target(p) if *p == viewer => Some(viewer),
                 Scope::Viewer(_) | Scope::Target(_) => return false,
             };
-            self.rows(watch, player).iter().any(|(key, _)| self.values.known(key).is_none())
+            self.rows(watch, player).iter().any(|(key, _, _)| self.values.known(key).is_none())
         })
     }
 
@@ -120,7 +122,8 @@ impl Core {
     ) -> Vec<(Scope, Text)> {
         let template = self.templates.get(&source).cloned().or_else(|| compile(&source).ok().map(|c| c.template));
         let mine = |p: &Placeholder| !values::global(&self.settings, p);
-        let per_viewer = at.2 == Scope::Global && template.as_ref().is_some_and(|t| t.placeholders().any(mine));
+        let per_viewer =
+            at.2 == Scope::Global && template.as_ref().is_some_and(|t| t.placeholders().chain(t.soft()).any(mine));
         let mut watch = Watched { template, source, args, per_viewer, quiet, taken: Vec::new() };
         let mut out = Vec::new();
         for scope in self.renders(at.2, &watch) {
@@ -134,8 +137,8 @@ impl Core {
 
     pub(super) fn unwatch(&mut self, at: WatchKey) {
         let Some(watch) = self.watches.remove(&at) else { return };
-        for key in &watch.taken {
-            self.values.give_back(key, watch.quiet);
+        for (key, quiet) in &watch.taken {
+            self.values.give_back(key, *quiet);
         }
     }
 
@@ -167,7 +170,7 @@ impl Core {
             self.unwatch(at);
         }
         for watch in self.watches.values_mut() {
-            watch.taken.retain(|key| key.player != Some(id));
+            watch.taken.retain(|(key, _)| key.player != Some(id));
         }
         self.values.forget(id);
     }
@@ -233,7 +236,7 @@ impl Core {
         let mut out = VecDeque::new();
         for (at, watch) in &self.watches {
             for scope in self.renders(at.2, watch) {
-                let shows = self.rows(watch, owner(scope)).iter().any(|(key, _)| changed.contains(key));
+                let shows = self.rows(watch, owner(scope)).iter().any(|(key, _, _)| changed.contains(key));
                 if let Some(text) = self.render(watch, owner(scope)).filter(|_| shows) {
                     out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope, text }));
                 }
@@ -349,7 +352,7 @@ mod tests {
     fn values_survive_a_commit() {
         let file = [(
             "tablist.toml".to_string(),
-            "header = [\"Online %server_online%\"]\nfooter = []\nsort-by = \"\"\n".to_string(),
+            "header = [\"Online %server_online%\"]\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n".to_string(),
         )];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(file.clone())).expect("a good file");
@@ -395,7 +398,10 @@ mod tests {
 
     #[test]
     fn fetch_takes_at_most_half_when_operations_wait() {
-        let file = [("tablist.toml".to_string(), "header = [\"%x_y%\"]\nfooter = []\nsort-by = \"\"\n".to_string())];
+        let file = [(
+            "tablist.toml".to_string(),
+            "header = [\"%x_y%\"]\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n".to_string(),
+        )];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(file)).expect("a good file");
         for i in 0..300 {

@@ -2,7 +2,7 @@
 
 use pumbo_text::template::{Segment, Template as Parsed};
 
-use super::{Part, Template};
+use super::{Part, Template, soft};
 use crate::text::{codes, split_args, tag_at};
 
 /// A compiled template and what validation reports about it.
@@ -23,7 +23,10 @@ pub fn compile(source: &str) -> Result<Compiled, String> {
     for segment in parsed.segments {
         match segment {
             Segment::Literal(text) => images(&text, &mut parts),
-            Segment::Arg(name) => parts.push(Part::Slot(name)),
+            Segment::Arg(name) => match soft::placeholder(&name) {
+                Some(rank) => parts.push(Part::Soft(rank)),
+                None => parts.push(Part::Slot(name)),
+            },
             Segment::Placeholder(p) if p.context.is_some() => {
                 return Err(format!("{}: a context (@...) has no meaning on Pumpkin", p.written()));
             }

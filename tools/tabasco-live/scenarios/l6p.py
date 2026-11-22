@@ -1,7 +1,8 @@
 # L6p: ranks straight from a real PumboPerms 1.1.0, with the shipped
-# tablist.toml. Without PumpkinPIE: the order packets carry 100, 10 and 0,
-# `/pt parse` shows the values of PumboPerms, the log says PumpkinPIE is
-# missing, and a new group of a player changes its order within 5 s. With
+# tablist.toml. Without PumpkinPIE: the names in the packets carry the rank
+# prefix (`{prefix}{name}`), the order packets carry 100, 10 and 0, `/pt
+# parse` shows the values of PumboPerms, the log says PumpkinPIE is missing,
+# and a new group of a player changes its name and order within 5 s. With
 # PumpkinPIE: no `pumboperms_*` line goes to it, `%player_ping%` does.
 # Without PumboPerms (with PumpkinPIE and without): the order is 0 for all
 # (by nick), no log line names PumboPerms or `pumboperms_prefix`, and
@@ -68,6 +69,8 @@ async def with_perms(checks, version, port, work):
         await asyncio.sleep(6)
         orders = [order(gamma, b.uuid) for b in bots]
         checks.add(f'{tag}: order packets carry 100, 10 and 0 {orders}', orders == [100, 10, 0])
+        names = [name(gamma, b.uuid) for b in bots]
+        checks.add(f'{tag}: names carry the rank prefix {names}', names == ['[Admin]TbAlfa', '[VIP]TbBeta', 'TbGamma'])
         checks.add(f'{tag}: the log says PumpkinPIE is missing', bool(s.lines_since(0, 'PumpkinPIE is not installed')))
         checks.add(f'{tag}: the log says how PumboPerms answers', bool(s.lines_since(0, 'asks PumboPerms .* for ranks directly')))
         pos = s.mark()
@@ -77,6 +80,7 @@ async def with_perms(checks, version, port, work):
         await s.cmd('pp user TbGamma parent set vip')
         await asyncio.sleep(5.5)
         checks.add(f'{tag}: a new group changes the order within 5 s ({order(alfa, gamma.uuid)})', order(alfa, gamma.uuid) == 10)
+        checks.add(f'{tag}: and the name ({name(alfa, gamma.uuid)!r})', name(alfa, gamma.uuid) == '[VIP]TbGamma')
         pos = s.mark()
         config = os.path.join(data, 'config.toml')
         fast = re.sub(r'(pumboperms_\w+) = 5000', r'\1 = 50', open(config).read())
@@ -113,6 +117,8 @@ async def with_both(checks, version, port, work):
         checks.add(f'{tag}: PumboPerms gets fills', bool(fills(s.text())))
         orders = [order(bots[2], b.uuid) for b in bots]
         checks.add(f'{tag}: order packets carry 100, 10 and 0 {orders}', orders == [100, 10, 0])
+        names = [name(bots[2], b.uuid) for b in bots]
+        checks.add(f'{tag}: names carry the rank prefix {names}', names == ['[Admin]TbAlfa', '[VIP]TbBeta', 'TbGamma'])
         checks.add(f'{tag}: no packet a vanilla client rejects', not any(b.violations for b in bots))
     finally:
         for b in bots:
