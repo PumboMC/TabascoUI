@@ -17,6 +17,8 @@ pub enum PermsMode {
     /// Behind a proxy before the data of the player came.
     ProxyRules,
     Busy,
+    /// `{"ok":false,...}` to every `fill`.
+    Errors,
     Gone,
 }
 
@@ -63,7 +65,7 @@ impl FakePerms {
         match self.mode {
             PermsMode::Gone => return IpcReply::Missing,
             PermsMode::Busy => return IpcReply::Failed(BUSY.into()),
-            PermsMode::Answers | PermsMode::ProxyRules => {}
+            PermsMode::Answers | PermsMode::ProxyRules | PermsMode::Errors => {}
         }
         let request: Value = serde_json::from_slice(message).unwrap_or_default();
         let text = |key: &str| request.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
@@ -84,6 +86,8 @@ impl FakePerms {
                 self.fills.push((text("uuid"), text("world"), keys.clone()));
                 if self.mode == PermsMode::ProxyRules {
                     json!({ "ok": false, "error": "proxy-rules", "passive": true })
+                } else if self.mode == PermsMode::Errors {
+                    json!({ "ok": false, "error": "the database is locked" })
                 } else {
                     let nick = self.players.get(&text("uuid")).cloned().unwrap_or_default();
                     let values = self.values.get(&nick).cloned().unwrap_or_default();
