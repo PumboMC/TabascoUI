@@ -16,6 +16,7 @@ use pumbo_tabasco_core::roster::Roster;
 use pumbo_tabasco_core::values::portion::namespace;
 
 use super::host::{Host, Level};
+use super::own::{self, Own, Who};
 use super::perms_link::PermsLink;
 use super::pie_link::PieLink;
 use super::state::{State, with};
@@ -26,6 +27,8 @@ pub struct Question {
     pub placeholder: Placeholder,
     /// UUID and nick; `None` for a value of everyone.
     pub player: Option<(Uuid, String)>,
+    /// The answer to an own placeholder, given with the question.
+    pub own: Option<ValueReply>,
     /// Only a quiet watch uses it: a missing source is no news for the log.
     pub quiet: bool,
 }
@@ -38,15 +41,45 @@ pub struct Links {
 }
 
 /// The questions of a step, with the players read from the roster in the same
-/// borrow of the state as the step.
-pub fn questions(roster: &Roster, requests: Vec<ValueRequest>) -> Vec<Question> {
-    let player = |r: &ValueRequest| r.player.and_then(|id| roster.get(id)).map(|p| (p.uuid, p.name.clone()));
-    requests.into_iter().map(|r| Question { player: player(&r), quiet: r.quiet, placeholder: r.placeholder }).collect()
+/// borrow of the state as the step; the own placeholders get their answers
+/// here, from the roster and what the driver knows.
+pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<ValueRequest>) -> Vec<Question> {
+    let mut worlds: BTreeMap<&str, usize> = BTreeMap::new();
+    if requests.iter().any(|r| own::asks(&r.placeholder)) {
+        for (_, p) in roster.iter() {
+            *worlds.entry(p.world.as_str()).or_default() += 1;
+        }
+    }
+    requests
+        .into_iter()
+        .map(|r| {
+            let p = r.player.and_then(|id| roster.get(id));
+            let who = p.map(|p| Who {
+                uuid: p.uuid,
+                world: &p.world,
+                world_online: worlds.get(p.world.as_str()).copied().unwrap_or_default(),
+            });
+            Question {
+                player: p.map(|p| (p.uuid, p.name.clone())),
+                own: own::asks(&r.placeholder).then(|| own.answer(now_ms, &r.placeholder, who)),
+                quiet: r.quiet,
+                placeholder: r.placeholder,
+            }
+        })
+        .collect()
 }
 
 /// The answers, in the order of the questions.
 pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[Question]) -> Vec<ValueReply> {
     let mut replies = vec![ValueReply::Unresolved; questions.len()];
+    // The own ones came with their answers.
+    let mut own = 0;
+    for (q, reply) in questions.iter().zip(replies.iter_mut()) {
+        if let Some(answer) = &q.own {
+            *reply = answer.clone();
+            own += 1;
+        }
+    }
     // The keys of PumboPerms, by player.
     let mut ranks: BTreeMap<Uuid, Vec<usize>> = BTreeMap::new();
     for (i, q) in questions.iter().enumerate() {
@@ -55,7 +88,9 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
         }
     }
     let ranked: BTreeSet<usize> = ranks.values().flatten().copied().collect();
-    let mut to_pie: Vec<usize> = (0..questions.len()).filter(|i| !ranked.contains(i)).collect();
+    let mut to_pie: Vec<usize> = (0..questions.len())
+        .filter(|i| !ranked.contains(i) && questions.get(*i).is_some_and(|q| q.own.is_none()))
+        .collect();
     // `world.get-name()`, the name PumboPerms uses for a world.
     let worlds: BTreeMap<Uuid, String> = if ranks.is_empty() {
         BTreeMap::new()
@@ -93,6 +128,9 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
     }
     let took = host.now_us().saturating_sub(start);
     let mut line = Vec::new();
+    if own > 0 {
+        line.push(format!("own {own}"));
+    }
     if !fills.is_empty() {
         line.push(format!("PumboPerms fills [{}]", fills.join(", ")));
     }

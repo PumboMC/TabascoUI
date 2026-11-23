@@ -16,6 +16,24 @@ Texts take `&` color codes (`&6`, `&l`, `&#f28c28`) and tags: `<red>`, `<#f28c28
 
 Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values never bring tags of their own: a value shows its `&` codes as colors and every `<` as text.
 
+## Own placeholders
+
+PumboTabasco answers these itself, without PumpkinPIE and without a message to another plugin:
+
+| Placeholder | Value |
+| --- | --- |
+| `%pumbotabasco_world%` | The world of the player: `overworld`, `the_nether`, `the_end`. |
+| `%pumbotabasco_world_online%` | How many players are in that world. |
+| `%pumbotabasco_tps%` | Ticks per second, at most 20, with one decimal. |
+| `%pumbotabasco_mspt%` | Milliseconds a tick takes on average, with one decimal. |
+| `%pumbotabasco_machine_memory_used_mb%` | Memory in use on the whole machine, in MB: every program on it, not the server alone. In a container, the numbers of the host. |
+| `%pumbotabasco_machine_memory_total_mb%` | The memory of the whole machine, in MB. |
+| `%pumbotabasco_pumpkin_version%` | The Pumpkin version, `0.2.1+26.3-26.51`. |
+| `%pumbotabasco_uptime%` | How long PumboTabasco has been running: the uptime of the server when the plugin starts with it. `42s`, `4m 12s`, `3h 4m`, `2d 5h`. |
+| `%pumbotabasco_time_online%` | How long the player has been online, in the same form. A player who was online before the plugin loaded counts from the load. |
+
+Pumpkin reads the memory by looking at every process of the machine, which takes it tens of milliseconds, so PumboTabasco reads it at most once a minute and only while a text shows it. The two memory placeholders need the permission `sys.info.ram` (see the installation).
+
 ## config.toml
 
 | Key | Default | What it does |

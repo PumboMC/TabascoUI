@@ -28,11 +28,12 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: 
     let text = args.get(1..).unwrap_or_default().join(" ");
     let not_found = || style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name)));
     let Some((uuid, nick)) = online(host, name) else { return not_found() };
+    let now_ms = host.now_us() / 1_000;
     let asked = with(state, host, |s| {
         let id = s.core.roster().id_of(uuid)?;
         let keep = s.core.settings().placeholders.keep();
         Some(parse_plan(&text, id, s.core.settings()).map(|plan| {
-            let questions = source::questions(s.core.roster(), plan.requests.clone());
+            let questions = source::questions(s.core.roster(), &mut s.own, now_ms, plan.requests.clone());
             (plan, questions, keep, std::mem::take(&mut s.links))
         }))
     });

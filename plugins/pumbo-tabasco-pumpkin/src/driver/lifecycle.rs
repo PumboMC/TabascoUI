@@ -10,14 +10,18 @@ use pumbo_tabasco_core::api::PlayerEvent;
 
 use super::files::{self, SHIPPED};
 use super::host::{Board, Host, Level};
+use super::own::Own;
 use super::state::{State, with};
 use super::{apply, players, pump};
 
 /// The start: the state for this Pumpkin, the files, then the players online.
 pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
     let version = host.version();
+    let loaded_ms = host.now_us() / 1_000;
+    let speed = host.speed();
     let begin = |s: &mut State| {
         *s = State::new(&version);
+        s.own = Own::new(&version, loaded_ms, speed);
         let mut log = files::start(dir, SHIPPED, &mut s.core);
         log.extend(s.workarounds.warning(&version).map(|line| (Level::Warn, line)));
         log

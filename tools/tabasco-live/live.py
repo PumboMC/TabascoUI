@@ -56,10 +56,11 @@ enabled = false
 [telemetry]
 enabled = false
 
-# The plugin reads and writes its config files in its data folder.
+# The plugin reads and writes its config files in its data folder and reads
+# the memory of the machine for its own placeholders.
 [plugins.overrides.pumbotabasco]
 enabled = true
-allowed_permissions = ["fs.read.data", "fs.write.data"]
+allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
 blocked_permissions = []
 '''
 

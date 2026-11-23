@@ -6,6 +6,7 @@ Runs of PumboTabasco on a real Pumpkin, newest first within each section. The li
 
 | Date | Check | Pumpkin | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-11-12 | own placeholders | 0.2.1, 0.2.2 | 8/8 on both | `/pt parse` of every `%pumbotabasco_*%` placeholder for two bots, one of them in the nether: world, players in it, TPS 20.0, MSPT, version, uptime, time online and the memory of the machine (20 416–20 882 of 24 576 MB on a Mac with 24 GB, so the machine and not the server). The first answer for the memory is "not yet"; the tick task reads it once (13 ms on 0.2.2, 23–40 ms on 0.2.1) and the next `/pt parse` shows it. With `blocked_permissions = ["sys.info.ram"]` the plugin loads and the memory stays as written. On 0.2.1 the teleport into the nether hung twice (below), so the run that passed there teleports nobody. The check becomes part of L7. |
 | 2026-11-12 | L-W1 | 0.2.2 | 8/8 | The first release, all checks again on one build (below), then 30 bots for 5 minutes with PumboPerms 1.1.0 and PumpkinPIE 0.2.5: 34 leaves, 29 joins, 185 world changes. `tick gap max` at most 72 ms over 30 reports; at the end each of the 25 bots online shows every name with its rank, an admin keeps the order 100, `/pt dump` finds no difference for three players. |
 | 2026-11-12 | L-W1 | 0.2.1 | 8/8 | The same run, the same acts: `tick gap max` at most 65 ms, 104 world changes into the nether. The first run, with the run on 0.2.2 next to it, got no `player-changed-world` for any teleport into the nether, one bot could not join within 60 s and `stop` hung (stopped by PID). |
 | 2026-11-12 | L0, L1, L4, L5, L6, L6p for L-W1 | 0.2.2 | 5/5, 12/12, 15/15, 23/23, 13/13, 36/36 | One build of the first release. |
@@ -42,6 +43,10 @@ Measured before the build with the measurement plugin (test T10): PumboPerms 1.1
 | the same key through PumpkinPIE | about 12 per key |
 
 Five keys of a player asked directly cost as much as one key through PumpkinPIE when the calls come back to back. PumboTabasco asks one player at a time, as values fall due, and calls that far apart cost more: in L6p, with the keys asked every 50 ms, the median of 200 calls was 91–97 µs, of which 86 µs is the IPC call itself (measured once with a build that timed the call alone) and the rest building and reading the JSON. A single call from a console command cost 79–114 µs in T10 too. The first `fill` of a player right after the join is slower still (69–376 µs). With the default interval of 5 s that is about 2 ms a second for 100 players; the core learns the cost and keeps each tick within its budget. L6p holds the median below 150 µs and the first call of a player below 500 µs; the build plan expected 50 µs from the back-to-back numbers.
+
+## Pumpkin: the memory of the machine
+
+`server.get-sys-info` gives the used and the total memory of the whole machine, not of the server. Pumpkin builds the record by looking at every process of the machine each time a plugin asks: `tt info` of the measurement plugin, 10 calls with 2 bots on a Mac with about 810 processes, took 34–45 ms on Pumpkin 0.2.1 and 25–34 ms on 0.2.2. PumboTabasco therefore reads the memory from its tick task, outside the work of a tick, at most once a minute and only while a text shows it.
 
 ## Pumpkin 0.2.1: teleports into the nether
 

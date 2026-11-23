@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::path::Path;
 
 use pumpkin_plugin_api::logging::{LogLevel, log};
-use pumpkin_plugin_api::permissions::{FS_READ_DATA, FS_WRITE_DATA};
+use pumpkin_plugin_api::permissions::{FS_READ_DATA, FS_WRITE_DATA, SYS_INFO_RAM};
 use pumpkin_plugin_api::scheduler::SchedulerExt;
 use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, register_plugin};
 
@@ -32,8 +32,9 @@ impl Plugin for PumboTabasco {
             authors: vec!["Patryk Skoczylas".into()],
             description: "Player list, name tags, sidebar, action bar and chat".into(),
             dependencies: vec![],
-            // The config files in the data folder.
-            permissions: vec![FS_READ_DATA.into(), FS_WRITE_DATA.into()],
+            // The config files in the data folder, and the memory of the
+            // machine for its own placeholders.
+            permissions: vec![FS_READ_DATA.into(), FS_WRITE_DATA.into(), SYS_INFO_RAM.into()],
         }
     }
 

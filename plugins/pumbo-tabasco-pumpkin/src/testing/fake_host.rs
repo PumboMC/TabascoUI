@@ -50,11 +50,16 @@ pub struct FakeHost {
     pub pie: Option<FakePie>,
     /// PumboPerms, when it is loaded.
     pub perms: Option<FakePerms>,
+    /// Ticks per second and milliseconds per tick.
+    pub speed: (f64, f64),
+    /// Used and total memory of the machine; `None` without `sys.info.ram`.
+    pub machine_memory: Option<(u64, u64)>,
+    pub memory_reads: u32,
 }
 
 impl FakeHost {
     pub fn new() -> Self {
-        FakeHost { version: "0.2.1+26.3-26.51".into(), ..FakeHost::default() }
+        FakeHost { version: "0.2.1+26.3-26.51".into(), speed: (20.0, 2.0), ..FakeHost::default() }
     }
 
     /// The same name always gets the same UUID, like an offline server.
@@ -198,6 +203,15 @@ impl HostBase for FakeHost {
 
     fn players(&self) -> Vec<PlayerFacts> {
         self.players.iter().map(|p| p.facts.clone()).collect()
+    }
+
+    fn speed(&self) -> (f64, f64) {
+        self.speed
+    }
+
+    fn machine_memory(&mut self) -> Option<(u64, u64)> {
+        self.memory_reads += 1;
+        self.machine_memory
     }
 
     fn ping(&self, player: Uuid) -> u32 {

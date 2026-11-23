@@ -30,7 +30,7 @@ The player list for Pumpkin servers: a header and a footer, names with the rank 
 
    ```toml
    [plugins.overrides.pumbotabasco]
-   allowed_permissions = ["fs.read.data", "fs.write.data"]
+   allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
 3. Start the server and change `plugins/data/pumbotabasco/tablist.toml`, then run `/pt reload`.

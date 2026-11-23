@@ -4,14 +4,14 @@
 > Download the file from [Releases](https://github.com/PumboMC/PumboTabasco/releases/latest), or build it with `plugins/pumbo-tabasco-pumpkin/build.sh`.
 
 1. Put `PumboTabasco-Pumpkin-26.3-<version>.wasm` into the `plugins/` folder of the server as `PumboTabasco-26.3.wasm`. The same file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60.
-2. Approve the two sandbox permissions the plugin asks for, in `pumpkin.toml`:
+2. Approve the three sandbox permissions the plugin asks for, in `pumpkin.toml`:
 
    ```toml
    [plugins.overrides.pumbotabasco]
-   allowed_permissions = ["fs.read.data", "fs.write.data"]
+   allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-   Write them with dots. Without this line Pumpkin asks in the console for every new build.
+   Write them with dots. Without this line Pumpkin asks in the console for every new build. `sys.info.ram` only lets `%pumbotabasco_machine_memory_used_mb%` and `%pumbotabasco_machine_memory_total_mb%` read the memory of the machine; with `blocked_permissions = ["sys.info.ram"]` in the same table the plugin loads without it and those two stay as written.
 3. Start the server. The first start writes `config.toml` and `tablist.toml` to `plugins/data/pumbotabasco/`, with a comment at every key.
 4. Change the texts in `tablist.toml` and apply them with `/pt reload`.
 

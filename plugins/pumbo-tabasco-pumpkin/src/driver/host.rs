@@ -85,6 +85,12 @@ pub trait HostBase {
     /// The Pumpkin version, `0.2.1+26.3-26.51`.
     fn version(&self) -> String;
     fn players(&self) -> Vec<PlayerFacts>;
+    /// Ticks per second and milliseconds per tick, as the server reports them.
+    fn speed(&self) -> (f64, f64);
+    /// Used and total memory of the whole machine, in bytes; `None` without
+    /// the sandbox permission `sys.info.ram`. The server looks at every
+    /// process of the machine for it: tens of milliseconds.
+    fn machine_memory(&mut self) -> Option<(u64, u64)>;
     fn ping(&self, player: Uuid) -> u32;
     fn has_permission(&mut self, player: Uuid, node: &str) -> bool;
     fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply;
