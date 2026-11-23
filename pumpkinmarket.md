@@ -1,0 +1,40 @@
+# PumboTabasco
+
+The player list for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank and ping bars that follow the real ping. Name tags, the sidebar, the action bar and chat come in later releases.
+
+## Features
+
+- **Header and footer**, each line a text with colors, fonts, clicks and hovers.
+- **Names with the rank**: `{prefix}{name}` shows the rank prefix from PumboPerms before the nick, and the bare nick without it.
+- **Order by rank**: a higher weight stands higher, equal weights by nick.
+- **Ping bars** that follow the real ping, and names that come back within a second after a world change.
+- **Placeholders** from PumboPerms (directly, one message per player) and PumpkinPIE. A text waits for its values, so nobody sees a raw placeholder at the join; without either plugin a placeholder stays as written.
+- **`/pt reload` without flicker**: a player gets only what changed. A broken file never replaces the running configuration.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/pt reload` | Read the files again |
+| `/pt parse <player> <text>` | A text the way the player sees it |
+| `/pt dump <player>` | What the player holds, next to the server |
+| `/pt resync <player>` | Send the player everything again |
+| `/pt version` | Versions and workarounds |
+
+`/pt` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>` and default to operators.
+
+## Installation
+
+1. Put the file into `plugins/` as `PumboTabasco-26.3.wasm`. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
+2. Add to `pumpkin.toml`:
+
+   ```toml
+   [plugins.overrides.pumbotabasco]
+   allowed_permissions = ["fs.read.data", "fs.write.data"]
+   ```
+
+3. Start the server and change `plugins/data/pumbotabasco/tablist.toml`, then run `/pt reload`.
+
+Ranks need PumboPerms 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
+
+[Documentation](https://github.com/PumboMC/PumboTabasco#project-pages) · [Changelog](https://github.com/PumboMC/PumboTabasco/blob/main/CHANGELOG.md)
