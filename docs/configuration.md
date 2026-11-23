@@ -1,0 +1,50 @@
+# Configuration
+
+The files live in `plugins/data/pumbotabasco/` and are written in [TOML](https://toml.io). Change them and run `/pt reload`. A reload applies all files or none: an error names the file and the key, and the running configuration stays. A key PumboTabasco does not know is a warning in the log.
+
+Three rules of TOML matter here:
+
+- Every text stands in quotes. `&` codes, `#`, `%` and `{` need no escaping. A text with a backslash goes in single quotes (`'…'`).
+- A key written under a `[table]` belongs to that table. Keys of the whole file stay at the top, before the first table; the log hints at it when you put one below.
+- A key with a colon goes in quotes: `"pumboperms_meta:rank" = 5000`.
+
+At the start, a file with an error gives way to the last set of files that worked (`config.last-good/`). Without one, the feature of the broken file stays off until `/pt reload`.
+
+## Texts
+
+Texts take `&` color codes (`&6`, `&l`, `&#f28c28`) and tags: `<red>`, `<#f28c28>`, `<bold>`, `<font:minecraft:uniform>`, `<click:run_command:'/spawn'>`, `<click:open_url:'https://example.com'>`, `<hover:show_text:'text'>` and more. A tag a client would refuse stays as written, and the reload warns about it with the file and the key: a link that is not `http` or `https`, `open_file`, a command with control characters, a font name with capitals.
+
+Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values never bring tags of their own: a value shows its `&` codes as colors and every `<` as text.
+
+## config.toml
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `language` | `"en"` | The language of messages: `en` or `pl`. |
+| `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
+| `features.nametags` | `true` | Name tags; a later release. |
+| `features.sidebar` | `true` | The sidebar; a later release. |
+| `features.actionbar` | `false` | The action bar; a later release. |
+| `features.chat` | `false` | Chat formats; a later release. |
+| `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
+| `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |
+| `placeholders.unresolved` | `"keep"` | A placeholder nobody answers: `keep` shows it as written, `hide` leaves it out. |
+| `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
+| `resource-pack.url` | `""` | Where you host the image pack; a later release. |
+| `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. |
+
+Switching `features.tablist` off and reloading gives every player the list the server sends.
+
+## tablist.toml
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `header` | two lines | Lines above the player list, one text per line. |
+| `footer` | one line | Lines below the player list. |
+| `name` | `"{prefix}{name}"` | The name of every player in the list. `{name}` is the nick, `{prefix}` and `{suffix}` the rank texts from PumboPerms, empty without it. An empty `name` gives the plain nick back. |
+| `sort-by` | `"%pumboperms_weight%"` | A placeholder that orders the list: higher first, then by nick. A text that is no number counts as 0, so the list goes by nick when nobody answers it. Empty: 0 for everyone. |
+| `disabled-worlds` | `[]` | Worlds where the list keeps what the server sends: `"the_nether"` or `"minecraft:the_nether"`. |
+
+`{prefix}` and `{suffix}` never write to the log, and neither does `sort-by`, so a server without PumboPerms shows bare nicks and keeps a clean log. A placeholder for the rank from another plugin goes into `name` as it is: `name = "%ranks_prefix%{name}"`.
+
+A value of `%pumboperms_prefix%` like `&c[Admin] ` keeps its color and its space. The name of a player is the same for every player in its world: that is how the list of Pumpkin works.

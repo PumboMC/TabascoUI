@@ -7,28 +7,30 @@
   <img src="https://img.shields.io/badge/built%20with-Rust-orange?logo=rust" alt="Built with Rust">
   <img src="https://img.shields.io/badge/plugin-WebAssembly-654FF0?logo=webassembly&logoColor=white" alt="WebAssembly plugin">
   <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.2.2%20%7C%200.2.1%20%2826.3%29-F28C28" alt="Pumpkin 0.2.2 | 0.2.1 (26.3)"></a>
-  <img src="https://img.shields.io/badge/status-in%20development-lightgrey" alt="Status: in development">
+  <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta">
 </p>
 
-PumboTabasco is being built and has no release yet. Today the plugin loads and answers one command.
+The first release brings the player list: a header and a footer, names with the rank prefix of each player, the order by the weight of the rank, and ping bars that follow the real ping. Ranks come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), every other placeholder from PumpkinPIE, and the list works without both. Name tags, the sidebar, the action bar and chat follow in later releases.
 
-## Pumpkin versions
+PumboPerms behind the PumboProx proxy has not passed a live test with PumboTabasco yet. On a single server both were tested on Pumpkin 0.2.1 and 0.2.2 ([test results](docs/test-results.md)).
 
-One file, `PumboTabasco-26.3.wasm`, for Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60.
+## Project Pages
 
-## Commands
-
-| Command | What it does | Permission |
-| --- | --- | --- |
-| `/pt version`, `/pumbotabasco version` | the plugin version and the Pumpkin version | `pumbotabasco:command` (operators, level 3) |
-
-`/pt` alone lists the commands you may use.
+- [Features](docs/features.md)
+- [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Commands](docs/commands.md)
+- [How it works](docs/how-it-works.md)
+- [Test results](docs/test-results.md)
+- [Changelog](CHANGELOG.md)
 
 ## Development
 
+- [For plugin developers](INTEGRATION.md)
 - [Contributing](CONTRIBUTING.md)
 - [Bug reports](https://github.com/PumboMC/PumboTabasco/issues)
 - [Security](SECURITY.md)
+- [Releases](https://github.com/PumboMC/PumboTabasco/releases)
 
 ## License
 
