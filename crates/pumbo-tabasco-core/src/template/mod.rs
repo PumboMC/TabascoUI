@@ -124,6 +124,15 @@ mod tests {
     }
 
     #[test]
+    fn value_cannot_bring_a_legacy_code() {
+        // A vanilla client reads `§` codes inside the text of a component.
+        let t = render("A %x_y% B {name}", &[("name", "Bob")], Some("§kX§c&6Y"));
+        assert_eq!(t.plain(), "A kXcY B Bob");
+        let gold = t.component().extra.iter().find(|c| c.plain_text() == "Y").map(|c| c.style.color);
+        assert_eq!(gold, Some(Some(Color::Rgb(0xFFAA00))), "the `&` code still colors: {:?}", t.component());
+    }
+
+    #[test]
     fn slot_text_is_shown_literally() {
         let t = render("{name}: hi", &[("name", "<red>Bob&c\\")], None);
         assert_eq!(t.plain(), "<red>Bob&c\\: hi");
