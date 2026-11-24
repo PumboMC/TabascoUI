@@ -2,6 +2,7 @@
 
 use pumbo_text::Component;
 
+pub use crate::text::rules::MAX_BYTES;
 use crate::text::{rules, sanitize};
 
 /// Text with tags (the MiniMessage subset of `pumbo-text`), parsed once.

@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, VecDeque};
 use pumbo_text::template::escape_mini;
 
 use super::Core;
+use crate::api::text::MAX_BYTES;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{ModuleIn, PlayerId, Scope, SlotId, Text};
 use crate::template::{Ask, Fill, Template, compile};
@@ -222,6 +223,21 @@ impl Core {
         self.costs.learn(&asked, took_us);
         let mut changed = BTreeSet::new();
         for (key, reply) in keys.into_iter().zip(replies) {
+            // A value no text can hold keeps the last one, and is named once.
+            let reply = match reply {
+                ValueReply::Value(value) if value.len() > MAX_BYTES => {
+                    if self.logged.insert(format!("long {}", key.written)) {
+                        let line = format!(
+                            "PumboTabasco: the value of {} has {} bytes, more than a text may have; the last value stays",
+                            key.written,
+                            value.len()
+                        );
+                        self.notes.push(line);
+                    }
+                    ValueReply::Failed
+                }
+                reply => reply,
+            };
             if self.values.answer(&key, reply) {
                 let unresolved = self.values.known(&key) == Some(&Known::Unresolved);
                 if unresolved && self.values.loud(&key) && self.logged.insert(key.written.clone()) {
@@ -641,5 +657,24 @@ mod tests {
         }
         let never = (0..400).filter(|i| !asked.contains_key(&format!("P{i}"))).count();
         assert_eq!(never, 0, "players never asked in 30 s");
+    }
+
+    #[test]
+    fn long_value_is_named() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let tablist = "header = []\nfooter = []\nname = \"%clan_tag%{name}\"\nsort-by = \"\"\n";
+        core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("configured");
+        join(&mut core, "Alfa", 1);
+        assert!(core.fetch(0, u32::MAX, true).is_some());
+        answer_all(&mut core, "[C]");
+        let first = core.serve(u32::MAX);
+        assert!(first.iter().any(|op| matches!(op, Op::TabName { name: Some(n), .. } if n.plain() == "[C]Alfa")));
+        let (ticket, requests) = core.fetch(2_000, u32::MAX, true).expect("asked again");
+        core.values(ticket, vec![ValueReply::Value("y".repeat(9_000)); requests.len()], 0);
+        let names = core.serve(u32::MAX);
+        assert!(names.is_empty(), "the name stays: {names:?}");
+        let notes = core.notes();
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes.iter().all(|n| n.contains("%clan_tag%") && n.contains("9000")), "{notes:?}");
     }
 }

@@ -12,9 +12,12 @@ use serde_json::Value;
 
 pub use self::config::TablistConfig;
 use crate::api::config::{Problem, read_tree};
+use crate::api::text::MAX_BYTES;
 use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
 
 const FILE: &str = "tablist.toml";
+/// Between two lines of the header or the footer.
+const JOIN: &str = "<reset>\n";
 /// Slots of header lines start at 0, of footer lines here.
 const FOOTER: SlotId = 1 << 16;
 /// The slot of the name of a player.
@@ -63,10 +66,20 @@ impl Module for Tablist {
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {
-        match read(section) {
-            Ok((_, warnings)) => warnings,
-            Err(problems) => problems,
+        let (config, mut problems) = match read(section) {
+            Ok(read) => read,
+            Err(problems) => return problems,
+        };
+        // Lines are one text: together they fit the limit of a text, or the
+        // header never shows.
+        for (key, lines) in [("header", &config.header), ("footer", &config.footer)] {
+            let size = lines.iter().map(String::len).sum::<usize>() + lines.len().saturating_sub(1) * JOIN.len();
+            if size > MAX_BYTES {
+                let message = format!("the lines are {size} bytes together, a text may have {MAX_BYTES}");
+                problems.push(Problem { file: FILE.into(), key: key.into(), message, line: None, warning: false });
+            }
         }
+        problems
     }
 
     fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
@@ -181,7 +194,7 @@ impl Tablist {
             markup.push(own.or_else(|| self.lines.get(&(slot, Scope::Global)))?.markup());
         }
         // A line ends its own colors and events: the next one starts plain.
-        Text::new(&markup.join("<reset>\n")).ok()
+        Text::new(&markup.join(JOIN)).ok()
     }
 
     fn content(&self, viewer: Option<PlayerId>) -> Option<Object> {
@@ -294,5 +307,17 @@ mod tests {
         core.event(PlayerEvent::World { uuid: beta, world: "minecraft:overworld".into() });
         let ops = sent(&mut core);
         assert_eq!(headers(&core, &ops).get("Beta").map(|(h, _)| h.as_str()), Some("Hi"), "{ops:?}");
+    }
+
+    #[test]
+    fn header_over_8_kib_is_named() {
+        let line = "x".repeat(3_000);
+        let tablist =
+            format!("header = [\"{line}\", \"{line}\", \"{line}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let problems =
+            core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist)])).map(|_| ()).unwrap_err();
+        let named: Vec<(&str, &str)> = problems.iter().map(|p| (p.file.as_str(), p.key.as_str())).collect();
+        assert_eq!(named, [("tablist.toml", "header")]);
     }
 }
