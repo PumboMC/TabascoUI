@@ -85,6 +85,8 @@ pub trait HostBase {
     /// The Pumpkin version, `0.2.1+26.3-26.51`.
     fn version(&self) -> String;
     fn players(&self) -> Vec<PlayerFacts>;
+    /// `world.get-name()` of one player, the name PumboPerms uses for a world.
+    fn world_name(&self, player: Uuid) -> Option<String>;
     /// Ticks per second and milliseconds per tick, as the server reports them.
     fn speed(&self) -> (f64, f64);
     /// Used and total memory of the whole machine, in bytes; `None` without

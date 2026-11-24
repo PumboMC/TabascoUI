@@ -95,6 +95,10 @@ impl HostBase for WitHost<'_> {
         self.server.get_all_players().iter().map(facts).collect()
     }
 
+    fn world_name(&self, player: Uuid) -> Option<String> {
+        self.player(player).map(|p| p.get_world().get_name())
+    }
+
     fn speed(&self) -> (f64, f64) {
         (self.server.get_tps(), self.server.get_mspt())
     }
