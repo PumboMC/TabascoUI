@@ -95,6 +95,7 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
         let work = with(state, host, |s| {
             if let Some(event) = s.queue.pop_front() {
                 s.own.saw(&event, now / 1_000);
+                ping::saw(&mut s.pings, &event);
                 s.core.event(event);
             }
             match s.core.step(now / 1_000, left, from_tick) {
