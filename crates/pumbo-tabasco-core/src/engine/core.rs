@@ -33,6 +33,8 @@ pub struct Core {
     /// Lines for the log, and the placeholders they named.
     pub(super) notes: Vec<String>,
     pub(super) logged: std::collections::BTreeSet<String>,
+    /// Renders of watched templates since the start, for `/pt cpu`.
+    pub(super) renders: std::cell::Cell<u64>,
 }
 
 impl Default for Core {
@@ -58,7 +60,13 @@ impl Core {
             fetched: false,
             notes: Vec::new(),
             logged: std::collections::BTreeSet::new(),
+            renders: std::cell::Cell::new(0),
         }
+    }
+
+    /// Renders of watched templates since the start.
+    pub fn render_count(&self) -> u64 {
+        self.renders.get()
     }
 
     /// Queues an event of the platform; the next [`Core::step`] takes it in.
