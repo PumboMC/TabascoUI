@@ -256,11 +256,10 @@ impl View {
         }
     }
 
-    /// The name of `id` goes again, though the mirror says it went.
+    /// The name of `id` goes again, though the mirror says it went. Also
+    /// while a reload waits for the name of the new state: the client then
+    /// gets again the name it shows (W5 of the review of W1).
     fn name_again(&mut self, id: PlayerId, class: u8) {
-        if !self.wanted.contains_key(&(ObjectKey::TabName, Scope::Target(id))) {
-            return;
-        }
         if let Some(client) = self.clients.get_mut(&id) {
             client.mirror.tab_name = None;
         }

@@ -40,3 +40,7 @@ workspace = true
 [[test]]
 name = "whole_stack"
 required-features = ["testing"]
+
+[[test]]
+name = "player_list"
+required-features = ["testing"]
