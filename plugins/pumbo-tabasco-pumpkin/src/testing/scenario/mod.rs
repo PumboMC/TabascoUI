@@ -3,6 +3,7 @@
 //! file per kind of actor.
 
 pub mod lifecycle;
+pub mod on_request;
 pub mod perms;
 pub mod pie;
 pub mod players;
@@ -18,8 +19,8 @@ use super::fake_events::HostEvent;
 use super::fake_host::FakeHost;
 use super::probe_module::Probe;
 use crate::driver::host::HostBase;
-use crate::driver::pump;
 use crate::driver::state::State;
+use crate::driver::{ipc, pump};
 
 pub struct Stack {
     pub host: FakeHost,
@@ -50,6 +51,8 @@ impl Stack {
             HostEvent::ChangedWorld { player, to, .. } => pump::changed_world(&plugin, host, *player, "", to),
             HostEvent::Respawn { player, from, to } => pump::respawned(&plugin, host, *player, "", from, to),
         });
+        let plugin = state.clone();
+        host.serve(move |host, _, message| ipc::handle(&plugin, host, message));
         Stack { host, state }
     }
 

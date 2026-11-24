@@ -7,6 +7,7 @@ pub mod component_plan;
 pub mod dump;
 pub mod files;
 pub mod host;
+pub mod ipc;
 pub mod lifecycle;
 pub mod own;
 pub mod perms_link;

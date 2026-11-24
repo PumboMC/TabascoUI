@@ -2,14 +2,18 @@
 //! task, the first one 1 s after the start and then every 10 s while it is
 //! missing; another protocol is one warning and no more tries until `/pt
 //! reload`. Questions go in one batch, one line per placeholder and player.
+//! While PumpkinPIE answers, the tick task registers the own namespace
+//! `pumbotabasco` every 30 s (§7.2): one loaded again has forgotten it.
 
 use std::collections::BTreeMap;
 
 use pumbo_tabasco_core::api::ValueReply;
 use pumbo_tabasco_core::pie::{self, Heard};
 use pumbo_tabasco_core::values::portion::namespace;
+use serde_json::{Value, json};
 
 use super::host::{Host, IpcReply, Level};
+use super::own;
 use super::source::Question;
 
 /// The first ping after the start, and between pings while it is missing.
@@ -19,6 +23,8 @@ pub const ABSENT_MS: u64 = 10_000;
 pub const DEAD_AFTER: u8 = 3;
 /// …is asked again only this often.
 pub const DEAD_MS: u64 = 30_000;
+/// Between registrations of the own namespace.
+pub const REGISTER_MS: u64 = 30_000;
 
 /// What the plugin knows of PumpkinPIE.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -39,6 +45,12 @@ pub struct PieLink {
     told: bool,
     /// Per namespace: answers without a value in a row, and until when it rests.
     dead: BTreeMap<String, (u8, u64)>,
+    /// When the own namespace is registered next.
+    register_ms: u64,
+    /// The registration was written to the log (again after PumpkinPIE was
+    /// missing); a refusal too.
+    registered: bool,
+    refused: bool,
 }
 
 impl PieLink {
@@ -47,6 +59,40 @@ impl PieLink {
         let next = *self.next_ms.get_or_insert(now_ms + FIRST_MS);
         if now_ms >= next && matches!(self.seen, Seen::NotYet | Seen::Missing) {
             self.ping(host, now_ms);
+        }
+        if matches!(self.seen, Seen::Ready(_)) && now_ms >= self.register_ms {
+            self.register(host, now_ms);
+        }
+    }
+
+    /// `register_expansion` of `pumbotabasco`, never cached: PumpkinPIE asks
+    /// for every value, so other plugins show the current one.
+    fn register(&mut self, host: &mut impl Host, now_ms: u64) {
+        self.register_ms = now_ms + REGISTER_MS;
+        let message = json!({ "op": "register_expansion", "namespace": own::NAMESPACE, "placeholders": own::NAMES, "cache": { "kind": "never" } });
+        let reply: Value = match host.ipc(pie::PROVIDER, message.to_string().as_bytes()) {
+            IpcReply::Missing => {
+                self.seen = Seen::Missing;
+                self.next_ms = Some(now_ms + ABSENT_MS);
+                self.registered = false;
+                return;
+            }
+            IpcReply::Failed(_) => return,
+            IpcReply::Bytes(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+        };
+        if reply.get("registered_expansion").is_some() {
+            if !self.registered {
+                let version = match &self.seen {
+                    Seen::Ready(version) => version.as_str(),
+                    _ => "",
+                };
+                host.log(Level::Info, &format!("PumboTabasco: %pumbotabasco_*% registered with PumpkinPIE {version}"));
+            }
+            (self.registered, self.refused) = (true, false);
+        } else if !self.refused {
+            self.refused = true;
+            let why = reply.get("error").and_then(Value::as_str).unwrap_or("no reason given");
+            host.log(Level::Warn, &format!("PumboTabasco: PumpkinPIE refused %pumbotabasco_*%: {why}"));
         }
     }
 
@@ -60,6 +106,8 @@ impl PieLink {
             Heard::Pong { protocol: pie::PROTOCOL, version } => {
                 host.log(Level::Info, &format!("PumboTabasco asks PumpkinPIE {version} for placeholders"));
                 self.told = false;
+                // A PumpkinPIE found again gets the own namespace at once.
+                self.register_ms = 0;
                 Seen::Ready(version)
             }
             Heard::Pong { protocol, version } => {
@@ -70,7 +118,10 @@ impl PieLink {
                 host.log(Level::Warn, &line);
                 Seen::Other(protocol, version)
             }
-            Heard::Nothing | Heard::Refused(_) => Seen::Missing,
+            Heard::Nothing | Heard::Refused(_) => {
+                self.registered = false;
+                Seen::Missing
+            }
         };
     }
 
@@ -120,6 +171,7 @@ impl PieLink {
             IpcReply::Missing => {
                 self.seen = Seen::Missing;
                 self.next_ms = Some(now_ms + ABSENT_MS);
+                self.registered = false;
                 return replies;
             }
             IpcReply::Failed(_) => None,
@@ -221,6 +273,23 @@ mod tests {
         assert_eq!(header(&stack), "%foo_bar% and 3");
         stack.ticks(300);
         assert_eq!(asked(&stack), 4, "asked again 30 s later");
+    }
+
+    #[test]
+    fn registration_repeats_every_30_s() {
+        let mut stack = alfa("Online %server_online%", Some(FakePie::with(&[("%server_online%", "3")])));
+        let registered = |stack: &Stack| stack.host.pie.as_ref().map(|p| (p.registrations, p.registered.clone()));
+        assert_eq!(registered(&stack), Some((1, vec!["pumbotabasco".to_string()])));
+        // Registered at the first tick, 50 ms: the next one at 30.05 s.
+        stack.ticks(570);
+        assert_eq!(registered(&stack).map(|r| r.0), Some(1));
+        stack.ticks(20);
+        assert_eq!(registered(&stack).map(|r| r.0), Some(2));
+        // PumpkinPIE loaded again forgets every expansion: back within 30 s.
+        stack.host.pie = Some(FakePie::with(&[("%server_online%", "3")]));
+        stack.ticks(600);
+        assert_eq!(registered(&stack), Some((1, vec!["pumbotabasco".to_string()])));
+        assert_eq!(lines(&stack, "registered with PumpkinPIE"), 1, "{:?}", stack.host.log);
     }
 
     #[test]

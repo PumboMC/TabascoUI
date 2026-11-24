@@ -18,8 +18,19 @@ use pumbo_tabasco_core::values::portion::namespace;
 use super::host::{Host, Level};
 use super::state::{State, with};
 
-/// The namespace of the own placeholders.
+/// The namespace of the own placeholders and their names.
 pub const NAMESPACE: &str = "pumbotabasco";
+pub const NAMES: [&str; 9] = [
+    "world",
+    "world_online",
+    "tps",
+    "mspt",
+    "machine_memory_used_mb",
+    "machine_memory_total_mb",
+    "pumpkin_version",
+    "uptime",
+    "time_online",
+];
 /// Pumpkin builds the memory of the machine by looking at every process of it
 /// (25–45 ms measured on 0.2.1 and 0.2.2), so the tick task reads it at most
 /// this often, and only while a text asks for it.
