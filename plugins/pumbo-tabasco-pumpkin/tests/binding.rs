@@ -5,8 +5,11 @@ use std::path::Path;
 
 /// Host calls that wait for the writer of a client's connection without a
 /// time limit: a client that stops reading stops every plugin for about 50 s
-/// (T9), and `play-sound` traps the plugin (T4).
-const WAITING: &[&str] = &["send_packet", "send_resource_pack", "remove_resource_pack", "play_sound"];
+/// (T9), and `play-sound` traps the plugin (T4). `send_packet` is allowed in
+/// one function of the binding, `forget_entries_waiting`.
+const WAITING: &[&str] = &["send_resource_pack", "remove_resource_pack", "play_sound"];
+/// The one function of the binding that may wait for a client.
+const THE_WAITING_ONE: &str = "fn forget_entries_waiting";
 
 fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
     let mut entries: Vec<_> = fs::read_dir(dir).map(|d| d.filter_map(Result::ok).collect()).unwrap_or_default();
@@ -31,6 +34,40 @@ fn binding_never_calls_a_function_that_waits() {
             assert!(!text.contains(name), "{path} names {name}");
         }
     }
+}
+
+/// The body of the function that starts at `at`: from its first `{` to the
+/// brace that closes it.
+fn body(text: &str, at: usize) -> std::ops::Range<usize> {
+    let open = text.get(at..).and_then(|rest| rest.find('{')).map_or(at, |i| at + i);
+    let mut depth = 0_i32;
+    for (i, c) in text.get(open..).unwrap_or_default().char_indices() {
+        depth += match c {
+            '{' => 1,
+            '}' => -1,
+            _ => 0,
+        };
+        if depth == 0 {
+            return open..open + i + 1;
+        }
+    }
+    open..text.len()
+}
+
+#[test]
+fn only_the_waiting_function_sends_packets() {
+    let mut files = Vec::new();
+    sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/wit"), &mut files);
+    let mut inside = 0;
+    for (path, text) in &files {
+        let allowed = text.find(THE_WAITING_ONE).map(|at| body(text, at));
+        for (at, _) in text.match_indices("send_packet") {
+            let ok = allowed.as_ref().is_some_and(|range| range.contains(&at));
+            assert!(ok, "{path} calls send_packet outside forget_entries_waiting");
+            inside += 1;
+        }
+    }
+    assert_eq!(inside, 1, "forget_entries_waiting sends one packet");
 }
 
 /// Boss bars belong to announcements, not to PumboTabasco: the binding calls
