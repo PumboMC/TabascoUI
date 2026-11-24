@@ -17,7 +17,7 @@ PumboTabasco asks only for placeholders some text shows, each at its own interva
 
 While PumboPerms answers, its keys never go to PumpkinPIE. When PumboPerms is missing, PumpkinPIE gets them, and PumboPerms registers itself there. Without both, placeholders stay as written.
 
-A text appears only when every value in it has an answer. An answer "not yet" (PumboPerms behind a proxy before the data of the player arrived, or a busy PumboPerms) keeps the text waiting and asks again after a second; after five such answers the placeholder counts as unanswered and is asked every 30 seconds. An error of a source keeps the last value. A namespace that PumpkinPIE answers for nobody three times in a row rests for 30 seconds.
+A text appears only when every value in it has an answer. An answer "not yet" (PumboPerms behind a proxy before the data of the player arrived, or a busy PumboPerms) keeps the text waiting and asks again after a second; after five such answers the placeholder counts as unanswered and is asked every 30 seconds. An error of a source keeps the last value. A placeholder nobody knows is asked again in its interval and changes nothing for the others.
 
 ## The player list of Pumpkin
 

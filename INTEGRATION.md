@@ -38,7 +38,7 @@ While PumboPerms answers, `pumboperms_*` never goes to PumpkinPIE, not even afte
 
 ### PumpkinPIE
 
-PumboTabasco sends `{"op":"ping"}` to `PumpkinPIE` with the first question or one second after it starts, and every 10 seconds while it is missing; protocol 0 is the one it speaks. Values go in `set_placeholders_batch`, one line per placeholder and player, so a value is never read as part of the text of an admin and the limit of extension calls per line never matters. A line longer than 32 KiB is never sent. An answer with another number of results than lines fails the batch; a line that comes back as it was sent is unresolved. A namespace with no value for any player in three batches in a row is asked again only every 30 seconds, until `/pt reload`.
+PumboTabasco sends `{"op":"ping"}` to `PumpkinPIE` with the first question or one second after it starts, and every 10 seconds while it is missing; protocol 0 is the one it speaks. Values go in `set_placeholders_batch`, one line per placeholder and player, so a value is never read as part of the text of an admin and the limit of extension calls per line never matters. A line longer than 32 KiB is never sent. An answer with another number of results than lines fails the batch; a line that comes back as it was sent is unresolved. A placeholder PumpkinPIE does not know is asked again in its interval, like any other, and costs one line of the batch.
 
 ### `%pumbotabasco_*%` for other plugins
 
