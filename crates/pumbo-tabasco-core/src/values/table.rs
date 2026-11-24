@@ -98,8 +98,9 @@ impl Table {
         self.rows.get(key)?.known.as_ref()
     }
 
-    /// Rows some text uses whose time has come and that are not asked now.
-    pub fn due(&self, now_ms: u64, interval_ms: impl Fn(&Placeholder) -> u64) -> Vec<(Key, Placeholder)> {
+    /// Rows some text uses whose time has come and that are not asked now,
+    /// with the time each was asked last.
+    pub fn due(&self, now_ms: u64, interval_ms: impl Fn(&Placeholder) -> u64) -> Vec<(Key, Placeholder, Option<u64>)> {
         let wait = |row: &Row| match row.later {
             0 => interval_ms(&row.placeholder),
             n if n < LATER_TRIES => LATER_MS,
@@ -107,7 +108,7 @@ impl Table {
         };
         let ready = |row: &Row| row.asked_ms.is_none_or(|at| now_ms >= at.saturating_add(wait(row)));
         let due = self.rows.iter().filter(|(_, row)| row.uses > 0 && !row.out && ready(row));
-        due.map(|(key, row)| (key.clone(), row.placeholder.clone())).collect()
+        due.map(|(key, row)| (key.clone(), row.placeholder.clone(), row.asked_ms)).collect()
     }
 
     /// The rows of `keys` are asked at `now_ms`.
