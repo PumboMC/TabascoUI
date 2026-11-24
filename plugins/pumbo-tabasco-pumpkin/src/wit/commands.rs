@@ -14,7 +14,7 @@ use pumpkin_plugin_api::{Context, Server};
 
 use super::host_wit::WitHost;
 use super::plugin::STATE;
-use crate::driver::{self, commands};
+use crate::driver::commands;
 
 /// The node of both commands.
 const NODE: &str = "pumbotabasco:command";
@@ -59,12 +59,14 @@ impl CommandHandler for Pt {
             _ => String::new(),
         };
         let words: Vec<String> = line.split_whitespace().map(String::from).collect();
-        let lang = driver::lang("en");
         let allowed = |node: &str| sender.has_permission(&server, node);
         let dir = std::path::Path::new(&self.dir);
         let player = sender.as_player().map(|p| super::host_wit::uuid(&p));
-        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
-        let reply = STATE.with(|state| commands::run(&words, &who, state, &mut WitHost::new(&server)));
+        let reply = STATE.with(|state| {
+            let lang = commands::language(state);
+            let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
+            commands::run(&words, &who, state, &mut WitHost::new(&server))
+        });
         if !reply.is_empty() {
             match sender.as_player() {
                 Some(player) => player.send_system_message(component(&reply), false),

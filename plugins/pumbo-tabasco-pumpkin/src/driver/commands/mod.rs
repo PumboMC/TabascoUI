@@ -57,6 +57,12 @@ pub fn tree() -> Commands<Run> {
         .with(parse::sub())
 }
 
+/// The messages in the language of `config.toml`.
+pub fn language(state: &RefCell<State>) -> Lang {
+    let code = state.try_borrow().map(|s| s.core.settings().language.clone()).unwrap_or_default();
+    super::lang(&code)
+}
+
 /// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
 pub fn pumpkin_node(node: &str) -> String {
     format!("{PLUGIN}:{}", node.strip_prefix("pumbo.tabasco.").unwrap_or(node))
@@ -93,5 +99,23 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
         Dispatch::Unknown { name } => style::unknown_subcommand(lang, style::BRAND, &name, &tree.help_line()),
         Dispatch::NoPermission { .. } => style::error(lang, "command-no-permission", &Args::new()),
         Dispatch::Usage { usage } => style::usage(lang, style::BRAND, &usage),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use pumbo_tabasco_core::api::config::Candidate;
+
+    use super::*;
+
+    #[test]
+    fn reply_is_in_the_language_of_the_config() {
+        let state = RefCell::new(State::default());
+        assert_eq!(language(&state).get("parse-answered"), "Every placeholder has an answer.");
+        let config = Candidate::from_texts([("config.toml".to_string(), "language = \"pl\"\n".to_string())]);
+        state.borrow_mut().core.commit(config).expect("configured");
+        assert_eq!(language(&state).get("parse-answered"), "Każdy placeholder ma odpowiedź.");
     }
 }

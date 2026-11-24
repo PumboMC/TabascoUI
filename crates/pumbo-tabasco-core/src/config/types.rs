@@ -123,6 +123,9 @@ impl Settings {
     /// Values out of their range: the key and what it takes.
     pub fn problems(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
+        if !matches!(self.language.as_str(), "en" | "pl") {
+            out.push(("language".into(), "en or pl".into()));
+        }
         if !(1..=10).contains(&self.performance.max_ms_per_tick) {
             out.push(("performance.max-ms-per-tick".into(), "a number from 1 to 10".into()));
         }
@@ -151,6 +154,13 @@ mod tests {
         assert_eq!(serde_json::from_value::<Settings>(tree).expect("settings"), defaults);
         let wrong = Settings { performance: Performance { max_ms_per_tick: 0 }, ..Settings::default() };
         assert_eq!(wrong.problems().first().map(|(key, _)| key.as_str()), Some("performance.max-ms-per-tick"));
+    }
+
+    #[test]
+    fn unknown_language_is_refused() {
+        let german = Settings { language: "de".into(), ..Settings::default() };
+        assert_eq!(german.problems(), [("language".to_string(), "en or pl".to_string())]);
+        assert_eq!(Settings { language: "pl".into(), ..Settings::default() }.problems(), Vec::new());
     }
 
     #[test]
