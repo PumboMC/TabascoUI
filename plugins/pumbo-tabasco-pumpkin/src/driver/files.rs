@@ -66,7 +66,11 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
     let mut log = Vec::new();
     for (name, template) in shipped {
         let (path, copy) = (dir.join(name), dir.join(GENERATED).join(name));
-        let now = fs::read_to_string(&path).ok();
+        let now = match text_of(&path, name) {
+            Ok(now) => now,
+            // The file of the owner stays as it is; the start names it.
+            Err(_) => continue,
+        };
         let follow = match now.as_deref() {
             None => Some(format!("PumboTabasco wrote {name}")),
             Some(text) if text == *template => None,
@@ -98,11 +102,34 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
     log
 }
 
-/// The texts of the shipped files; a missing one gets its defaults.
-pub fn candidate(dir: &Path, shipped: &[(&str, &str)]) -> Candidate {
-    let texts =
-        shipped.iter().filter_map(|(name, _)| Some((name.to_string(), fs::read_to_string(dir.join(name)).ok()?)));
-    Candidate::from_texts(texts)
+/// The text of a file, `None` when it is not there; any other error of
+/// reading (a file that is no UTF-8) is a problem of that file.
+fn text_of(path: &Path, name: &str) -> Result<Option<String>, Problem> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(Problem {
+            file: name.to_string(),
+            key: String::new(),
+            message: format!("cannot be read ({e}); save it as UTF-8"),
+            line: None,
+            warning: false,
+        }),
+    }
+}
+
+/// The texts of the shipped files, and the files that cannot be read; a
+/// missing one gets its defaults.
+pub fn candidate(dir: &Path, shipped: &[(&str, &str)]) -> (Candidate, Vec<Problem>) {
+    let (mut texts, mut problems) = (Vec::new(), Vec::new());
+    for (name, _) in shipped {
+        match text_of(&dir.join(name), name) {
+            Ok(Some(text)) => texts.push((name.to_string(), text)),
+            Ok(None) => {}
+            Err(problem) => problems.push(problem),
+        }
+    }
+    (Candidate::from_texts(texts), problems)
 }
 
 /// Keeps the whole set that just worked; a half written copy never replaces
@@ -122,7 +149,7 @@ fn keep(dir: &Path, set: &Candidate, shipped: &[(&str, &str)]) -> io::Result<()>
 }
 
 fn last_good(dir: &Path, shipped: &[(&str, &str)]) -> Option<Candidate> {
-    dir.join(LAST_GOOD).is_dir().then(|| candidate(&dir.join(LAST_GOOD), shipped))
+    dir.join(LAST_GOOD).is_dir().then(|| candidate(&dir.join(LAST_GOOD), shipped).0)
 }
 
 fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summary, log: &mut Log) {
@@ -137,13 +164,17 @@ fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summ
 /// error are off while the rest starts.
 pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
-    let files = candidate(dir, shipped);
-    let problems = match core.commit(files.clone()) {
-        Ok(summary) => {
-            applied(dir, &files, shipped, &summary, &mut log);
-            return log;
+    let (files, unreadable) = candidate(dir, shipped);
+    let problems = if unreadable.is_empty() {
+        match core.commit(files.clone()) {
+            Ok(summary) => {
+                applied(dir, &files, shipped, &summary, &mut log);
+                return log;
+            }
+            Err(problems) => problems,
         }
-        Err(problems) => problems,
+    } else {
+        unreadable
     };
     log.extend(problems.iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
     if let Some(good) = last_good(dir, shipped)
@@ -175,7 +206,10 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
 
 /// `/pt reload`: the files as they are now; a set with an error changes nothing.
 pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(Summary, Log), Vec<Problem>> {
-    let files = candidate(dir, shipped);
+    let (files, unreadable) = candidate(dir, shipped);
+    if !unreadable.is_empty() {
+        return Err(unreadable);
+    }
     let summary = core.commit(files.clone())?;
     let mut log = Vec::new();
     applied(dir, &files, shipped, &summary, &mut log);
@@ -333,5 +367,25 @@ mod tests {
         );
         let (settings, _) = read::<Settings>("config.toml", "language = \"pl\"\n").expect("a file");
         assert_eq!(settings.performance.max_ms_per_tick, 2);
+    }
+
+    #[test]
+    fn unreadable_file_is_kept_and_named() {
+        let dir = folder("unreadable");
+        let (mut first, _, _) = core();
+        start(&dir, SHIPPED, &mut first);
+        // Saved in Windows-1250: "Zażółć" is no UTF-8 there.
+        let mut owner = b"a = \"Za".to_vec();
+        owner.extend([0xbf, 0xf3, 0xb3, 0xe6]);
+        owner.extend(b"\"\n");
+        fs::write(dir.join("lines.toml"), &owner).expect("written");
+        let refused = reload(&dir, SHIPPED, &mut first).map(|_| ()).unwrap_err();
+        assert_eq!(refused.iter().map(|p| p.file.as_str()).collect::<Vec<_>>(), ["lines.toml"]);
+        assert!(refused.iter().all(|p| p.message.contains("UTF-8")), "{refused:?}");
+        let (mut again, _, _) = core();
+        let log = start(&dir, SHIPPED, &mut again);
+        assert_eq!(fs::read(dir.join("lines.toml")).expect("there"), owner, "the file of the owner stays");
+        assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("UTF-8")), "{log:?}");
+        assert!(!log.iter().any(|(_, line)| line.contains("wrote lines.toml")), "{log:?}");
     }
 }
