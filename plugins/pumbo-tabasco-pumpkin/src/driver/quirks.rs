@@ -25,8 +25,13 @@ pub const OWN_TAB_LATENCY: Quirk = Quirk { name: "own_tab_latency", broken: &[V0
 /// the traveller goes again on every version.
 pub const RESEND_TAB_NAMES: Quirk = Quirk { name: "resend_tab_names", broken: &[V021, V022], fixed: &[] };
 
+/// After a world change the traveller keeps the entries of the old world, also
+/// of players who leave the server (T7); removed only with the key
+/// `clean-stale-entries`, through a call that waits for a client.
+pub const STALE_ENTRIES: Quirk = Quirk { name: "stale_entries", broken: &[V021, V022], fixed: &[] };
+
 /// Every workaround that depends on the version.
-pub const ALL: [Quirk; 2] = [OWN_TAB_LATENCY, RESEND_TAB_NAMES];
+pub const ALL: [Quirk; 3] = [OWN_TAB_LATENCY, RESEND_TAB_NAMES, STALE_ENTRIES];
 
 /// `(0, 2, 1)` of `0.2.1+26.3-26.51`.
 fn number(version: &str) -> Option<(u32, u32, u32)> {

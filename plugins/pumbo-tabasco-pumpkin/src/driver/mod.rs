@@ -18,6 +18,7 @@ pub mod pump;
 pub mod quirks;
 pub mod source;
 pub mod state;
+pub mod waiting;
 
 use std::sync::OnceLock;
 

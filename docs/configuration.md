@@ -62,6 +62,7 @@ Switching `features.tablist` off and reloading gives every player the list the s
 | `name` | `"{prefix}{name}"` | The name of every player in the list. `{name}` is the nick, `{prefix}` and `{suffix}` the rank texts from PumboPerms, empty without it. An empty `name` gives the plain nick back. |
 | `sort-by` | `"%pumboperms_weight%"` | A placeholder that orders the list: higher first, then by nick. A text that is no number counts as 0, so the list goes by nick when nobody answers it. Empty: 0 for everyone. |
 | `disabled-worlds` | `[]` | Worlds where the list keeps what the server sends: `"the_nether"` or `"minecraft:the_nether"`. |
+| `clean-stale-entries` | `false` | Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world, also after they leave the server. With `true`, PumboTabasco removes them 3 seconds after the world change. It does that through the only call that waits for a client: a player whose connection stalls holds every plugin for about 50 seconds, and the log names him when a removal takes longer than 250 ms. Read the note in the README first. On a Pumpkin that fixes the list it does nothing. |
 
 `{prefix}` and `{suffix}` never write to the log, and neither does `sort-by`, so a server without PumboPerms shows bare nicks and keeps a clean log. A placeholder for the rank from another plugin goes into `name` as it is: `name = "%ranks_prefix%{name}"`.
 

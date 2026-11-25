@@ -35,6 +35,8 @@ pub enum Act {
     Perms(Option<PermsMode>),
     /// PumpkinPIE asks for `%pumbotabasco_world%` of a player.
     OnRequest(usize),
+    /// The client of a player stops reading.
+    Stall(usize),
 }
 
 impl Stack {
@@ -84,6 +86,7 @@ impl Stack {
             Act::OnRequest(i) => {
                 self.on_request("world", Some(nick(i)));
             }
+            Act::Stall(i) => self.stall(nick(i)),
         }
     }
 }

@@ -10,7 +10,7 @@ use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
 use super::state::{State, with};
-use super::{apply, own, ping, players, source};
+use super::{apply, own, ping, players, source, waiting};
 
 /// Work of one run of the tick task with the default `performance.max-ms-per-tick`.
 pub const TICK_BUDGET_US: u32 = 2_000;
@@ -35,6 +35,8 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
         check_roster(state, host);
         ping::check(state, host);
     }
+    // The only call that may wait for a client goes last.
+    waiting::run(state, host);
     let end = host.now_us();
     with(state, host, |s| s.clock.last_run_end_us = Some(end));
 }
@@ -61,6 +63,11 @@ pub fn left(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str
 /// A player is in another world now (a teleport).
 pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, to: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: world {name} {to}"));
+    let from =
+        with(state, host, |s| s.core.roster().iter().find(|(_, p)| p.uuid == uuid).map(|(_, p)| p.world.clone()));
+    if let Some(from) = from.flatten().filter(|from| from != to) {
+        waiting::travelled(state, host, uuid, &from, to);
+    }
     event(state, host, PlayerEvent::World { uuid, world: to.into() });
 }
 
@@ -68,6 +75,7 @@ pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, n
 pub fn respawned(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, from: &str, to: &str) {
     host.log(Level::Debug, &format!("PumboTabasco: respawn {name} {from} -> {to}"));
     if from != to {
+        waiting::travelled(state, host, uuid, from, to);
         event(state, host, PlayerEvent::World { uuid, world: to.into() });
     }
 }

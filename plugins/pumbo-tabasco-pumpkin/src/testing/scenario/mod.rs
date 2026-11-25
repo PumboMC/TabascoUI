@@ -8,6 +8,7 @@ pub mod perms;
 pub mod pie;
 pub mod players;
 pub mod reload;
+pub mod stall;
 
 use std::cell::RefCell;
 use std::rc::Rc;

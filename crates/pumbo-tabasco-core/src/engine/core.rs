@@ -35,6 +35,8 @@ pub struct Core {
     pub(super) logged: std::collections::BTreeSet<String>,
     /// Renders of watched templates since the start, for `/pt cpu`.
     pub(super) renders: std::cell::Cell<u64>,
+    /// The section of each module file in the running configuration.
+    pub(super) sections: BTreeMap<&'static str, serde_json::Value>,
 }
 
 impl Default for Core {
@@ -61,7 +63,14 @@ impl Core {
             notes: Vec::new(),
             logged: std::collections::BTreeSet::new(),
             renders: std::cell::Cell::new(0),
+            sections: BTreeMap::new(),
         }
+    }
+
+    /// The section of a module file in the running configuration (`null`
+    /// when its feature is off), for a platform that acts on a key of it.
+    pub fn section(&self, file: &str) -> Option<&serde_json::Value> {
+        self.sections.get(file)
     }
 
     /// Renders of watched templates since the start.
