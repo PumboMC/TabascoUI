@@ -1,0 +1,20 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · conditions.toml · texts by values and rights
+#  Apply changes:  /pt reload
+#  Use one in any text as %condition:<name>%.
+# ══════════════════════════════════════════════════════════════
+#
+#  An expression compares two texts with placeholders the way a
+#  player reads them, without colors:
+#    >= > <= <      numbers
+#    = !=           the same text, or not
+#    <- !<-         contains, or not
+#    |- !|-         starts with, or not
+#    -| !-|         ends with, or not
+#  permission:<node> and !permission:<node> ask the server, every 5 s.
+
+[slow]
+all = ["%player_ping% >= 150"]    # every one has to hold
+any = []                          # one of these, when there are any
+yes = "&cslow"                    # the text while it holds
+no = "&afast"                     # the text while it does not

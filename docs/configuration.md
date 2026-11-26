@@ -84,3 +84,35 @@ frames = ["&6Welcome", "&eWelcome", "&fWelcome"]
 ```
 
 Every player sees the same frame at the same time, whenever he joined. A text with a placeholder in a frame waits for its value like any other, also in the frames not shown yet, so a new frame never shows a raw placeholder. Each new frame goes to every player who sees the text: an animation in a header with an interval of 400 ms is two and a half updates per second for each player. An animation that shows itself, also through another one, is an error of the reload.
+
+## conditions.toml
+
+Each table is a condition: expressions about values and permissions, and a text for each outcome. Use it in any text as `%condition:<name>%`.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `all` | `[]` | Expressions that all have to hold. |
+| `any` | `[]` | Expressions of which one has to hold, when there are any. |
+| `yes` | `""` | The text while the condition holds. |
+| `no` | `""` | The text while it does not. |
+
+```toml
+[slow]
+all = ["%player_ping% >= 150"]
+yes = "&cslow"
+no = "&afast"
+```
+
+An expression compares two texts with placeholders the way a player reads them: without colors and without the spaces around.
+
+| Operator | Holds when the left side |
+| --- | --- |
+| `>=` `>` `<=` `<` | is a number at least, above, at most or below the number on the right; a text that is no number never holds |
+| `=` `!=` | is the same text as the right side, or not; capitals count |
+| `<-` `!<-` | contains the right side, or not |
+| `\|-` `!\|-` | starts with the right side, or not |
+| `-\|` `!-\|` | ends with the right side, or not |
+
+`permission:<node>` holds while the player has the permission, `!permission:<node>` while he has not: `permission:pumbotabasco:vip`. PumboTabasco asks the server every 5 seconds, from the tick task only. A condition without expressions always holds.
+
+A text with a condition waits until every value of the condition has an answer, the texts of both outcomes included, so nobody sees the wrong outcome at the join. A text of an outcome may show another condition or an animation, and an expression may compare one: `%condition:vip% = yes`. A condition that shows itself, also through another one, is an error of the reload.

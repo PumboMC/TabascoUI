@@ -3,8 +3,9 @@
 //! `pumboperms_*` keys of a player go to PumboPerms in one `fill` while it
 //! answers them, also when it answers with an error or "not yet"; they go
 //! through PumpkinPIE only when PumboPerms is missing or speaks another
-//! protocol. Everything else goes to PumpkinPIE; without both, placeholders
-//! stay as written.
+//! protocol. A permission goes to the permission check of the server.
+//! Everything else goes to PumpkinPIE; without both, placeholders stay as
+//! written.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,6 +14,7 @@ use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::values::Placeholder;
 use pumbo_tabasco_core::api::{ValueReply, ValueRequest};
 use pumbo_tabasco_core::roster::Roster;
+use pumbo_tabasco_core::values::permission_node;
 use pumbo_tabasco_core::values::portion::namespace;
 
 use super::host::{Host, Level};
@@ -72,12 +74,16 @@ pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<Valu
 /// The answers, in the order of the questions.
 pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[Question]) -> Vec<ValueReply> {
     let mut replies = vec![ValueReply::Unresolved; questions.len()];
-    // The own ones came with their answers.
-    let mut own = 0;
+    // The own ones came with their answers; a permission is one call of the server.
+    let (mut own, mut permissions) = (0, 0);
     for (q, reply) in questions.iter().zip(replies.iter_mut()) {
         if let Some(answer) = &q.own {
             *reply = answer.clone();
             own += 1;
+        } else if let Some(node) = permission_node(&q.placeholder) {
+            let held = q.player.as_ref().is_some_and(|(uuid, _)| host.has_permission(*uuid, node));
+            *reply = ValueReply::Value(held.to_string());
+            permissions += 1;
         }
     }
     // The keys of PumboPerms, by player.
@@ -89,7 +95,8 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
     }
     let ranked: BTreeSet<usize> = ranks.values().flatten().copied().collect();
     let mut to_pie: Vec<usize> = (0..questions.len())
-        .filter(|i| !ranked.contains(i) && questions.get(*i).is_some_and(|q| q.own.is_none()))
+        .filter(|i| !ranked.contains(i))
+        .filter(|i| questions.get(*i).is_some_and(|q| q.own.is_none() && permission_node(&q.placeholder).is_none()))
         .collect();
     // What went where, for the debug line.
     let mut fills: Vec<String> = Vec::new();
@@ -125,6 +132,9 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
     let mut line = Vec::new();
     if own > 0 {
         line.push(format!("own {own}"));
+    }
+    if permissions > 0 {
+        line.push(format!("permissions {permissions}"));
     }
     if !fills.is_empty() {
         line.push(format!("PumboPerms fills [{}]", fills.join(", ")));
@@ -265,6 +275,36 @@ mod tests {
         assert_eq!(replies, [pumbo_tabasco_core::api::ValueReply::Value("&c[Admin]".into())]);
         assert_eq!(fills(&stack).len(), before + 1);
         assert_eq!(stack.host.players_calls.get(), calls, "a fill reads the world of its player only");
+    }
+
+    #[test]
+    fn permission_is_asked_through_the_source() {
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let tablist = "header = [\"%condition:vip%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n".to_string();
+        let vip = "[vip]\nall = [\"permission:server:vip\"]\nyes = \"VIP\"\nno = \"guest\"\n".to_string();
+        let files = [("tablist.toml".into(), tablist), ("conditions.toml".into(), vip)];
+        state.core.commit(Candidate::from_texts(files)).expect("configured");
+        *stack.state.borrow_mut() = state;
+        stack.host.pie = Some(FakePie::default());
+        let alfa = stack.host.join("Alfa");
+        let beta = stack.host.join("Beta");
+        assert_eq!(stack.host.permission_checks, 0, "a run from a handler asks no permission");
+        if let Some(player) = stack.host.player_mut(alfa) {
+            player.permissions.push("server:vip".into());
+        }
+        stack.ticks(5);
+        let header = |stack: &Stack, uuid| stack.host.client(uuid).header.plain_text();
+        assert_eq!((header(&stack, alfa), header(&stack, beta)), ("VIP".to_string(), "guest".to_string()));
+        assert_eq!(stack.host.permission_checks, 2);
+        let lines = stack.host.pie.as_ref().map(|p| p.batches.concat()).unwrap_or_default();
+        assert_eq!(lines, Vec::new(), "nothing goes to PumpkinPIE");
+        // A permission taken away shows within 5 s.
+        if let Some(player) = stack.host.player_mut(alfa) {
+            player.permissions.clear();
+        }
+        stack.ticks(101);
+        assert_eq!(header(&stack, alfa), "guest");
     }
 
     #[test]

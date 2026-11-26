@@ -7,6 +7,23 @@ pub use self::table::{Key, Known, Table};
 use crate::api::values::Placeholder;
 use crate::config::types::Settings;
 
+/// A permission rides in the table as a placeholder of a name no text can
+/// write (a template takes only `a-z`, `0-9` and `_` in a name); the platform
+/// answers it with the permission check of the server, `true` or `false`.
+const PERMISSION: &str = "has-permission";
+/// A permission is asked again this often: like a rank, it changes rarely.
+pub const PERMISSION_MS: u64 = 5_000;
+
+/// The question whether a player holds `node`.
+pub fn permission(node: &str) -> Placeholder {
+    Placeholder { name: PERMISSION.into(), arg: Some(node.into()), context: None }
+}
+
+/// The node of a question for a permission.
+pub fn permission_node(placeholder: &Placeholder) -> Option<&str> {
+    placeholder.arg.as_deref().filter(|_| placeholder.name == PERMISSION)
+}
+
 /// The names a setting may give a placeholder: with its argument
 /// (`pumboperms_meta:rank`) first, then the name alone.
 fn names(placeholder: &Placeholder) -> impl Iterator<Item = String> + '_ {
@@ -14,14 +31,19 @@ fn names(placeholder: &Placeholder) -> impl Iterator<Item = String> + '_ {
     with_arg.into_iter().chain(std::iter::once(placeholder.name.clone()))
 }
 
-/// `server_*` and the names of `placeholders.global` have one value for all players.
+/// `server_*` and the names of `placeholders.global` have one value for all
+/// players; a permission belongs to its player.
 pub fn global(settings: &Settings, placeholder: &Placeholder) -> bool {
-    placeholder.name.starts_with("server_") || names(placeholder).any(|n| settings.placeholders.global.contains(&n))
+    let shared = names(placeholder).any(|n| settings.placeholders.global.contains(&n));
+    permission_node(placeholder).is_none() && (placeholder.name.starts_with("server_") || shared)
 }
 
 /// How often a placeholder is asked again: `placeholders.refresh.<name:arg>`,
-/// `placeholders.refresh.<name>`, else `refresh-ms`.
+/// `placeholders.refresh.<name>`, else `refresh-ms`; a permission every 5 s.
 pub fn interval_ms(settings: &Settings, placeholder: &Placeholder) -> u64 {
+    if permission_node(placeholder).is_some() {
+        return PERMISSION_MS;
+    }
     let refresh = &settings.placeholders;
     let own = names(placeholder).find_map(|n| refresh.refresh.get(&n).copied());
     u64::from(own.unwrap_or(refresh.refresh_ms))

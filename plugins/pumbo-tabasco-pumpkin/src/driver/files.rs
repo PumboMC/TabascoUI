@@ -21,6 +21,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("config.toml", include_str!("../../assets/config.toml")),
     ("tablist.toml", include_str!("../../assets/tablist.toml")),
     ("animations.toml", include_str!("../../assets/animations.toml")),
+    ("conditions.toml", include_str!("../../assets/conditions.toml")),
 ];
 
 /// Copies of what the plugin wrote.
@@ -227,7 +228,6 @@ pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
-    use std::collections::BTreeMap;
     use std::fs;
     use std::path::PathBuf;
     use std::rc::Rc;
@@ -235,7 +235,7 @@ mod tests {
     use pumbo_tabasco_core::api::{Caps, Module, ModuleIn, ModuleOut};
     use pumbo_tabasco_core::config::read::read;
     use pumbo_tabasco_core::config::schema;
-    use pumbo_tabasco_core::config::types::{AnimationConfig, Settings};
+    use pumbo_tabasco_core::config::types::Settings;
     use pumbo_tabasco_core::engine::Core;
     use pumbo_tabasco_core::modules::tablist::{Tablist, TablistConfig};
     use serde_json::Value;
@@ -302,11 +302,11 @@ mod tests {
         let (_, tablist) = super::SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").expect("shipped");
         let (read, warnings) = read::<TablistConfig>("tablist.toml", tablist).expect("reads without an error");
         assert_eq!((read, warnings), (TablistConfig::default(), Vec::new()));
-        let (_, animations) = super::SHIPPED.iter().find(|(name, _)| *name == "animations.toml").expect("shipped");
-        let (shown, warnings) =
-            pumbo_tabasco_core::config::read::read::<BTreeMap<String, AnimationConfig>>("animations.toml", animations)
-                .expect("reads without an error");
-        assert!(warnings.is_empty() && !shown.is_empty(), "{warnings:?}");
+        // Together, with every reference between them.
+        let mut core = Core::new(Caps::pumpkin(), pumbo_tabasco_core::modules::all());
+        let files = super::SHIPPED.iter().map(|(name, text)| (name.to_string(), text.to_string()));
+        let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit");
+        assert_eq!(summary.warnings, Vec::new());
     }
 
     #[test]

@@ -57,6 +57,8 @@ pub struct FakeHost {
     pub memory_reads: u32,
     /// Calls of `players()`: each one reads every player of the server.
     pub players_calls: Cell<u32>,
+    /// Calls of `has_permission()`: each one asks every plugin that listens.
+    pub permission_checks: u32,
     /// Clients that stopped reading, and the calls that waited for a client.
     pub(super) stalled: BTreeSet<Uuid>,
     pub waiting_calls: u32,
@@ -255,6 +257,7 @@ impl HostBase for FakeHost {
     }
 
     fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
+        self.permission_checks += 1;
         self.player(player).is_some_and(|p| p.permissions.iter().any(|n| n == node))
     }
 

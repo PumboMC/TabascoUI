@@ -126,6 +126,21 @@ impl Default for AnimationConfig {
     }
 }
 
+/// A condition of `conditions.toml`: expressions about values and
+/// permissions, and a text for each outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct ConditionConfig {
+    /// Expressions that all have to hold: `%player_ping% >= 150`, `permission:pumbotabasco:vip`.
+    pub all: Vec<String>,
+    /// Expressions of which one has to hold, when there are any.
+    pub any: Vec<String>,
+    /// The text while the condition holds.
+    pub yes: String,
+    /// The text while it does not.
+    pub no: String,
+}
+
 impl Placeholders {
     /// A placeholder nobody answers shows as written.
     pub fn keep(&self) -> bool {
