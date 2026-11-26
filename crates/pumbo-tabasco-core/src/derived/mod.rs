@@ -7,6 +7,7 @@
 
 pub mod animation;
 pub mod condition;
+mod when;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -117,6 +118,10 @@ impl Derived {
             Fill::Pending => None,
         };
         Some(self.conditions.get(name)?.holds(side, allowed))
+    }
+
+    pub fn animation(&self, name: &str) -> Option<&Animation> {
+        self.animations.get(name)
     }
 
     /// The animations whose frame at `now_ms` is another one than at `before_ms`.

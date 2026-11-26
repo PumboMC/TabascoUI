@@ -154,9 +154,12 @@ impl Core {
                 for o in out {
                     match o {
                         ModuleOut::Watch { slot, template, scope, args, quiet } => {
-                            for (scope, text) in self.watch((i, slot, scope), template, args, quiet) {
-                                queue.push_back((Some(i), ModuleIn::Rendered { slot, scope, text }));
-                            }
+                            let given = self.watch((i, slot, scope), template, args, quiet);
+                            queue.extend(given.into_iter().map(|message| (Some(i), message)));
+                        }
+                        ModuleOut::Choose { slot, when, scope } => {
+                            let given = self.choose((i, slot, scope), when);
+                            queue.extend(given.into_iter().map(|message| (Some(i), message)));
                         }
                         ModuleOut::Unwatch { slot, scope } => self.unwatch((i, slot, scope)),
                         ModuleOut::Put { object, scope } => self.view.put(&self.roster, object, scope),

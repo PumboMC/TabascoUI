@@ -1,7 +1,8 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · conditions.toml · texts by values and rights
 #  Apply changes:  /pt reload
-#  Use one in any text as %condition:<name>%.
+#  Use one in any text as %condition:<name>%, or by its name in
+#  `when` of a design in tablist.toml.
 # ══════════════════════════════════════════════════════════════
 #
 #  An expression compares two texts with placeholders the way a
