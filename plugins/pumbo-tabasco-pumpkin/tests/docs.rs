@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use pumbo_tabasco_core::config::schema;
+use pumbo_tabasco_core::config::types::AnimationConfig;
 use pumbo_tabasco_core::modules::tablist::TablistConfig;
 use pumbo_tabasco_pumpkin::driver::commands;
 
@@ -23,8 +24,11 @@ fn docs_name_every_command_and_key() {
     let config_page = page("configuration.md");
     let mut keys: Vec<String> =
         schema::keys(&schema::settings()).into_iter().filter(|k| !k.table).map(|k| k.path).collect();
-    let tablist = serde_json::to_value(TablistConfig::default()).unwrap_or_default();
-    keys.extend(tablist.as_object().into_iter().flat_map(|o| o.keys().cloned()));
+    // The keys of `tablist.toml` and of one animation.
+    let files = [serde_json::to_value(TablistConfig::default()), serde_json::to_value(AnimationConfig::default())];
+    for file in files.into_iter().flatten() {
+        keys.extend(file.as_object().into_iter().flat_map(|o| o.keys().cloned()));
+    }
     assert!(keys.len() > 15, "{keys:?}");
     for key in keys {
         assert!(config_page.contains(&format!("`{key}`")), "docs/configuration.md lacks {key}");

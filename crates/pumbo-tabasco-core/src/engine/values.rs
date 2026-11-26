@@ -11,7 +11,8 @@ use super::Core;
 use crate::api::text::MAX_BYTES;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{ModuleIn, PlayerId, Scope, SlotId, Text};
-use crate::template::{Ask, Fill, Template, compile};
+use crate::derived::Needs;
+use crate::template::{Fill, Template, compile};
 use crate::values::{self, Key, Known, portion};
 
 /// A question without an answer this long is lost and its values may go out again.
@@ -29,8 +30,8 @@ pub struct Watched {
     args: Vec<(String, String)>,
     /// For everyone, with a value of a player in it: one render per player.
     per_viewer: bool,
-    /// Its placeholders go to no log line.
-    quiet: bool,
+    /// The values its renders show, animations followed, and the animations.
+    needs: Needs,
     /// The rows its renders use, and whether each one is quiet.
     taken: Vec<(Key, bool)>,
 }
@@ -50,11 +51,9 @@ impl Core {
     }
 
     /// The rows a render for `player` uses.
-    /// `{prefix}` and `{suffix}` are always quiet.
     fn rows(&self, watch: &Watched, player: Option<PlayerId>) -> Vec<(Key, Placeholder, bool)> {
-        let row = |p: &Placeholder, quiet| (values::key(&self.settings, p, player), p.clone(), quiet);
-        let values = watch.template.iter().flat_map(Template::placeholders).map(|p| row(p, watch.quiet));
-        values.chain(watch.template.iter().flat_map(Template::soft).map(|p| row(p, true))).collect()
+        let row = |(p, quiet): &(Placeholder, bool)| (values::key(&self.settings, p, player), p.clone(), *quiet);
+        watch.needs.values.iter().map(row).collect()
     }
 
     /// Takes the rows of one render into use.
@@ -70,15 +69,14 @@ impl Core {
     fn render(&self, watch: &Watched, player: Option<PlayerId>) -> Option<Text> {
         self.renders.set(self.renders.get() + 1);
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
+        let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, player)) {
+            Some(Known::Value(value)) => Fill::Value(value.clone()),
+            Some(Known::Unresolved) => Fill::Unresolved,
+            None => Fill::Pending,
+        };
+        let keep = self.settings.placeholders.keep();
         let markup = match &watch.template {
-            Some(template) => template.fill(&slots, self.settings.placeholders.keep(), |ask| match ask {
-                Ask::Value(p) => match self.values.known(&values::key(&self.settings, p, player)) {
-                    Some(Known::Value(value)) => Fill::Value(value.clone()),
-                    Some(Known::Unresolved) => Fill::Unresolved,
-                    None => Fill::Pending,
-                },
-                Ask::Animation(_) | Ask::Condition(_) => Fill::Unresolved,
-            })?,
+            Some(template) => self.derived.fill(template, &slots, keep, self.clock_ms, &value)?,
             None => escape_mini(&watch.source),
         };
         Text::new(&markup).ok()
@@ -123,10 +121,13 @@ impl Core {
         quiet: bool,
     ) -> Vec<(Scope, Text)> {
         let template = self.templates.get(&source).cloned().or_else(|| compile(&source).ok().map(|c| c.template));
-        let mine = |p: &Placeholder| !values::global(&self.settings, p);
-        let per_viewer =
-            at.2 == Scope::Global && template.as_ref().is_some_and(|t| t.placeholders().chain(t.soft()).any(mine));
-        let mut watch = Watched { template, source, args, per_viewer, quiet, taken: Vec::new() };
+        let mut needs = Needs::default();
+        if let Some(template) = &template {
+            self.derived.needs(template, quiet, &mut needs);
+        }
+        let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
+        let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
+        let mut watch = Watched { template, source, args, per_viewer, needs, taken: Vec::new() };
         let mut out = Vec::new();
         for scope in self.renders(at.2, &watch) {
             self.take(&mut watch, owner(scope));
@@ -158,6 +159,27 @@ impl Core {
             self.watches.insert(at, watch);
         }
         out
+    }
+
+    /// Texts that show an animation whose frame changed since `before_ms`
+    /// render again, for every player at once.
+    pub(super) fn animate(&mut self, before_ms: u64) {
+        let moved = self.derived.moved(before_ms, self.clock_ms);
+        if moved.is_empty() {
+            return;
+        }
+        let mut out = VecDeque::new();
+        for (at, watch) in &self.watches {
+            if !watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
+                continue;
+            }
+            for scope in self.renders(at.2, watch) {
+                if let Some(text) = self.render(watch, owner(scope)) {
+                    out.push_back((Some(at.0), ModuleIn::Rendered { slot: at.1, scope, text }));
+                }
+            }
+        }
+        self.deliver(out);
     }
 
     /// A player left: its watches and values go.

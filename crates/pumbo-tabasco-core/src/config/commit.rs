@@ -13,6 +13,7 @@ use super::meaning::{self, Names};
 use super::read::{Problem, read};
 use super::types::Settings;
 use crate::api::Module;
+use crate::derived::{self, Derived, animation};
 use crate::template::Template;
 
 pub const CONFIG: &str = "config.toml";
@@ -26,6 +27,8 @@ pub struct Checked {
     pub sections: Vec<Value>,
     /// Every template, compiled, by its text.
     pub templates: BTreeMap<String, Template>,
+    /// The animations, compiled.
+    pub derived: Derived,
     pub warnings: Vec<Problem>,
 }
 
@@ -67,12 +70,11 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
             Settings::default()
         }
     };
-    let mut tables = |file: &str| match tree(candidate, file, &mut problems) {
-        Value::Object(map) => map.into_iter().map(|(name, _)| name).collect(),
-        _ => Default::default(),
-    };
-    let names =
-        Names { animations: tables("animations.toml"), conditions: tables("conditions.toml"), ..Names::default() };
+    let animations = tree(candidate, animation::FILE, &mut problems);
+    let conditions = tree(candidate, "conditions.toml", &mut problems);
+    let tables = |tree: &Value| tree.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
+    let names = Names { animations: tables(&animations), conditions: tables(&conditions), ..Names::default() };
+    let derived = derived::read(&animations, &names, &mut problems);
     let mut sections = Vec::new();
     let mut templates = BTreeMap::new();
     // The switch of a feature is named like its file: `tablist` for `tablist.toml`.
@@ -98,5 +100,5 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
     if problems.iter().any(|p| !p.warning) {
         return Err(problems);
     }
-    Ok(Checked { settings, sections, templates, warnings: problems })
+    Ok(Checked { settings, sections, templates, derived, warnings: problems })
 }

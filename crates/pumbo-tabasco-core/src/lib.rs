@@ -6,6 +6,7 @@
 
 pub mod api;
 pub mod config;
+pub mod derived;
 pub mod engine;
 pub mod modules;
 pub mod perms;

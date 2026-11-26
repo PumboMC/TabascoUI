@@ -1,0 +1,15 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · animations.toml · texts shown in turn
+#  Apply changes:  /pt reload
+#  Use one in any text as %animation:<name>%. Every player sees
+#  the same frame at the same time.
+# ══════════════════════════════════════════════════════════════
+
+[welcome]
+interval-ms = 400             # how long one frame shows; at least 50
+frames = [
+  "&6Welcome",
+  "&eWelcome",
+  "&fWelcome",
+  "&eWelcome",
+]

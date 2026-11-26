@@ -20,6 +20,7 @@ use super::host::Level;
 pub const SHIPPED: &[(&str, &str)] = &[
     ("config.toml", include_str!("../../assets/config.toml")),
     ("tablist.toml", include_str!("../../assets/tablist.toml")),
+    ("animations.toml", include_str!("../../assets/animations.toml")),
 ];
 
 /// Copies of what the plugin wrote.
@@ -186,20 +187,27 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         log.push((Level::Warn, line));
         return log;
     }
-    let broken: BTreeSet<&str> = problems.iter().filter(|p| !p.warning).map(|p| p.file.as_str()).collect();
-    let rest = broken.iter().fold(files, |set, file| set.off(file));
-    match core.commit(rest) {
-        Ok(_) => {
-            for file in broken {
-                log.push((
-                    Level::Warn,
-                    format!("PumboTabasco: {file} has an error, its feature is off until /pt reload"),
-                ));
+    // A file the others use (`animations.toml`) takes along the files whose
+    // texts show what it held.
+    let (mut broken, mut problems) = (BTreeSet::new(), problems);
+    loop {
+        let found: Vec<String> =
+            problems.iter().filter(|p| !p.warning && !broken.contains(&p.file)).map(|p| p.file.clone()).collect();
+        if found.is_empty() {
+            log.extend(problems.iter().map(|p| (Level::Warn, format!("PumboTabasco runs without its files: {p}"))));
+            return log;
+        }
+        broken.extend(found);
+        match core.commit(broken.iter().fold(files.clone(), |set, file| set.off(file))) {
+            Ok(_) => break,
+            Err(more) => {
+                log.extend(more.iter().filter(|p| !p.warning).map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
+                problems = more;
             }
         }
-        Err(more) => {
-            log.extend(more.iter().map(|p| (Level::Warn, format!("PumboTabasco runs without its files: {p}"))))
-        }
+    }
+    for file in broken {
+        log.push((Level::Warn, format!("PumboTabasco: {file} has an error, its feature is off until /pt reload")));
     }
     log
 }
@@ -219,6 +227,7 @@ pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::collections::BTreeMap;
     use std::fs;
     use std::path::PathBuf;
     use std::rc::Rc;
@@ -226,9 +235,9 @@ mod tests {
     use pumbo_tabasco_core::api::{Caps, Module, ModuleIn, ModuleOut};
     use pumbo_tabasco_core::config::read::read;
     use pumbo_tabasco_core::config::schema;
-    use pumbo_tabasco_core::config::types::Settings;
+    use pumbo_tabasco_core::config::types::{AnimationConfig, Settings};
     use pumbo_tabasco_core::engine::Core;
-    use pumbo_tabasco_core::modules::tablist::TablistConfig;
+    use pumbo_tabasco_core::modules::tablist::{Tablist, TablistConfig};
     use serde_json::Value;
 
     use super::*;
@@ -293,6 +302,11 @@ mod tests {
         let (_, tablist) = super::SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").expect("shipped");
         let (read, warnings) = read::<TablistConfig>("tablist.toml", tablist).expect("reads without an error");
         assert_eq!((read, warnings), (TablistConfig::default(), Vec::new()));
+        let (_, animations) = super::SHIPPED.iter().find(|(name, _)| *name == "animations.toml").expect("shipped");
+        let (shown, warnings) =
+            pumbo_tabasco_core::config::read::read::<BTreeMap<String, AnimationConfig>>("animations.toml", animations)
+                .expect("reads without an error");
+        assert!(warnings.is_empty() && !shown.is_empty(), "{warnings:?}");
     }
 
     #[test]
@@ -327,6 +341,21 @@ mod tests {
         assert_eq!(*lines.borrow(), None, "{log:?}");
         assert_eq!(*other.borrow(), Some(serde_json::json!({ "b": 2 })));
         assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("off")), "{log:?}");
+    }
+
+    #[test]
+    fn broken_file_takes_the_files_that_use_it_along() {
+        let dir = folder("used");
+        fs::create_dir_all(&dir).expect("a folder");
+        write(&dir, "config.toml", "language = \"pl\"\n");
+        write(&dir, "tablist.toml", "header = [\"%animation:wave%\"]\n");
+        write(&dir, "animations.toml", "[wave]\nframes = 5\n");
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let shipped = [("config.toml", ""), ("tablist.toml", ""), ("animations.toml", "")];
+        let log = start(&dir, &shipped, &mut core);
+        assert_eq!(core.settings().language, "pl", "{log:?}");
+        let off = |file: &str| log.iter().any(|(_, line)| line.contains(&format!("{file} has an error")));
+        assert!(off("animations.toml") && off("tablist.toml"), "{log:?}");
     }
 
     #[test]

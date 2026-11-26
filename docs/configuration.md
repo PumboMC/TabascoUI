@@ -67,3 +67,20 @@ Switching `features.tablist` off and reloading gives every player the list the s
 `{prefix}` and `{suffix}` never write to the log, and neither does `sort-by`, so a server without PumboPerms shows bare nicks and keeps a clean log. A placeholder for the rank from another plugin goes into `name` as it is: `name = "%ranks_prefix%{name}"`.
 
 A value of `%pumboperms_prefix%` like `&c[Admin] ` keeps its color and its space. The name of a player is the same for every player in its world: that is how the list of Pumpkin works.
+
+## animations.toml
+
+Each table is an animation: texts shown in turn. Use it in any text as `%animation:<name>%`.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `interval-ms` | `1000` | How long one frame shows, in milliseconds; at least 50. |
+| `frames` | none | The texts, one after another. A frame takes placeholders and other animations like any text. |
+
+```toml
+[welcome]
+interval-ms = 400
+frames = ["&6Welcome", "&eWelcome", "&fWelcome"]
+```
+
+Every player sees the same frame at the same time, whenever he joined. A text with a placeholder in a frame waits for its value like any other, also in the frames not shown yet, so a new frame never shows a raw placeholder. Each new frame goes to every player who sees the text: an animation in a header with an interval of 400 ms is two and a half updates per second for each player. An animation that shows itself, also through another one, is an error of the reload.

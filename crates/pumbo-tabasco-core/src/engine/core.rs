@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 use super::values::{WatchKey, Watched};
 use crate::api::{Caps, Module, ModuleIn, ModuleOut, PlayerChange, PlayerEvent, PlayerId};
 use crate::config::types::Settings;
+use crate::derived::Derived;
 use crate::roster::Roster;
 use crate::template::Template;
 use crate::values::portion::Costs;
@@ -21,6 +22,10 @@ pub struct Core {
     pub(super) settings: Settings,
     /// Templates of the running configuration, compiled at its commit.
     pub(super) templates: BTreeMap<String, Template>,
+    /// Its animations.
+    pub(super) derived: Derived,
+    /// The time of the last step: animations show their frame of it.
+    pub(super) clock_ms: u64,
     /// What modules watch, rendered again when a value in it changes.
     pub(super) watches: BTreeMap<WatchKey, Watched>,
     pub(super) values: Table,
@@ -54,6 +59,8 @@ impl Core {
             modules,
             settings: Settings::default(),
             templates: BTreeMap::new(),
+            derived: Derived::default(),
+            clock_ms: 0,
             watches: BTreeMap::new(),
             values: Table::default(),
             asked: None,
