@@ -1,8 +1,11 @@
-//! Random runs of joins, leaves, world changes and respawns through the core
-//! with the probe module, the driver and the fake host, read by a model of a
-//! vanilla client for every player.
+//! Random runs of joins, leaves, world changes, respawns and teams of others
+//! through the core with the probe module, the driver and the fake host, read
+//! by a model of a vanilla client for every player.
 
 use proptest::prelude::*;
+use pumbo_tabasco_core::api::Caps;
+use pumbo_tabasco_core::engine::Core;
+use pumbo_tabasco_pumpkin::driver::state::State;
 use pumbo_tabasco_pumpkin::testing::client_model::ClientModel;
 use pumbo_tabasco_pumpkin::testing::fake_perms::PermsMode;
 use pumbo_tabasco_pumpkin::testing::fake_pie::PieMode;
@@ -10,11 +13,17 @@ use pumbo_tabasco_pumpkin::testing::probe_module::NETHER;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
 use pumbo_tabasco_pumpkin::testing::scenario::players::{Act, NICKS};
 use pumbo_tabasco_pumpkin::testing::scenario::reload::CONFIGS;
+use pumbo_tabasco_pumpkin::testing::scenario::teams::{Owner, TeamAct};
 
 /// Runs of up to `len` acts.
 fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
+    prop::collection::vec(act(), 1..len)
+}
+
+/// One act of a player, the server, the owner or another plugin.
+fn act() -> impl Strategy<Value = Act> {
     let nick = 0..NICKS.len();
-    let act = prop_oneof![
+    prop_oneof![
         3 => nick.clone().prop_map(Act::Join),
         1 => nick.clone().prop_map(Act::Leave),
         2 => nick.clone().prop_map(Act::Rejoin),
@@ -30,12 +39,55 @@ fn acts(len: usize) -> impl Strategy<Value = Vec<Act>> {
             .prop_map(Act::Perms),
         1 => (0..NICKS.len()).prop_map(Act::OnRequest),
         1 => (0..NICKS.len()).prop_map(Act::Stall),
+    ]
+}
+
+/// A team of the console on the board of a world, or of another plugin on
+/// the board of a player: a member joins or leaves, the team empties or goes.
+fn team_act() -> impl Strategy<Value = Act> {
+    let nick = 0..NICKS.len();
+    let owner = prop_oneof![Just(Owner::World(false)), Just(Owner::World(true)), nick.clone().prop_map(Owner::Player)];
+    let what = prop_oneof![
+        3 => nick.clone().prop_map(TeamAct::Join),
+        3 => nick.prop_map(TeamAct::Leave),
+        1 => Just(TeamAct::Empty),
+        1 => Just(TeamAct::Remove),
     ];
-    prop::collection::vec(act, 1..len)
+    (owner, what).prop_map(|(owner, what)| Act::Team(owner, what))
 }
 
 fn broken(stack: &Stack) -> Vec<String> {
     stack.host.clients().flat_map(|(_, client)| client.broken.clone()).collect()
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 256, failure_persistence: None, ..ProptestConfig::default() })]
+
+    /// Teams of the console and of other plugins take players in and let
+    /// them go while name tags change: no client drops the connection because
+    /// of PumboTabasco. Pumpkin alone breaks clients here: a player away from
+    /// a world misses changes of its board and later gets a `team leave` of a
+    /// member he never saw join (T2). So every break of the run has to happen
+    /// in the same run on a server without the plugin too, where the teams of
+    /// others get the same packets.
+    #[test]
+    fn random_run_with_team_commands_never_breaks_a_client(
+        run in prop::collection::vec(prop_oneof![2 => act(), 3 => team_act()], 1..80),
+    ) {
+        let (mut stack, mut bare) = (Stack::new(), Stack::new());
+        *bare.state.borrow_mut() = State { core: Core::new(Caps::pumpkin(), Vec::new()), ..State::default() };
+        for act in &run {
+            stack.act(act);
+            // A load would bring the plugin to the server without it.
+            if !matches!(act, Act::Restart) {
+                bare.act(act);
+            }
+            prop_assert_eq!(broken(&stack), broken(&bare), "after {:?}", act);
+        }
+        stack.calm();
+        bare.calm();
+        prop_assert_eq!(broken(&stack), broken(&bare));
+    }
 }
 
 proptest! {
@@ -154,6 +206,10 @@ fn acts_cover_every_actor() {
         Act::Pie(None),
         Act::OnRequest(0),
         Act::Stall(0),
+        Act::Team(Owner::World(false), TeamAct::Join(0)),
+        Act::Team(Owner::Player(0), TeamAct::Join(0)),
+        Act::Team(Owner::World(false), TeamAct::Empty),
+        Act::Team(Owner::Player(0), TeamAct::Remove),
         Act::LeaveSilently(4),
     ];
     for act in acts {
