@@ -1,7 +1,7 @@
 //! The state of the driver and the one way into it.
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 
 use pumbo_tabasco_core::api::PlayerEvent;
 use pumbo_tabasco_core::engine::Core;
@@ -32,6 +32,8 @@ pub struct State {
     pub own: Own,
     /// Stale entries to remove, by the tick task (`clean-stale-entries`).
     pub waiting: Vec<TabForget>,
+    /// Members left in a team of another plugin, named in the log once.
+    pub left_out: BTreeSet<String>,
 }
 
 impl State {
@@ -47,6 +49,7 @@ impl State {
             links: Links::default(),
             own: Own::default(),
             waiting: Vec::new(),
+            left_out: BTreeSet::new(),
         }
     }
 }

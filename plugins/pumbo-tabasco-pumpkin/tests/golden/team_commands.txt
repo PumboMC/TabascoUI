@@ -1,0 +1,15 @@
+# Alfa joins the team red of the console, gets a new rank and leaves red.
+## team add red, team join red Alfa
+Alfa: create red "" with []
+Beta: create red "" with []
+Alfa: Alfa joins red
+Beta: Alfa joins red
+## a new rank for Alfa
+Alfa: update tb_nalfa "[Mod] "
+Beta: update tb_nalfa "[Mod] "
+## team leave Alfa
+Alfa: Alfa leaves red
+Beta: Alfa leaves red
+## within 5 s
+Alfa: Alfa joins tb_nalfa
+Beta: Alfa joins tb_nalfa

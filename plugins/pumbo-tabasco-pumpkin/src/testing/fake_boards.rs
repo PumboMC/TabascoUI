@@ -128,6 +128,11 @@ impl HostBoards for FakeHost {
         self.boards.get(board).map(|b| b.teams.keys().cloned().collect()).unwrap_or_default()
     }
 
+    /// The three worlds of a Pumpkin server.
+    fn worlds(&self) -> Vec<String> {
+        ["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"].map(String::from).to_vec()
+    }
+
     fn team_members(&self, board: &Board, team: &str) -> Vec<String> {
         self.boards.get(board).and_then(|b| b.teams.get(team)).map(|(_, m)| m.clone()).unwrap_or_default()
     }

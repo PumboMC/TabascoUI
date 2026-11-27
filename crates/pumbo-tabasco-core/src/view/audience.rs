@@ -190,6 +190,26 @@ impl View {
         out
     }
 
+    /// The driver left `member` out of `team` on the client of `viewer`.
+    pub fn skip(&mut self, viewer: PlayerId, team: &str, member: &str) {
+        if let Some(client) = self.clients.get_mut(&viewer) {
+            client.teams.skip(team, member);
+        }
+    }
+
+    /// The driver added `member`, left out before, to `team` on the client of `viewer`.
+    pub fn rejoin(&mut self, viewer: PlayerId, team: &str, member: &str) {
+        if let Some(client) = self.clients.get_mut(&viewer) {
+            client.teams.rejoin(team, member);
+        }
+    }
+
+    /// Members left out on every client: viewer, team, member.
+    pub fn skipped(&self) -> Vec<(PlayerId, String, String)> {
+        let every = self.clients.iter().flat_map(|(viewer, c)| c.teams.left_out().map(move |(t, m)| (*viewer, t, m)));
+        every.map(|(viewer, team, member)| (viewer, team.to_string(), member.to_string())).collect()
+    }
+
     /// Marks everything the client and the entry of `id` should show.
     fn first_image(&mut self, roster: &Roster, id: PlayerId) {
         let Some(edition) = roster.get(id).map(|p| p.edition) else { return };

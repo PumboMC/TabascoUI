@@ -21,6 +21,22 @@ impl Core {
         Some(Held { teams: client.teams.list(), sidebar })
     }
 
+    /// The driver left `member` out of `team` on the scoreboard of `viewer`:
+    /// a team of another plugin or of an admin holds him (`ARCHITEKTURA` §5.4).
+    pub fn skip(&mut self, viewer: PlayerId, team: &str, member: &str) {
+        self.view.skip(viewer, team, member);
+    }
+
+    /// Members left out: the scoreboard, the team they belong to, the member.
+    pub fn skipped(&self) -> Vec<(PlayerId, String, String)> {
+        self.view.skipped()
+    }
+
+    /// The driver added `member`, left out before, to `team` on the scoreboard of `viewer`.
+    pub fn rejoin(&mut self, viewer: PlayerId, team: &str, member: &str) {
+        self.view.rejoin(viewer, team, member);
+    }
+
     /// `teams` (`tb_*`) are on the scoreboard of `player` on the server. What
     /// the mirror says is open is closed now, by the operations that come
     /// back; then the client gets everything again.

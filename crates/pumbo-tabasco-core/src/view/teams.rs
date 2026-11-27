@@ -87,6 +87,15 @@ impl Teams {
         }
     }
 
+    /// The driver added `member`, left out before, to `team`.
+    pub fn rejoin(&mut self, team: &str, member: &str) {
+        if let Some(held) = self.held.get_mut(team)
+            && held.skipped.remove(member)
+        {
+            held.members.insert(member.into());
+        }
+    }
+
     pub fn holds(&self, team: &str) -> bool {
         self.held.contains_key(team)
     }
@@ -98,6 +107,11 @@ impl Teams {
 
     pub fn skipped(&self, team: &str) -> Vec<String> {
         self.held.get(team).map(|h| h.skipped.iter().cloned().collect()).unwrap_or_default()
+    }
+
+    /// Every member left out, with his team.
+    pub fn left_out(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.held.iter().flat_map(|(team, held)| held.skipped.iter().map(move |m| (team.as_str(), m.as_str())))
     }
 }
 
