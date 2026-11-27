@@ -1,0 +1,10 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · nametags.toml · above the heads of players
+#  Apply changes:  /pt reload
+#  Texts take &-codes and &#rrggbb.
+# ══════════════════════════════════════════════════════════════
+
+prefix = "{prefix}"           # before the nick; {prefix}, {suffix}: rank texts from PumboPerms, empty without it
+suffix = "{suffix}"           # after the nick
+color = "white"               # the nick: one of the 16 named colors (gray, gold, red, dark_red, aqua, …)
+disabled-worlds = []          # worlds whose players have no name tag of PumboTabasco: "the_nether"

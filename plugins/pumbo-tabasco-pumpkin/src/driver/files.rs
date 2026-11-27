@@ -20,6 +20,7 @@ use super::host::Level;
 pub const SHIPPED: &[(&str, &str)] = &[
     ("config.toml", include_str!("../../assets/config.toml")),
     ("tablist.toml", include_str!("../../assets/tablist.toml")),
+    ("nametags.toml", include_str!("../../assets/nametags.toml")),
     ("animations.toml", include_str!("../../assets/animations.toml")),
     ("conditions.toml", include_str!("../../assets/conditions.toml")),
 ];
@@ -237,6 +238,7 @@ mod tests {
     use pumbo_tabasco_core::config::schema;
     use pumbo_tabasco_core::config::types::Settings;
     use pumbo_tabasco_core::engine::Core;
+    use pumbo_tabasco_core::modules::nametags::NametagsConfig;
     use pumbo_tabasco_core::modules::tablist::{Tablist, TablistConfig};
     use serde_json::Value;
 
@@ -300,8 +302,11 @@ mod tests {
             assert!(tree.pointer(&pointer).is_some(), "{} is not in the shipped file", key.path);
         }
         let (_, tablist) = super::SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").expect("shipped");
-        let (read, warnings) = read::<TablistConfig>("tablist.toml", tablist).expect("reads without an error");
-        assert_eq!((read, warnings), (TablistConfig::default(), Vec::new()));
+        let tablist = read::<TablistConfig>("tablist.toml", tablist).expect("reads without an error");
+        assert_eq!(tablist, (TablistConfig::default(), Vec::new()));
+        let (_, nametags) = super::SHIPPED.iter().find(|(name, _)| *name == "nametags.toml").expect("shipped");
+        let nametags = read::<NametagsConfig>("nametags.toml", nametags).expect("reads without an error");
+        assert_eq!(nametags, (NametagsConfig::default(), Vec::new()));
         // Together, with every reference between them.
         let mut core = Core::new(Caps::pumpkin(), pumbo_tabasco_core::modules::all());
         let files = super::SHIPPED.iter().map(|(name, text)| (name.to_string(), text.to_string()));
