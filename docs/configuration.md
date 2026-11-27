@@ -41,7 +41,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `language` | `"en"` | The language of messages: `en` or `pl`. |
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
-| `features.sidebar` | `true` | The sidebar; a later release. |
+| `features.sidebar` | `true` | The sidebar on the right of the screen (`sidebar.toml`). |
 | `features.actionbar` | `false` | The action bar; a later release. |
 | `features.chat` | `false` | Chat formats; a later release. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
@@ -102,6 +102,36 @@ What every player sees above the heads of the others. PumboTabasco keeps one tea
 A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one.
 
 With name tags on, players with the same order in the player list still stand by nick: the client orders them by the name of their team, and the team carries the nick.
+
+## sidebar.toml
+
+The board on the right of the screen: a title over up to 15 lines. PumboTabasco keeps it on the scoreboard of each player, as the objective `tb_sb` with a team `tb_l0`, `tb_l1`, … per line.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `disabled-worlds` | `[]` | Worlds whose players see no sidebar: `"the_nether"` or `"minecraft:the_nether"`. |
+| `boards` | one board | The boards, as a list of `[[boards]]` tables. A player sees the first board whose `when` holds for him; when none holds, he sees no sidebar. |
+
+Each board has three keys:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `when` | `""` | The name of a condition in `conditions.toml`; empty: always. |
+| `title` | `""` | The text above the lines. |
+| `lines` | `[]` | Up to 15 texts, the top one first. `""` is an empty line. A board without lines shows no sidebar. |
+
+```toml
+[[boards]]
+when = "slow"
+title = "&cLag"
+lines = ["&7Ping: &f%player_ping% ms"]
+
+[[boards]]
+title = "&6&lMy server"
+lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%server_online%"]
+```
+
+A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
 
 ## animations.toml
 

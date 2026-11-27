@@ -1,0 +1,52 @@
+//! `sidebar.toml`. The defaults are the shipped file.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct SidebarConfig {
+    /// Worlds whose players see no sidebar: `the_nether` or `minecraft:the_nether`.
+    pub disabled_worlds: Vec<String>,
+    /// The boards: a player sees the first one whose `when` holds for him.
+    pub boards: Vec<Board>,
+}
+
+/// A title over lines.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Board {
+    /// A condition of `conditions.toml`; empty: always.
+    pub when: String,
+    /// The text above the lines.
+    pub title: String,
+    /// Up to 15 texts, the top one first; an empty text is an empty line. A board without lines
+    /// shows no sidebar.
+    pub lines: Vec<String>,
+}
+
+impl Default for SidebarConfig {
+    fn default() -> Self {
+        SidebarConfig {
+            disabled_worlds: Vec::new(),
+            boards: vec![Board {
+                when: String::new(),
+                title: "&6&lMy server".into(),
+                lines: vec![
+                    "&7Rank: &f{prefix}".into(),
+                    String::new(),
+                    "&7Online: &f%server_online%".into(),
+                    "&7Ping: &f%player_ping% ms".into(),
+                ],
+            }],
+        }
+    }
+}
+
+impl SidebarConfig {
+    /// `world` is a dimension, `minecraft:the_nether`; the list may leave out `minecraft:`.
+    pub fn disabled(&self, world: &str) -> bool {
+        let short = world.strip_prefix("minecraft:").unwrap_or(world);
+        self.disabled_worlds.iter().any(|w| w == world || w == short)
+    }
+}

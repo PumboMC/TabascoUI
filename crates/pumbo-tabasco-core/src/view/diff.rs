@@ -31,9 +31,10 @@ pub fn header(viewer: PlayerId, wanted: Option<(&Text, &Text)>, mirror: &mut Mir
 }
 
 /// The sidebar: the objective once, then only the title and the lines that
-/// changed; a changed text keeps its line (T1).
+/// changed; a changed text keeps its line (T1). A sidebar without lines is
+/// none.
 pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut Mirror, out: &mut Vec<Op>) {
-    let Some((title, lines)) = wanted else {
+    let Some((title, lines)) = wanted.filter(|(_, lines)| !lines.is_empty()) else {
         if let Some(open) = mirror.sidebar.take() {
             out.push(Op::SidebarClose { viewer, objective: open.objective, lines: index(open.lines.len()) });
         }

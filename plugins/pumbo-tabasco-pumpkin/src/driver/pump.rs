@@ -354,7 +354,7 @@ mod tests {
         let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
         let tablist =
             "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
-        let config = "[features]\nnametags = false\n";
+        let config = "[features]\nnametags = false\nsidebar = false\n";
         let candidate = Candidate::from_texts(
             [("tablist.toml", tablist), ("config.toml", config)].map(|(f, t)| (f.to_string(), t.to_string())),
         );
