@@ -10,6 +10,8 @@ impl Core {
     /// handler, which must not ask other plugins.
     pub fn step(&mut self, now_ms: u64, budget_us: u32, ask_extensions: bool) -> Step {
         let before = std::mem::replace(&mut self.clock_ms, now_ms);
+        // Marks made by the events carry their time (`/pt cpu`).
+        self.view.now_ms = now_ms;
         while let Some(event) = self.events.pop_front() {
             self.take_in(event, now_ms);
         }

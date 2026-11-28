@@ -6,5 +6,5 @@ mod core;
 mod step;
 mod values;
 
-pub use self::command::Held;
+pub use self::command::{Backlog, Held};
 pub use self::core::Core;

@@ -10,6 +10,7 @@
 | `/pt dump <player>` | What PumboTabasco sent to the player, next to what the server holds for it. | `pumbotabasco:dump` |
 | `/pt resync <player>` | Sends the player everything again, for example after another plugin reset its scoreboard. | `pumbotabasco:resync` |
 | `/pt toggle <what> [player]` | Hides a part of the screen for the player, or shows it again: `scoreboard`. Without a player it is the one who sends it. The choice is kept in `data/players.json` and lasts across restarts. | `pumbotabasco:toggle`; for another player also `pumbotabasco:toggle.others` |
+| `/pt cpu` | Where the time of PumboTabasco went since the start, and what waits to be sent. | `pumbotabasco:cpu` |
 
 Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so he may hide parts of his own screen; operators of level 3 have every permission. With PumboPerms you give them, or take them, like any other node:
 
@@ -18,3 +19,14 @@ Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so he may hid
 ```
 
 `/pt parse` asks the sources once and changes nothing that players see. `/pt dump` lists the teams of PumboTabasco on the scoreboard of the player, and says which ones the server lost or holds without PumboTabasco knowing.
+
+`/pt cpu` shows the work of the tick task and of the event handlers since the start: the whole time, the number of runs and the longest one, then the time by part (the core, questions to PumboPerms and PumpkinPIE, calls to the server, the checks of the tick task), the renders of texts and the operations sent. Below that, for each class of work, what waits to be sent and the object that has waited longest. A class goes first while it has work:
+
+| Class | What |
+| --- | --- |
+| 0, first images | everything a player gets when he joins, and the cleanup after one leaves |
+| 1, own screen | the header and footer and the scoreboard of each player |
+| 2, player list | names and order in the list |
+| 3, name tags | name tags above heads, and the names of a world sent again |
+
+Every eighth portion of work starts with the oldest object of a lower class, so no class waits forever. When there is more work than time, name tags fall behind first, then names in the list; first images and the screen of each player go before them.

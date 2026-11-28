@@ -1,6 +1,7 @@
 //! `/pumbotabasco` and `/pt`: routing, permissions and the help. One
 //! subcommand per file.
 
+pub mod cpu;
 pub mod dump;
 pub mod parse;
 pub mod reload;
@@ -32,6 +33,7 @@ pub enum Run {
     Reload,
     Parse,
     Toggle,
+    Cpu,
 }
 
 /// The sender of a command.
@@ -58,6 +60,7 @@ pub fn tree() -> Commands<Run> {
         .with(reload::sub())
         .with(parse::sub())
         .with(toggle::sub())
+        .with(cpu::sub())
 }
 
 /// The messages in the language of `config.toml`.
@@ -94,6 +97,7 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Reload => reload::reply(lang, state, host, sender.dir),
                 Run::Parse => parse::reply(lang, state, host, sender.player, args),
                 Run::Toggle => toggle::reply(sender, state, host, args),
+                Run::Cpu => cpu::reply(lang, state, host),
             }
         }
         Dispatch::Help { page } => {

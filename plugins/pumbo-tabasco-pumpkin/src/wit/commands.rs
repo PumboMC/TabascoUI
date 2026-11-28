@@ -20,14 +20,15 @@ use crate::driver::commands;
 /// has them, since every player may hide a part of his own screen.
 const NODE: &str = "pumbotabasco:command";
 const TOGGLE: &str = "pumbotabasco:toggle";
-/// Nodes of subcommands that change or show what players hold, and the
-/// choice of another player: operators of level 3 have them.
-const ADMIN: [&str; 5] = [
+/// Nodes of subcommands that change or show what players hold, the choice
+/// of another player and the time of the plugin: operators of level 3 have them.
+const ADMIN: [&str; 6] = [
     "pumbotabasco:dump",
     "pumbotabasco:resync",
     "pumbotabasco:reload",
     "pumbotabasco:parse",
     "pumbotabasco:toggle.others",
+    "pumbotabasco:cpu",
 ];
 
 /// Two commands rather than a name and an alias: each root has its own

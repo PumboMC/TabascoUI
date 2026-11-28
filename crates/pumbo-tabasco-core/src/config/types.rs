@@ -20,6 +20,10 @@ pub struct Settings {
     pub resource_pack: ResourcePack,
     /// How much work one tick may take.
     pub performance: Performance,
+    /// Keys for testing the plugin: neither in the shipped file nor in the schema.
+    #[schemars(skip)]
+    #[serde(skip_serializing_if = "DebugKeys::is_empty")]
+    pub debug: DebugKeys,
 }
 
 impl Default for Settings {
@@ -30,6 +34,7 @@ impl Default for Settings {
             placeholders: Placeholders::default(),
             resource_pack: ResourcePack::default(),
             performance: Performance::default(),
+            debug: DebugKeys::default(),
         }
     }
 }
@@ -109,6 +114,21 @@ impl Default for Performance {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct DebugKeys {
+    /// Work per run of the tick task in microseconds, in place of
+    /// `performance.max-ms-per-tick`: a small value builds up a backlog on
+    /// purpose (the live check L-W2).
+    pub max_us_per_tick: Option<u32>,
+}
+
+impl DebugKeys {
+    fn is_empty(&self) -> bool {
+        *self == DebugKeys::default()
+    }
+}
+
 /// An animation of `animations.toml`: texts shown in turn, the same one for
 /// every player at the same time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -152,6 +172,11 @@ impl Placeholders {
 pub const MIN_REFRESH_MS: u32 = 50;
 
 impl Settings {
+    /// The work of one run of the tick task, in microseconds.
+    pub fn tick_budget_us(&self) -> u32 {
+        self.debug.max_us_per_tick.unwrap_or_else(|| self.performance.max_ms_per_tick.saturating_mul(1_000))
+    }
+
     /// Values out of their range: the key and what it takes.
     pub fn problems(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
@@ -160,6 +185,9 @@ impl Settings {
         }
         if !(1..=10).contains(&self.performance.max_ms_per_tick) {
             out.push(("performance.max-ms-per-tick".into(), "a number from 1 to 10".into()));
+        }
+        if self.debug.max_us_per_tick.is_some_and(|us| !(1..=10_000).contains(&us)) {
+            out.push(("debug.max-us-per-tick".into(), "a number from 1 to 10000".into()));
         }
         let refresh = self.placeholders.refresh.iter().map(|(name, ms)| (format!("placeholders.refresh.{name}"), *ms));
         for (key, ms) in
