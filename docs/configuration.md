@@ -49,7 +49,7 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 | `placeholders.unresolved` | `"keep"` | A placeholder nobody answers: `keep` shows it as written, `hide` leaves it out. |
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
 | `resource-pack.url` | `""` | Where you host the image pack; a later release. |
-| `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. |
+| `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/pt cpu` shows where the time goes. |
 
 Switching `features.tablist` off and reloading gives every player the list the server sends.
 
@@ -99,7 +99,7 @@ What every player sees above the heads of the others. PumboTabasco keeps one tea
 | `color` | `"white"` | The color of the nick, one of the 16 named colors: `black`, `dark_blue`, `dark_green`, `dark_aqua`, `dark_red`, `dark_purple`, `gold`, `gray`, `dark_gray`, `blue`, `green`, `aqua`, `red`, `light_purple`, `yellow`, `white`. The colors of a prefix stay in the prefix: the client draws the nick in this color. |
 | `disabled-worlds` | `[]` | Worlds whose players have no name tag of PumboTabasco: `"the_nether"` or `"minecraft:the_nether"`. |
 
-A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one.
+A change of `prefix` or `suffix` goes to every player on the server, so the reload warns when one shows an animation or a placeholder asked more often than every 5 seconds, like for `name` in `tablist.toml`. A name tag changes at most once a second on each client; a change in between goes with the next one. When there is more work than time, name tags are the first to wait, and `/pt cpu` shows how many.
 
 With name tags on, players with the same order in the player list still stand by nick: the client orders them by the name of their team, and the team carries the nick.
 
