@@ -42,34 +42,46 @@ fn nick(i: usize) -> &'static str {
 
 impl Stack {
     pub fn team(&mut self, owner: Owner, act: TeamAct) {
-        let board = match owner {
-            Owner::World(nether) => Board::World(if nether { NETHER } else { "minecraft:overworld" }.into()),
-            Owner::Player(i) => {
-                let uuid = FakeHost::uuid_of(nick(i));
-                if self.host.player(uuid).is_none() {
-                    return;
-                }
-                Board::Player(uuid)
-            }
-        };
-        let exists = self.host.teams(&board).iter().any(|team| team == TEAM);
+        let Some(board) = self.board_of(owner) else { return };
         match act {
-            TeamAct::Join(i) => {
-                if !exists {
-                    let Ok(empty) = Text::new("") else { return };
-                    let look = TeamLook { prefix: empty.clone(), suffix: empty, color: NamedColor::White };
-                    self.host.team_create(&board, TEAM, &look);
-                }
-                self.host.team_add(&board, TEAM, nick(i));
-            }
-            TeamAct::Leave(i) => self.host.foreign_team_leave(&board, TEAM, nick(i)),
+            TeamAct::Join(i) => self.join_team(&board, nick(i)),
+            TeamAct::Leave(i) => self.leave_team(&board, nick(i)),
             TeamAct::Empty => {
                 for member in self.host.team_members(&board, TEAM) {
                     self.host.foreign_team_leave(&board, TEAM, &member);
                 }
             }
-            TeamAct::Remove if exists => self.host.team_remove(&board, TEAM),
-            TeamAct::Remove => {}
+            TeamAct::Remove => {
+                if self.host.teams(&board).iter().any(|team| team == TEAM) {
+                    self.host.team_remove(&board, TEAM);
+                }
+            }
         }
+    }
+
+    /// The board of `owner`; none for a player who is not online.
+    pub(super) fn board_of(&self, owner: Owner) -> Option<Board> {
+        match owner {
+            Owner::World(nether) => Some(Board::World(if nether { NETHER } else { "minecraft:overworld" }.into())),
+            Owner::Player(i) => {
+                let uuid = FakeHost::uuid_of(nick(i));
+                self.host.player(uuid).map(|_| Board::Player(uuid))
+            }
+        }
+    }
+
+    /// `team add` when the team is missing, then `team join` of `entry`.
+    pub(super) fn join_team(&mut self, board: &Board, entry: &str) {
+        if !self.host.teams(board).iter().any(|team| team == TEAM) {
+            let Ok(empty) = Text::new("") else { return };
+            let look = TeamLook { prefix: empty.clone(), suffix: empty, color: NamedColor::White };
+            self.host.team_create(board, TEAM, &look);
+        }
+        self.host.team_add(board, TEAM, entry);
+    }
+
+    /// `team leave` of `entry`.
+    pub(super) fn leave_team(&mut self, board: &Board, entry: &str) {
+        self.host.foreign_team_leave(board, TEAM, entry);
     }
 }

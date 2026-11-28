@@ -12,6 +12,7 @@ use std::cell::RefCell;
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::PlayerId;
+use pumbo_tabasco_core::view::mirror::line_of;
 
 use super::host::{Board, Host, Level};
 use super::state::{State, with};
@@ -44,12 +45,20 @@ impl Adds {
             let mut lines = Vec::new();
             for (viewer, team, member, other) in self.left_out {
                 s.core.skip(viewer, &team, &member);
-                if s.left_out.insert(member.clone()) {
-                    lines.push(format!(
+                if !s.left_out.insert(member.clone()) {
+                    continue;
+                }
+                lines.push(match line_of(&team, &member) {
+                    Some(n) => format!(
+                        "PumboTabasco: the team {other} of another plugin or of an admin holds the entry of \
+                         sidebar line {}; that line shows as the team draws it until the team lets it go",
+                        u16::from(n) + 1
+                    ),
+                    None => format!(
                         "PumboTabasco: {member} is in the team {other} of another plugin or of an admin; \
                          his name tag stays as that team shows it until he leaves it"
-                    ));
-                }
+                    ),
+                });
             }
             lines
         });

@@ -13,9 +13,7 @@ use super::host::{Board, HostBoards};
 pub fn compare(held: &Held, host: &impl HostBoards, player: Uuid) -> (Vec<String>, Vec<String>) {
     let board = Board::Player(player);
     let server: BTreeSet<String> = host.teams(&board).into_iter().filter(|t| t.starts_with("tb_")).collect();
-    let lines = held.sidebar.as_ref().map_or(0, |(_, lines)| *lines);
-    let sidebar = (0..lines).map(|i| (format!("tb_l{i}"), vec![format!("§{i:x}")]));
-    let wanted: Vec<(String, Vec<String>)> = held.teams.iter().cloned().chain(sidebar).collect();
+    let wanted: Vec<(String, Vec<String>)> = held.teams.iter().chain(&held.lines).cloned().collect();
     let mut lost = Vec::new();
     for (team, members) in &wanted {
         if !server.contains(team) {

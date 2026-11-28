@@ -2,6 +2,8 @@
 //! operations. Each function leaves the mirror as the operations leave the
 //! client, so the same state twice gives nothing the second time.
 
+use std::collections::BTreeSet;
+
 use super::mirror::{Mirror, Sidebar, digest};
 use super::op::Op;
 use crate::api::{PlayerId, Text};
@@ -46,7 +48,8 @@ pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut 
         Some(open) => open,
         None => {
             out.push(Op::SidebarOpen { viewer, objective: objective.clone(), title: title.clone() });
-            mirror.sidebar.insert(Sidebar { objective, title: digest(&[title]), lines: Vec::new() })
+            let title = digest(&[title]);
+            mirror.sidebar.insert(Sidebar { objective, title, lines: Vec::new(), skipped: BTreeSet::new() })
         }
     };
     if open.title != digest(&[title]) {
@@ -61,6 +64,8 @@ pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut 
         }
         let (objective, line) = (open.objective.clone(), index(i));
         out.push(Op::SidebarLine { viewer, objective, line, text: text.clone(), new: had.is_none() });
+        // Its entry joins again; the driver says when it is left out again.
+        open.skipped.remove(&line);
         match open.lines.get_mut(i) {
             Some(old) => *old = now,
             None => open.lines.push(now),
@@ -70,6 +75,7 @@ pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut 
         let (keep, had) = (index(lines.len()), index(open.lines.len()));
         out.push(Op::SidebarResize { viewer, objective: open.objective.clone(), keep, had });
         open.lines.truncate(lines.len());
+        open.skipped.retain(|n| *n < keep);
     }
 }
 

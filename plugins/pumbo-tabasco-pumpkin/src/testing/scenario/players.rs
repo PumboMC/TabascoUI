@@ -40,6 +40,8 @@ pub enum Act {
     Stall(usize),
     /// A team of the console or of another plugin takes a player in or lets him go.
     Team(Owner, TeamAct),
+    /// The entry of a sidebar line joins (`true`) or leaves such a team.
+    Line(Owner, u8, bool),
 }
 
 impl Stack {
@@ -91,6 +93,7 @@ impl Stack {
             }
             Act::Stall(i) => self.stall(nick(i)),
             Act::Team(owner, what) => self.team(*owner, *what),
+            Act::Line(owner, line, join) => self.line_entry(*owner, *line, *join),
         }
     }
 }

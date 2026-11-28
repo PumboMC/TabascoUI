@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use super::diff;
-use super::mirror::Mirror;
+use super::mirror::{Mirror, line, line_of};
 use super::op::Op;
 use super::switch::Switch;
 use super::teams::{TeamNames, Teams};
@@ -190,24 +190,41 @@ impl View {
         out
     }
 
-    /// The driver left `member` out of `team` on the client of `viewer`.
+    /// The driver left `member` out of `team` on the client of `viewer`: a
+    /// player out of his name tag team, or the entry of a sidebar line.
     pub fn skip(&mut self, viewer: PlayerId, team: &str, member: &str) {
-        if let Some(client) = self.clients.get_mut(&viewer) {
-            client.teams.skip(team, member);
+        let Some(client) = self.clients.get_mut(&viewer) else { return };
+        match (line_of(team, member), client.mirror.sidebar.as_mut()) {
+            (Some(n), Some(open)) => {
+                open.skipped.insert(n);
+            }
+            _ => client.teams.skip(team, member),
         }
     }
 
     /// The driver added `member`, left out before, to `team` on the client of `viewer`.
     pub fn rejoin(&mut self, viewer: PlayerId, team: &str, member: &str) {
-        if let Some(client) = self.clients.get_mut(&viewer) {
-            client.teams.rejoin(team, member);
+        let Some(client) = self.clients.get_mut(&viewer) else { return };
+        match (line_of(team, member), client.mirror.sidebar.as_mut()) {
+            (Some(n), Some(open)) => {
+                open.skipped.remove(&n);
+            }
+            _ => client.teams.rejoin(team, member),
         }
     }
 
     /// Members left out on every client: viewer, team, member.
     pub fn skipped(&self) -> Vec<(PlayerId, String, String)> {
-        let every = self.clients.iter().flat_map(|(viewer, c)| c.teams.left_out().map(move |(t, m)| (*viewer, t, m)));
-        every.map(|(viewer, team, member)| (viewer, team.to_string(), member.to_string())).collect()
+        let mut out = Vec::new();
+        for (viewer, client) in &self.clients {
+            out.extend(client.teams.left_out().map(|(team, member)| (*viewer, team.to_string(), member.to_string())));
+            let lines = client.mirror.sidebar.iter().flat_map(|open| open.skipped.iter().copied());
+            out.extend(lines.map(|n| {
+                let (team, entry) = line(n);
+                (*viewer, team, entry)
+            }));
+        }
+        out
     }
 
     /// Marks everything the client and the entry of `id` should show.

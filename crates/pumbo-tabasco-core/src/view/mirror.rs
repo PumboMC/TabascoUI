@@ -1,6 +1,7 @@
 //! What the client of one player holds, as far as the view sent it: digests of
 //! texts instead of the texts.
 
+use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -25,6 +26,21 @@ pub struct Sidebar {
     pub objective: String,
     pub title: u64,
     pub lines: Vec<u64>,
+    /// Lines whose entry the driver left in a team of another plugin or of
+    /// an admin.
+    pub skipped: BTreeSet<u8>,
+}
+
+/// The team of sidebar line `n` and its one entry: `tb_l0` with `§0`, …,
+/// `tb_l14` with `§e` (`ARCHITEKTURA` §3.6).
+pub fn line(n: u8) -> (String, String) {
+    (format!("tb_l{n}"), format!("§{n:x}"))
+}
+
+/// The line of a team and an entry, when they are those of a sidebar line.
+pub fn line_of(team: &str, entry: &str) -> Option<u8> {
+    let n: u8 = team.strip_prefix("tb_l")?.parse().ok()?;
+    (line(n) == (team.to_string(), entry.to_string())).then_some(n)
 }
 
 impl Mirror {

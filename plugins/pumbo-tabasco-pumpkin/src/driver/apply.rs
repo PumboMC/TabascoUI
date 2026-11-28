@@ -3,12 +3,12 @@
 use std::cell::RefCell;
 
 use pumbo_common::id::Uuid;
-use pumbo_tabasco_core::api::{Tag, Text};
+use pumbo_tabasco_core::api::Tag;
 use pumbo_tabasco_core::view::Op;
-use pumbo_text::NamedColor;
 
 use super::host::{Board, Host, TeamLook};
 use super::members::Adds;
+use super::sidebar;
 use super::state::State;
 
 /// Carries out operations, each for the player of its UUID. Members join
@@ -23,11 +23,6 @@ pub fn run(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>)
 
 fn look(tag: &Tag) -> TeamLook {
     TeamLook { prefix: tag.prefix.clone(), suffix: tag.suffix.clone(), color: tag.color }
-}
-
-/// The team and the fake entry of a sidebar line: `tb_l0` with `§0`, …
-fn line(line: u8) -> (String, String) {
-    (format!("tb_l{line}"), format!("§{line:x}"))
 }
 
 fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
@@ -50,38 +45,13 @@ fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
             }
         }
         Op::TeamDrop { team, .. } => host.team_remove(&board, &team),
-        Op::SidebarOpen { objective, title, .. } => {
-            host.objective_add(&board, &objective, &title);
-            host.sidebar_show(&board, &objective);
-        }
+        Op::SidebarOpen { objective, title, .. } => sidebar::open(host, uuid, &objective, &title),
         Op::SidebarTitle { objective, title, .. } => host.objective_title(&board, &objective, &title),
-        Op::SidebarLine { viewer, objective, line: n, text, new } => {
-            let Ok(empty) = Text::new("") else { return };
-            let (team, entry) = line(n);
-            let look = TeamLook { prefix: text, suffix: empty, color: NamedColor::White };
-            if new {
-                host.team_create(&board, &team, &look);
-                adds.add(host, viewer, uuid, &team, &entry);
-                // Line 0 at the top: the highest score.
-                host.score_set(&board, &entry, &objective, 15 - i32::from(n));
-            } else {
-                host.team_update(&board, &team, &look);
-                adds.add(host, viewer, uuid, &team, &entry);
-            }
+        Op::SidebarLine { viewer, objective, line, text, new } => {
+            sidebar::set_line(host, adds, (viewer, uuid), &objective, line, text, new);
         }
-        Op::SidebarResize { objective, keep, had, .. } => {
-            for n in keep..had {
-                let (team, entry) = line(n);
-                host.score_remove(&board, &entry, &objective);
-                host.team_remove(&board, &team);
-            }
-        }
-        Op::SidebarClose { objective, lines, .. } => {
-            host.objective_remove(&board, &objective);
-            for n in 0..lines {
-                host.team_remove(&board, &line(n).0);
-            }
-        }
+        Op::SidebarResize { objective, keep, had, .. } => sidebar::resize(host, uuid, &objective, keep, had),
+        Op::SidebarClose { objective, lines, .. } => sidebar::close(host, uuid, &objective, lines),
         Op::ActionBar { text, .. } => host.action_bar(uuid, &text),
         Op::Message { text, .. } => host.system_message(uuid, &text),
     }
