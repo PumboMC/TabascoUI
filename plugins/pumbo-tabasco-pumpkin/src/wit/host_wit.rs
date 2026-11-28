@@ -176,12 +176,6 @@ impl HostTab for WitHost<'_> {
 }
 
 impl HostChat for WitHost<'_> {
-    fn action_bar(&mut self, player: Uuid, text: &Text) {
-        if let Some(p) = self.player(player) {
-            p.show_actionbar(component(text));
-        }
-    }
-
     fn system_message(&mut self, player: Uuid, text: &Text) {
         if let Some(p) = self.player(player) {
             p.send_system_message(component(text), false);

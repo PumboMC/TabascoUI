@@ -62,21 +62,21 @@ impl Probe {
         names.sort();
         let n = names.len();
         let overworld = self.players.values().filter(|(_, world)| world != NETHER).count();
-        let header = text(&format!("<gold>Online: {n}"))?;
+        let header = text(&format!("<gold>Online: {n}, overworld {overworld}"))?;
         let footer = text(&names.join(", "))?;
         let lines = names.iter().take(15).map(|name| text(name)).collect::<Option<Vec<_>>>()?;
         let mut put = vec![
-            (Object::HeaderFooter { header, footer }, Scope::Global),
+            (Object::HeaderFooter { header, footer: footer.clone() }, Scope::Global),
             (Object::Scoreboard { title: text("<bold>Players")?, lines }, Scope::Global),
-            (Object::ActionBar(text(&format!("Online {n}, overworld {overworld}"))?), Scope::Global),
         ];
         for (id, (name, world)) in &self.players {
             let nether = world == NETHER;
-            // A player in the nether has an action bar of its own.
+            // A player in the nether has a header of its own.
             if nether {
-                put.push((Object::ActionBar(text(&format!("Nether, online {n}"))?), Scope::Viewer(*id)));
+                let header = text(&format!("<red>Nether, online {n}"))?;
+                put.push((Object::HeaderFooter { header, footer: footer.clone() }, Scope::Viewer(*id)));
             } else {
-                out.push(ModuleOut::Drop { key: ObjectKey::ActionBar, scope: Scope::Viewer(*id) });
+                out.push(ModuleOut::Drop { key: ObjectKey::HeaderFooter, scope: Scope::Viewer(*id) });
             }
             let prefix = text(if nether { "<red>[N] " } else { "<green>[O] " })?;
             let color = if nether { NamedColor::Red } else { NamedColor::Green };

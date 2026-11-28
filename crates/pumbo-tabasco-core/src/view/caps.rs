@@ -4,14 +4,14 @@ use crate::api::{Caps, Delivery};
 
 impl Caps {
     /// Pumpkin 0.2.x: the player list is per world (T3, T7), name tags live
-    /// on the scoreboard of each viewer (T2), and the server turns texts for
-    /// Bedrock only in the action bar and chat (D4).
+    /// on the scoreboard of each viewer (T2), and a Bedrock player gets only
+    /// chat, which the server turns into plain text (D4).
     pub fn pumpkin() -> Caps {
         use Delivery::{EveryViewer, Nobody, TargetWorld, Viewer};
         Caps {
-            // header, tab name, tab order, name tag, scoreboard, action bar, chat
-            java: [Viewer, TargetWorld, TargetWorld, EveryViewer, Viewer, Viewer, Viewer],
-            bedrock: [Nobody, Nobody, Nobody, Nobody, Nobody, Viewer, Viewer],
+            // header, tab name, tab order, name tag, scoreboard, chat
+            java: [Viewer, TargetWorld, TargetWorld, EveryViewer, Viewer, Viewer],
+            bedrock: [Nobody, Nobody, Nobody, Nobody, Nobody, Viewer],
             tab_names_lost_on_world_change: true,
             stale_entries_on_world_change: true,
         }
@@ -33,11 +33,11 @@ mod tests {
     }
 
     #[test]
-    fn bedrock_viewer_gets_action_bar_and_chat_only() {
+    fn bedrock_viewer_gets_chat_only() {
         let caps = Caps::pumpkin();
         let shown: Vec<Kind> =
             Kind::ALL.into_iter().filter(|k| caps.delivery(Edition::Bedrock, *k) != Delivery::Nobody).collect();
-        assert_eq!(shown, [Kind::ActionBar, Kind::Chat]);
+        assert_eq!(shown, [Kind::Chat]);
         assert!(Kind::ALL.into_iter().all(|k| caps.delivery(Edition::Java, k) != Delivery::Nobody));
     }
 }

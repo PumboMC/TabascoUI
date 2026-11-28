@@ -20,7 +20,6 @@ fn player(op: &Op) -> PlayerId {
         | Op::ScoreboardLine { viewer, .. }
         | Op::ScoreboardResize { viewer, .. }
         | Op::ScoreboardClose { viewer, .. }
-        | Op::ActionBar { viewer, .. }
         | Op::Message { viewer, .. } => *viewer,
     }
 }
@@ -56,8 +55,8 @@ mod tests {
         core.event(PlayerEvent::Leave(Uuid(2)));
         core.step(0, 0, true);
         let text = Text::new("hi").expect("a text");
-        let ops: Vec<Op> = ids.iter().map(|id| Op::ActionBar { viewer: *id, text: text.clone() }).collect();
+        let ops: Vec<Op> = ids.iter().map(|id| Op::Message { viewer: *id, text: text.clone() }).collect();
         let calls = resolve(core.roster(), ops);
-        assert_eq!(calls, [(Uuid(1), Op::ActionBar { viewer: ids[0], text })]);
+        assert_eq!(calls, [(Uuid(1), Op::Message { viewer: ids[0], text })]);
     }
 }
