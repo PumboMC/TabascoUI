@@ -31,4 +31,4 @@ The player list of a Bedrock player stays as the server sends it. Nobody tested 
 
 ## Coming later
 
-Name tags, the sidebar, the action bar, chat formats and images follow in later releases. The switches for them are in `config.toml` already and change nothing in this release.
+Name tags, the scoreboard, the action bar, chat formats and images follow in later releases. The switches for them are in `config.toml` already and change nothing in this release.

@@ -4,11 +4,11 @@
 
 use std::collections::BTreeSet;
 
-use super::mirror::{Mirror, Sidebar, digest};
+use super::mirror::{Mirror, Scoreboard, digest};
 use super::op::Op;
 use crate::api::{PlayerId, Text};
 
-/// Lines a sidebar shows at most.
+/// Lines a scoreboard shows at most.
 pub const MAX_LINES: usize = 15;
 
 fn index(i: usize) -> u8 {
@@ -32,28 +32,28 @@ pub fn header(viewer: PlayerId, wanted: Option<(&Text, &Text)>, mirror: &mut Mir
     mirror.header = now;
 }
 
-/// The sidebar: the objective once, then only the title and the lines that
-/// changed; a changed text keeps its line (T1). A sidebar without lines is
-/// none.
-pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut Mirror, out: &mut Vec<Op>) {
+/// The scoreboard: the objective once, then only the title and the lines that
+/// changed; a changed text keeps its line (T1). A scoreboard without lines
+/// is none.
+pub fn scoreboard(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut Mirror, out: &mut Vec<Op>) {
     let Some((title, lines)) = wanted.filter(|(_, lines)| !lines.is_empty()) else {
-        if let Some(open) = mirror.sidebar.take() {
-            out.push(Op::SidebarClose { viewer, objective: open.objective, lines: index(open.lines.len()) });
+        if let Some(open) = mirror.scoreboard.take() {
+            out.push(Op::ScoreboardClose { viewer, objective: open.objective, lines: index(open.lines.len()) });
         }
         return;
     };
     let lines = lines.get(..MAX_LINES).unwrap_or(lines);
     let objective = mirror.objective();
-    let open = match &mut mirror.sidebar {
+    let open = match &mut mirror.scoreboard {
         Some(open) => open,
         None => {
-            out.push(Op::SidebarOpen { viewer, objective: objective.clone(), title: title.clone() });
+            out.push(Op::ScoreboardOpen { viewer, objective: objective.clone(), title: title.clone() });
             let title = digest(&[title]);
-            mirror.sidebar.insert(Sidebar { objective, title, lines: Vec::new(), skipped: BTreeSet::new() })
+            mirror.scoreboard.insert(Scoreboard { objective, title, lines: Vec::new(), skipped: BTreeSet::new() })
         }
     };
     if open.title != digest(&[title]) {
-        out.push(Op::SidebarTitle { viewer, objective: open.objective.clone(), title: title.clone() });
+        out.push(Op::ScoreboardTitle { viewer, objective: open.objective.clone(), title: title.clone() });
         open.title = digest(&[title]);
     }
     for (i, text) in lines.iter().enumerate() {
@@ -63,7 +63,7 @@ pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut 
             continue;
         }
         let (objective, line) = (open.objective.clone(), index(i));
-        out.push(Op::SidebarLine { viewer, objective, line, text: text.clone(), new: had.is_none() });
+        out.push(Op::ScoreboardLine { viewer, objective, line, text: text.clone(), new: had.is_none() });
         // Its entry joins again; the driver says when it is left out again.
         open.skipped.remove(&line);
         match open.lines.get_mut(i) {
@@ -73,7 +73,7 @@ pub fn sidebar(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut 
     }
     if open.lines.len() > lines.len() {
         let (keep, had) = (index(lines.len()), index(open.lines.len()));
-        out.push(Op::SidebarResize { viewer, objective: open.objective.clone(), keep, had });
+        out.push(Op::ScoreboardResize { viewer, objective: open.objective.clone(), keep, had });
         open.lines.truncate(lines.len());
         open.skipped.retain(|n| *n < keep);
     }
@@ -134,12 +134,12 @@ mod tests {
         let side = lines(&["one", "two"]);
         let mut first = Vec::new();
         header(v(), Some((&h, &f)), &mut mirror, &mut first);
-        sidebar(v(), Some((&title, &side)), &mut mirror, &mut first);
+        scoreboard(v(), Some((&title, &side)), &mut mirror, &mut first);
         action_bar(v(), Some(&a), &mut mirror, &mut first);
         assert_eq!(first.len(), 5, "{first:?}");
         let mut again = Vec::new();
         header(v(), Some((&h, &f)), &mut mirror, &mut again);
-        sidebar(v(), Some((&title, &side)), &mut mirror, &mut again);
+        scoreboard(v(), Some((&title, &side)), &mut mirror, &mut again);
         action_bar(v(), Some(&a), &mut mirror, &mut again);
         assert_eq!(again, []);
     }
@@ -148,28 +148,28 @@ mod tests {
     fn one_changed_line_is_one_operation() {
         let mut mirror = Mirror::default();
         let title = t("Title");
-        sidebar(v(), Some((&title, &lines(&["a", "b", "c"]))), &mut mirror, &mut Vec::new());
+        scoreboard(v(), Some((&title, &lines(&["a", "b", "c"]))), &mut mirror, &mut Vec::new());
         let mut out = Vec::new();
-        sidebar(v(), Some((&title, &lines(&["a", "B", "c"]))), &mut mirror, &mut out);
+        scoreboard(v(), Some((&title, &lines(&["a", "B", "c"]))), &mut mirror, &mut out);
         let objective = mirror.objective();
-        assert_eq!(out, [Op::SidebarLine { viewer: v(), objective, line: 1, text: t("B"), new: false }]);
+        assert_eq!(out, [Op::ScoreboardLine { viewer: v(), objective, line: 1, text: t("B"), new: false }]);
     }
 
     #[test]
-    fn sidebar_is_opened_once_per_session() {
+    fn scoreboard_is_opened_once_per_session() {
         let mut mirror = Mirror::default();
         let mut out = Vec::new();
         for (title, rows) in [("A", vec!["1"]), ("B", vec!["1", "2"]), ("B", vec!["3"])] {
-            sidebar(v(), Some((&t(title), &lines(&rows))), &mut mirror, &mut out);
+            scoreboard(v(), Some((&t(title), &lines(&rows))), &mut mirror, &mut out);
         }
-        let opens = out.iter().filter(|op| matches!(op, Op::SidebarOpen { .. })).count();
+        let opens = out.iter().filter(|op| matches!(op, Op::ScoreboardOpen { .. })).count();
         assert_eq!(opens, 1, "{out:?}");
-        assert!(out.contains(&Op::SidebarTitle { viewer: v(), objective: "tb_sb".into(), title: t("B") }));
-        assert!(out.contains(&Op::SidebarResize { viewer: v(), objective: "tb_sb".into(), keep: 1, had: 2 }));
+        assert!(out.contains(&Op::ScoreboardTitle { viewer: v(), objective: "tb_sb".into(), title: t("B") }));
+        assert!(out.contains(&Op::ScoreboardResize { viewer: v(), objective: "tb_sb".into(), keep: 1, had: 2 }));
         // A new session has an empty client.
         let mut next = Mirror::default();
         out.clear();
-        sidebar(v(), Some((&t("B"), &lines(&["3"]))), &mut next, &mut out);
-        assert!(matches!(out.first(), Some(Op::SidebarOpen { .. })), "{out:?}");
+        scoreboard(v(), Some((&t("B"), &lines(&["3"]))), &mut next, &mut out);
+        assert!(matches!(out.first(), Some(Op::ScoreboardOpen { .. })), "{out:?}");
     }
 }

@@ -10,7 +10,7 @@ language = "en"               # en | pl  (files in lang/)
 [features]
 tablist = true                # header, footer, names, order  (tablist.toml)
 nametags = true               # prefix and suffix above heads  (nametags.toml)
-sidebar = true                # sidebar.toml
+scoreboard = true             # scoreboard.toml
 actionbar = false             # actionbar.toml
 chat = false                  # chat format  (chat.toml)
 

@@ -2,7 +2,7 @@
 //! nothing else of the core (`tests/boundaries.rs`).
 
 pub mod nametags;
-pub mod sidebar;
+pub mod scoreboard;
 pub mod tablist;
 
 use crate::api::Module;
@@ -12,6 +12,6 @@ pub fn all() -> Vec<Box<dyn Module>> {
     vec![
         Box::new(tablist::Tablist::default()),
         Box::new(nametags::Nametags::default()),
-        Box::new(sidebar::Sidebar::default()),
+        Box::new(scoreboard::Scoreboard::default()),
     ]
 }

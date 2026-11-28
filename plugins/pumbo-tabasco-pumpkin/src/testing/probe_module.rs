@@ -67,7 +67,7 @@ impl Probe {
         let lines = names.iter().take(15).map(|name| text(name)).collect::<Option<Vec<_>>>()?;
         let mut put = vec![
             (Object::HeaderFooter { header, footer }, Scope::Global),
-            (Object::Sidebar { title: text("<bold>Players")?, lines }, Scope::Global),
+            (Object::Scoreboard { title: text("<bold>Players")?, lines }, Scope::Global),
             (Object::ActionBar(text(&format!("Online {n}, overworld {overworld}"))?), Scope::Global),
         ];
         for (id, (name, world)) in &self.players {

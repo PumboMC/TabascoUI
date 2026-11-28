@@ -26,7 +26,7 @@ pub enum Object {
     TabOrder(i32),
     Nametag(Tag),
     /// Up to 15 lines.
-    Sidebar {
+    Scoreboard {
         title: Text,
         lines: Vec<Text>,
     },
@@ -40,7 +40,7 @@ pub enum ObjectKey {
     TabName,
     TabOrder,
     Nametag,
-    Sidebar,
+    Scoreboard,
     ActionBar,
 }
 
@@ -51,7 +51,7 @@ impl Object {
             Object::TabName(_) => ObjectKey::TabName,
             Object::TabOrder(_) => ObjectKey::TabOrder,
             Object::Nametag(_) => ObjectKey::Nametag,
-            Object::Sidebar { .. } => ObjectKey::Sidebar,
+            Object::Scoreboard { .. } => ObjectKey::Scoreboard,
             Object::ActionBar(_) => ObjectKey::ActionBar,
         }
     }
@@ -64,7 +64,7 @@ impl ObjectKey {
             ObjectKey::TabName => Kind::TabName,
             ObjectKey::TabOrder => Kind::TabOrder,
             ObjectKey::Nametag => Kind::Nametag,
-            ObjectKey::Sidebar => Kind::Sidebar,
+            ObjectKey::Scoreboard => Kind::Scoreboard,
             ObjectKey::ActionBar => Kind::ActionBar,
         }
     }

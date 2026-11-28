@@ -32,7 +32,7 @@ impl Plugin for PumboTabasco {
             name: "pumbotabasco".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Patryk Skoczylas".into()],
-            description: "Player list, name tags, sidebar, action bar and chat".into(),
+            description: "Player list, name tags, scoreboard, action bar and chat".into(),
             dependencies: vec![],
             // The config files in the data folder, and the memory of the
             // machine for its own placeholders.
@@ -71,7 +71,7 @@ impl Plugin for PumboTabasco {
         })
     }
 
-    /// Header, sidebar and names go, one round of calls per player.
+    /// Header, scoreboard and names go, one round of calls per player.
     fn on_unload(&self, context: Context) -> Result<(), String> {
         SERVER.with(|s| *s.borrow_mut() = None);
         let server = context.get_server();

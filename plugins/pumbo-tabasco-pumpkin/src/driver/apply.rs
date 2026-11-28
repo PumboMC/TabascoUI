@@ -8,7 +8,7 @@ use pumbo_tabasco_core::view::Op;
 
 use super::host::{Board, Host, TeamLook};
 use super::members::Adds;
-use super::sidebar;
+use super::scoreboard;
 use super::state::State;
 
 /// Carries out operations, each for the player of its UUID. Members join
@@ -45,13 +45,13 @@ fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
             }
         }
         Op::TeamDrop { team, .. } => host.team_remove(&board, &team),
-        Op::SidebarOpen { objective, title, .. } => sidebar::open(host, uuid, &objective, &title),
-        Op::SidebarTitle { objective, title, .. } => host.objective_title(&board, &objective, &title),
-        Op::SidebarLine { viewer, objective, line, text, new } => {
-            sidebar::set_line(host, adds, (viewer, uuid), &objective, line, text, new);
+        Op::ScoreboardOpen { objective, title, .. } => scoreboard::open(host, uuid, &objective, &title),
+        Op::ScoreboardTitle { objective, title, .. } => host.objective_title(&board, &objective, &title),
+        Op::ScoreboardLine { viewer, objective, line, text, new } => {
+            scoreboard::set_line(host, adds, (viewer, uuid), &objective, line, text, new);
         }
-        Op::SidebarResize { objective, keep, had, .. } => sidebar::resize(host, uuid, &objective, keep, had),
-        Op::SidebarClose { objective, lines, .. } => sidebar::close(host, uuid, &objective, lines),
+        Op::ScoreboardResize { objective, keep, had, .. } => scoreboard::resize(host, uuid, &objective, keep, had),
+        Op::ScoreboardClose { objective, lines, .. } => scoreboard::close(host, uuid, &objective, lines),
         Op::ActionBar { text, .. } => host.action_bar(uuid, &text),
         Op::Message { text, .. } => host.system_message(uuid, &text),
     }
@@ -80,7 +80,7 @@ mod tests {
         let tablist = "header = []\nfooter = []\nname = \"[{name}]\"\nsort-by = \"\"\n";
         let files = [
             ("tablist.toml".into(), tablist.into()),
-            ("config.toml".into(), "[features]\nnametags = false\nsidebar = false\n".into()),
+            ("config.toml".into(), "[features]\nnametags = false\nscoreboard = false\n".into()),
         ];
         state.core.commit(Candidate::from_texts(files)).expect("configured");
         *stack.state.borrow_mut() = state;

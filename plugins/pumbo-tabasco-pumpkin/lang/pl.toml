@@ -1,7 +1,7 @@
 # PumboTabasco na Pumpkinie (polski).
 prefix = "&#f28c28PumboTabasco &8» "
 dump-description = "Co ma gracz, obok tego, co ma serwer"
-dump-holds = "{0} ma: drużyny {1}, sidebar {2}"
+dump-holds = "{0} ma: drużyny {1}, scoreboard {2}"
 dump-same = "Serwer ma to samo."
 dump-lost = "Serwer zgubił: {0}"
 dump-extra = "Tylko serwer ma: {0}"

@@ -12,8 +12,8 @@ use crate::api::Text;
 pub struct Mirror {
     /// Header and footer together.
     pub header: Option<u64>,
-    pub sidebar: Option<Sidebar>,
-    /// Raised by a repair: the next sidebar objective gets a name the client
+    pub scoreboard: Option<Scoreboard>,
+    /// Raised by a repair: the next scoreboard objective gets a name the client
     /// cannot hold already.
     pub repairs: u32,
     pub action_bar: Option<u64>,
@@ -22,7 +22,7 @@ pub struct Mirror {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Sidebar {
+pub struct Scoreboard {
     pub objective: String,
     pub title: u64,
     pub lines: Vec<u64>,
@@ -31,20 +31,20 @@ pub struct Sidebar {
     pub skipped: BTreeSet<u8>,
 }
 
-/// The team of sidebar line `n` and its one entry: `tb_l0` with `§0`, …,
+/// The team of scoreboard line `n` and its one entry: `tb_l0` with `§0`, …,
 /// `tb_l14` with `§e` (`ARCHITEKTURA` §3.6).
 pub fn line(n: u8) -> (String, String) {
     (format!("tb_l{n}"), format!("§{n:x}"))
 }
 
-/// The line of a team and an entry, when they are those of a sidebar line.
+/// The line of a team and an entry, when they are those of a scoreboard line.
 pub fn line_of(team: &str, entry: &str) -> Option<u8> {
     let n: u8 = team.strip_prefix("tb_l")?.parse().ok()?;
     (line(n) == (team.to_string(), entry.to_string())).then_some(n)
 }
 
 impl Mirror {
-    /// The name of the sidebar objective: `tb_sb`, then `tb_sb2`, `tb_sb3`, …
+    /// The name of the scoreboard objective: `tb_sb`, then `tb_sb2`, `tb_sb3`, …
     /// after repairs.
     pub fn objective(&self) -> String {
         match self.repairs {

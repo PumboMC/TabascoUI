@@ -51,7 +51,7 @@ impl Adds {
                 lines.push(match line_of(&team, &member) {
                     Some(n) => format!(
                         "PumboTabasco: the team {other} of another plugin or of an admin holds the entry of \
-                         sidebar line {}; that line shows as the team draws it until the team lets it go",
+                         scoreboard line {}; that line shows as the team draws it until the team lets it go",
                         u16::from(n) + 1
                     ),
                     None => format!(

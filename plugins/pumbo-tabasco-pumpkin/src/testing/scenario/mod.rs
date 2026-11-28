@@ -8,7 +8,7 @@ pub mod perms;
 pub mod pie;
 pub mod players;
 pub mod reload;
-pub mod sidebar;
+pub mod scoreboard;
 pub mod stall;
 pub mod teams;
 

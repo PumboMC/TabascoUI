@@ -21,10 +21,13 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("config.toml", include_str!("../../assets/config.toml")),
     ("tablist.toml", include_str!("../../assets/tablist.toml")),
     ("nametags.toml", include_str!("../../assets/nametags.toml")),
-    ("sidebar.toml", include_str!("../../assets/sidebar.toml")),
+    ("scoreboard.toml", include_str!("../../assets/scoreboard.toml")),
     ("animations.toml", include_str!("../../assets/animations.toml")),
     ("conditions.toml", include_str!("../../assets/conditions.toml")),
 ];
+
+/// Files of earlier builds and the files that took their place.
+const RENAMED: &[(&str, &str)] = &[("sidebar.toml", "scoreboard.toml")];
 
 /// Copies of what the plugin wrote.
 const GENERATED: &str = ".generated";
@@ -122,6 +125,21 @@ fn text_of(path: &Path, name: &str) -> Result<Option<String>, Problem> {
     }
 }
 
+/// A warning for each file of an earlier build that is still in the folder:
+/// it is not read, and the file that took its place is named.
+fn renamed(dir: &Path) -> Vec<Problem> {
+    let there = RENAMED.iter().filter(|(old, _)| dir.join(old).is_file());
+    there
+        .map(|(old, new)| Problem {
+            file: (*old).to_string(),
+            key: String::new(),
+            message: format!("is not read any more; its settings belong in {new}, so move what you changed there"),
+            line: None,
+            warning: true,
+        })
+        .collect()
+}
+
 /// The texts of the shipped files, and the files that cannot be read; a
 /// missing one gets its defaults.
 pub fn candidate(dir: &Path, shipped: &[(&str, &str)]) -> (Candidate, Vec<Problem>) {
@@ -168,6 +186,7 @@ fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summ
 /// error are off while the rest starts.
 pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
+    log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
     let (files, unreadable) = candidate(dir, shipped);
     let problems = if unreadable.is_empty() {
         match core.commit(files.clone()) {
@@ -219,9 +238,11 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
 pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(Summary, Log), Vec<Problem>> {
     let (files, unreadable) = candidate(dir, shipped);
     if !unreadable.is_empty() {
-        return Err(unreadable);
+        return Err(unreadable.into_iter().chain(renamed(dir)).collect());
     }
-    let summary = core.commit(files.clone())?;
+    let mut summary =
+        core.commit(files.clone()).map_err(|problems| problems.into_iter().chain(renamed(dir)).collect::<Vec<_>>())?;
+    summary.warnings.extend(renamed(dir));
     let mut log = Vec::new();
     applied(dir, &files, shipped, &summary, &mut log);
     Ok((summary, log))
@@ -240,7 +261,7 @@ mod tests {
     use pumbo_tabasco_core::config::types::Settings;
     use pumbo_tabasco_core::engine::Core;
     use pumbo_tabasco_core::modules::nametags::NametagsConfig;
-    use pumbo_tabasco_core::modules::sidebar::SidebarConfig;
+    use pumbo_tabasco_core::modules::scoreboard::ScoreboardConfig;
     use pumbo_tabasco_core::modules::tablist::{Tablist, TablistConfig};
     use serde_json::Value;
 
@@ -309,9 +330,9 @@ mod tests {
         let (_, nametags) = super::SHIPPED.iter().find(|(name, _)| *name == "nametags.toml").expect("shipped");
         let nametags = read::<NametagsConfig>("nametags.toml", nametags).expect("reads without an error");
         assert_eq!(nametags, (NametagsConfig::default(), Vec::new()));
-        let (_, sidebar) = super::SHIPPED.iter().find(|(name, _)| *name == "sidebar.toml").expect("shipped");
-        let sidebar = read::<SidebarConfig>("sidebar.toml", sidebar).expect("reads without an error");
-        assert_eq!(sidebar, (SidebarConfig::default(), Vec::new()));
+        let (_, scoreboard) = super::SHIPPED.iter().find(|(name, _)| *name == "scoreboard.toml").expect("shipped");
+        let scoreboard = read::<ScoreboardConfig>("scoreboard.toml", scoreboard).expect("reads without an error");
+        assert_eq!(scoreboard, (ScoreboardConfig::default(), Vec::new()));
         // Together, with every reference between them.
         let mut core = Core::new(Caps::pumpkin(), pumbo_tabasco_core::modules::all());
         let files = super::SHIPPED.iter().map(|(name, text)| (name.to_string(), text.to_string()));
@@ -426,5 +447,30 @@ mod tests {
         assert_eq!(fs::read(dir.join("lines.toml")).expect("there"), owner, "the file of the owner stays");
         assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("UTF-8")), "{log:?}");
         assert!(!log.iter().any(|(_, line)| line.contains("wrote lines.toml")), "{log:?}");
+    }
+
+    /// The scoreboard was called the sidebar before: a file and a switch of
+    /// that name are not read, and the log says what took their place.
+    #[test]
+    fn old_sidebar_file_and_switch_are_named() {
+        let dir = folder("renamed");
+        fs::create_dir_all(&dir).expect("a folder");
+        write(&dir, "sidebar.toml", "[[boards]]\ntitle = \"Old\"\nlines = [\"a\"]\n");
+        write(&dir, "config.toml", "[features]\nsidebar = false\n");
+        let named = |log: &Log, old: &str, new: &str| {
+            log.iter().filter(|(level, line)| *level == Level::Warn && line.contains(old) && line.contains(new)).count()
+        };
+        let mut core = Core::new(Caps::pumpkin(), pumbo_tabasco_core::modules::all());
+        let log = start(&dir, super::SHIPPED, &mut core);
+        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 1, "{log:?}");
+        assert_eq!(named(&log, "features.sidebar", "features.scoreboard"), 1, "{log:?}");
+        let (summary, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");
+        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 1, "{log:?}");
+        assert_eq!(named(&log, "features.sidebar", "features.scoreboard"), 1, "{log:?}");
+        assert_eq!(summary.warnings.len(), 2, "both count in the reply of /pt reload: {:?}", summary.warnings);
+        // Without the old file nothing is said about it.
+        fs::remove_file(dir.join("sidebar.toml")).expect("removed");
+        let (_, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");
+        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 0, "{log:?}");
     }
 }

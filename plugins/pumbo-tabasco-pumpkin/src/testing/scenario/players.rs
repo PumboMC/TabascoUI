@@ -40,7 +40,7 @@ pub enum Act {
     Stall(usize),
     /// A team of the console or of another plugin takes a player in or lets him go.
     Team(Owner, TeamAct),
-    /// The entry of a sidebar line joins (`true`) or leaves such a team.
+    /// The entry of a scoreboard line joins (`true`) or leaves such a team.
     Line(Owner, u8, bool),
 }
 

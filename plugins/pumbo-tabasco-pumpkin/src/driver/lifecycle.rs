@@ -1,7 +1,7 @@
 //! Load and unload with players online (`ARCHITEKTURA` §5.3). A load takes
 //! over the teams the server holds for each player instead of creating them
-//! again; an unload takes off what costs one call per player (header, sidebar,
-//! names) and leaves the name tag teams, which would cost a call per pair.
+//! again; an unload takes off what costs one call per player (header,
+//! scoreboard, names) and leaves the name tag teams, which would cost a call per pair.
 
 use std::cell::RefCell;
 use std::path::Path;
@@ -102,7 +102,7 @@ mod tests {
         let count = |f: &dyn Fn(&Packet) -> bool| sent.iter().filter(|(_, p)| f(p)).count();
         assert_eq!(count(&|p| matches!(p, Packet::HeaderFooter { .. })), 3);
         assert_eq!(count(&|p| matches!(p, Packet::ObjectiveRemove { .. })), 3);
-        // Three sidebar lines on each of three scoreboards, no name tag team.
+        // Three lines of the scoreboard of each of three players, no name tag team.
         assert_eq!(count(&|p| matches!(p, Packet::TeamRemove { team } if team.starts_with("tb_l"))), 9);
         assert_eq!(count(&|p| matches!(p, Packet::TeamRemove { .. })), 9, "{sent:?}");
         // Each name goes back to the plain one, for the three players of the world.

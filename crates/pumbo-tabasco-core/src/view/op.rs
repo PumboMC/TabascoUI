@@ -42,18 +42,18 @@ pub enum Op {
         viewer: PlayerId,
         team: String,
     },
-    SidebarOpen {
+    ScoreboardOpen {
         viewer: PlayerId,
         objective: String,
         title: Text,
     },
-    SidebarTitle {
+    ScoreboardTitle {
         viewer: PlayerId,
         objective: String,
         title: Text,
     },
     /// Line `line`, 0 at the top; `new` when the client does not have it yet.
-    SidebarLine {
+    ScoreboardLine {
         viewer: PlayerId,
         objective: String,
         line: u8,
@@ -61,14 +61,14 @@ pub enum Op {
         new: bool,
     },
     /// The lines from `keep` up to `had` go.
-    SidebarResize {
+    ScoreboardResize {
         viewer: PlayerId,
         objective: String,
         keep: u8,
         had: u8,
     },
     /// The objective and its `lines` lines go.
-    SidebarClose {
+    ScoreboardClose {
         viewer: PlayerId,
         objective: String,
         lines: u8,
@@ -99,13 +99,13 @@ mod tests {
             Op::TeamCreate { .. } | Op::TeamUpdate { .. } => Vec::new(),
             // A whole team goes and its members are in no team: nothing a
             // client can refuse (T2).
-            Op::TeamDrop { .. } | Op::SidebarResize { .. } | Op::SidebarClose { .. } => Vec::new(),
+            Op::TeamDrop { .. } | Op::ScoreboardResize { .. } | Op::ScoreboardClose { .. } => Vec::new(),
             Op::HeaderFooter { .. }
             | Op::TabName { .. }
             | Op::TabOrder { .. }
-            | Op::SidebarOpen { .. }
-            | Op::SidebarTitle { .. }
-            | Op::SidebarLine { .. }
+            | Op::ScoreboardOpen { .. }
+            | Op::ScoreboardTitle { .. }
+            | Op::ScoreboardLine { .. }
             | Op::ActionBar { .. }
             | Op::Message { .. } => Vec::new(),
         }
@@ -125,11 +125,11 @@ mod tests {
             Op::TeamCreate { viewer: id, team: "tb_nalfa".into(), tag: tag.clone(), members: members.clone() },
             Op::TeamUpdate { viewer: id, team: "tb_nalfa".into(), tag, members },
             Op::TeamDrop { viewer: id, team: "tb_nalfa".into() },
-            Op::SidebarOpen { viewer: id, objective: objective.clone(), title: text.clone() },
-            Op::SidebarTitle { viewer: id, objective: objective.clone(), title: text.clone() },
-            Op::SidebarLine { viewer: id, objective: objective.clone(), line: 0, text: text.clone(), new: true },
-            Op::SidebarResize { viewer: id, objective: objective.clone(), keep: 1, had: 2 },
-            Op::SidebarClose { viewer: id, objective, lines: 1 },
+            Op::ScoreboardOpen { viewer: id, objective: objective.clone(), title: text.clone() },
+            Op::ScoreboardTitle { viewer: id, objective: objective.clone(), title: text.clone() },
+            Op::ScoreboardLine { viewer: id, objective: objective.clone(), line: 0, text: text.clone(), new: true },
+            Op::ScoreboardResize { viewer: id, objective: objective.clone(), keep: 1, had: 2 },
+            Op::ScoreboardClose { viewer: id, objective, lines: 1 },
             Op::ActionBar { viewer: id, text: text.clone() },
             Op::Message { viewer: id, text },
         ];

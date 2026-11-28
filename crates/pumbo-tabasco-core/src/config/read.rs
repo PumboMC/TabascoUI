@@ -36,6 +36,9 @@ impl fmt::Display for Problem {
     }
 }
 
+/// Keys of earlier builds and the keys that took their place.
+const RENAMED: &[(&str, &str)] = &[("features.sidebar", "features.scoreboard")];
+
 /// The value and the warnings, or every problem when one is an error.
 pub type Read<T> = Result<(T, Vec<Problem>), Vec<Problem>>;
 
@@ -66,7 +69,9 @@ pub fn read_tree<T: DeserializeOwned + Serialize + Default + JsonSchema>(file: &
     let named: BTreeSet<String> = problems.iter().map(|p| p.key.clone()).collect();
     for key in unknown.into_iter().filter(|key| !named.contains(key)) {
         let last = key.rsplit('.').next().unwrap_or(&key).to_string();
-        let message = if key.contains('.') && top.contains(&last) {
+        let message = if let Some((_, new)) = RENAMED.iter().find(|(old, _)| *old == key) {
+            format!("unknown key, left out; it is called `{new}` now")
+        } else if key.contains('.') && top.contains(&last) {
             format!(
                 "unknown here: in TOML a key under a [table] belongs to it, so `{last}` goes to the top of the file, before the first [table]"
             )
@@ -285,13 +290,13 @@ mod tests {
     #[test]
     fn typo_in_one_board_does_not_reset_the_list() {
         let text = "[[boards]]\nname = \"main\"\nlines = [\"a\"]\n\n[[boards]]\nname = \"vip\"\nlines = \"b\"\n";
-        let problems = errors(read::<Boards>("sidebar.toml", text));
+        let problems = errors(read::<Boards>("scoreboard.toml", text));
         assert_eq!(problems.iter().map(|p| p.key.as_str()).collect::<Vec<_>>(), ["boards[1].lines"]);
     }
 
     #[test]
     fn date_without_quotes_is_an_error_with_a_hint() {
-        let problems = errors(read::<Board>("sidebar.toml", "name = 2026-11-11\n"));
+        let problems = errors(read::<Board>("scoreboard.toml", "name = 2026-11-11\n"));
         assert_eq!(problems[0].key, "name");
         assert!(problems[0].message.contains("quotes"), "{}", problems[0].message);
     }

@@ -1,10 +1,10 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · sidebar.toml · the board on the right of the screen
+#  PumboTabasco · scoreboard.toml · the board on the right of the screen
 #  Apply changes:  /pt reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
 
-disabled-worlds = []          # worlds whose players see no sidebar: "the_nether"
+disabled-worlds = []          # worlds whose players see no scoreboard: "the_nether"
 
 # A player sees the first board whose condition holds. Add more [[boards]] below.
 [[boards]]
