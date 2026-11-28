@@ -13,7 +13,7 @@ use serde_json::Value;
 pub use self::config::{Board, ScoreboardConfig};
 use crate::api::config::{Problem, read_tree};
 use crate::api::view::MAX_LINES;
-use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
+use crate::api::{Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
 
 const FILE: &str = "scoreboard.toml";
 /// The slot of the choice of a board; the texts of board `b` start at `(b + 1) << 16`.
@@ -67,6 +67,11 @@ impl Module for Scoreboard {
     fn when(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         config.boards.iter().enumerate().map(|(b, board)| (format!("boards[{b}].when"), board.when.clone())).collect()
+    }
+
+    /// A player may hide it (`/pt toggle scoreboard`).
+    fn toggle(&self) -> Option<Kind> {
+        Some(Kind::Scoreboard)
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {

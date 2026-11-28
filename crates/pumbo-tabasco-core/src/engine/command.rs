@@ -1,8 +1,10 @@
 //! Commands the core answers: what the client of a player holds, and a repair
 //! after the server and that client went apart from the mirror.
 
+use pumbo_common::id::Uuid;
+
 use super::Core;
-use crate::api::PlayerId;
+use crate::api::{Kind, PlayerId};
 use crate::view::mirror::line;
 use crate::view::{Op, diff};
 
@@ -54,6 +56,27 @@ impl Core {
         self.view.desync(&self.roster, player, teams)
     }
 
+    /// The player of `uuid`, online or not, hides (`true`) things of `kind`
+    /// or shows them again (`/pt toggle`); the choice is kept by UUID. `false`
+    /// when it was so already. For a player online the change goes out with
+    /// the next step: his renders of the modules of that kind and the values
+    /// they ask go, or come back.
+    pub fn hide(&mut self, uuid: Uuid, kind: Kind, hidden: bool) -> bool {
+        if !self.roster.hide(uuid, kind, hidden) {
+            return false;
+        }
+        if let Some(id) = self.roster.id_of(uuid) {
+            self.toggled(id, kind, hidden);
+            self.view.again(id, kind);
+        }
+        true
+    }
+
+    /// Every choice to hide, for the file that keeps them.
+    pub fn hidden(&self) -> Vec<(Uuid, Kind)> {
+        self.roster.hidden().collect()
+    }
+
     /// What the plugin takes off every client when it unloads: header,
     /// scoreboard and names it set, one round per player. Name tag teams stay
     /// until the player leaves or the plugin loads again and adopts them.
@@ -65,5 +88,73 @@ impl Core {
             diff::tab_name(*id, None, &mut client.mirror, &mut out);
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_common::id::Uuid;
+
+    use crate::api::config::Candidate;
+    use crate::api::{Caps, Edition, GameMode, Kind, Player, PlayerEvent, ValueReply};
+    use crate::engine::Core;
+    use crate::modules::scoreboard::Scoreboard;
+    use crate::view::Op;
+
+    fn join(core: &mut Core, name: &str, uuid: u128) {
+        core.event(PlayerEvent::Join(Player {
+            uuid: Uuid(uuid),
+            name: name.into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        }));
+    }
+
+    /// The players asked about at `now_ms`, each answered with `1`; then
+    /// every operation, as `nick op`.
+    fn run(core: &mut Core, now_ms: u64) -> (Vec<String>, Vec<String>) {
+        core.step(now_ms, 0, true);
+        let nick = |core: &Core, id| core.roster().get(id).map_or("all".to_string(), |p| p.name.clone());
+        let mut asked = Vec::new();
+        while let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) {
+            asked.extend(requests.iter().map(|r| r.player.map_or("all".into(), |p| nick(core, p))));
+            core.values(ticket, vec![ValueReply::Value("1".into()); requests.len()], 0);
+        }
+        let mut ops = Vec::new();
+        loop {
+            let portion = core.serve(u32::MAX);
+            if portion.is_empty() {
+                break;
+            }
+            ops.extend(portion.into_iter().filter_map(|op| match op {
+                Op::ScoreboardOpen { viewer, .. } => Some(format!("{} open", nick(core, viewer))),
+                Op::ScoreboardClose { viewer, .. } => Some(format!("{} close", nick(core, viewer))),
+                _ => None,
+            }));
+        }
+        asked.sort();
+        (asked, ops)
+    }
+
+    #[test]
+    fn hidden_scoreboard_asks_no_values() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Scoreboard::default())]);
+        let file = "[[boards]]\ntitle = \"Top\"\nlines = [\"Rank %x_rank%\"]\n";
+        core.commit(Candidate::from_texts([("scoreboard.toml".to_string(), file.to_string())])).expect("a good file");
+        // Alfa hid it in an earlier session: the choice is there before he joins.
+        assert!(core.hide(Uuid(1), Kind::Scoreboard, true));
+        join(&mut core, "Alfa", 1);
+        join(&mut core, "Beta", 2);
+        assert_eq!(run(&mut core, 0), (vec!["Beta".to_string()], vec!["Beta open".to_string()]));
+        // Beta hides it: it closes, and nobody is asked any more.
+        assert!(core.hide(Uuid(2), Kind::Scoreboard, true));
+        assert!(!core.hide(Uuid(2), Kind::Scoreboard, true), "hidden already");
+        assert_eq!(run(&mut core, 1_000), (vec![], vec!["Beta close".to_string()]));
+        assert_eq!(run(&mut core, 5_000), (vec![], vec![]));
+        // Alfa shows it again: his values are asked and it opens.
+        assert!(core.hide(Uuid(1), Kind::Scoreboard, false));
+        assert_eq!(run(&mut core, 6_000), (vec!["Alfa".to_string()], vec!["Alfa open".to_string()]));
+        assert_eq!(core.hidden(), [(Uuid(2), Kind::Scoreboard)]);
     }
 }

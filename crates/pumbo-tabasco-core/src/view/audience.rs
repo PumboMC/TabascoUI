@@ -10,7 +10,7 @@ use super::mirror::{Mirror, line, line_of};
 use super::op::Op;
 use super::switch::Switch;
 use super::teams::{TeamNames, Teams};
-use crate::api::{Caps, Delivery, Edition, Object, ObjectKey, PlayerId, Scope};
+use crate::api::{Caps, Delivery, Edition, Kind, Object, ObjectKey, PlayerId, Scope};
 use crate::roster::Roster;
 
 /// The first image of a client, and what goes after a player left.
@@ -252,6 +252,16 @@ impl View {
         }
     }
 
+    /// The client of `id` shows or hides things of `kind` from now on
+    /// (`/pt toggle`): they go again.
+    pub fn again(&mut self, id: PlayerId, kind: Kind) {
+        for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard, ObjectKey::ActionBar] {
+            if let Some(item) = Item::of(key, id).filter(|_| key.kind() == kind) {
+                self.mark(item, OWN);
+            }
+        }
+    }
+
     /// A player left: its client is gone, content about it goes, and its name
     /// tag leaves the scoreboards of the others first of all.
     pub fn left(&mut self, roster: &Roster, id: PlayerId) {
@@ -390,23 +400,25 @@ impl View {
             client.fresh = false;
         }
         let mirror = &mut client.mirror;
+        // What a player hid (`/pt toggle`) his client does not show.
+        let shown = |key: ObjectKey, v: PlayerId| find(wanted, key, v).filter(|_| !roster.hides(v, key.kind()));
         match item {
             Item::Header(v) => {
-                let content = match find(wanted, ObjectKey::HeaderFooter, *v) {
+                let content = match shown(ObjectKey::HeaderFooter, *v) {
                     Some(Object::HeaderFooter { header, footer }) => Some((header, footer)),
                     _ => None,
                 };
                 diff::header(*v, content, mirror, &mut out);
             }
             Item::Scoreboard(v) => {
-                let content = match find(wanted, ObjectKey::Scoreboard, *v) {
+                let content = match shown(ObjectKey::Scoreboard, *v) {
                     Some(Object::Scoreboard { title, lines }) => Some((title, lines.as_slice())),
                     _ => None,
                 };
                 diff::scoreboard(*v, content, mirror, &mut out);
             }
             Item::ActionBar(v) => {
-                let content = match find(wanted, ObjectKey::ActionBar, *v) {
+                let content = match shown(ObjectKey::ActionBar, *v) {
                     Some(Object::ActionBar(text)) => Some(text),
                     _ => None,
                 };

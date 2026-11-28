@@ -16,11 +16,19 @@ use super::host_wit::WitHost;
 use super::plugin::STATE;
 use crate::driver::commands;
 
-/// The node of both commands.
+/// The node of both commands, and the node of `/pt toggle`: every player
+/// has them, since every player may hide a part of his own screen.
 const NODE: &str = "pumbotabasco:command";
-/// Nodes of subcommands that change or show what players hold: operators of
-/// level 3 have them.
-const ADMIN: [&str; 4] = ["pumbotabasco:dump", "pumbotabasco:resync", "pumbotabasco:reload", "pumbotabasco:parse"];
+const TOGGLE: &str = "pumbotabasco:toggle";
+/// Nodes of subcommands that change or show what players hold, and the
+/// choice of another player: operators of level 3 have them.
+const ADMIN: [&str; 5] = [
+    "pumbotabasco:dump",
+    "pumbotabasco:resync",
+    "pumbotabasco:reload",
+    "pumbotabasco:parse",
+    "pumbotabasco:toggle.others",
+];
 
 /// Two commands rather than a name and an alias: each root has its own
 /// executor, so Pumpkin checks the node for both names. `dir` is the data
@@ -28,11 +36,14 @@ const ADMIN: [&str; 4] = ["pumbotabasco:dump", "pumbotabasco:resync", "pumbotaba
 pub fn register(context: &Context, dir: &str) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
-    for (node, description) in std::iter::once((NODE, "/pumbotabasco and /pt")).chain(ADMIN.map(|n| (n, n))) {
+    let everyone =
+        [(NODE, "/pumbotabasco and /pt"), (TOGGLE, "/pt toggle")].map(|(n, d)| (n, d, PermissionDefault::Allow));
+    let admins = ADMIN.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Three)));
+    for (node, description, default) in everyone.into_iter().chain(admins) {
         let _ = context.register_permission(&Permission {
             node: node.into(),
             description: format!("PumboTabasco: {description}"),
-            default: PermissionDefault::Op(PermissionLevel::Three),
+            default,
             children: vec![],
         });
     }

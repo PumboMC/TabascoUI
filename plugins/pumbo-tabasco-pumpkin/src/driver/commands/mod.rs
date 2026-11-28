@@ -5,6 +5,7 @@ pub mod dump;
 pub mod parse;
 pub mod reload;
 pub mod resync;
+pub mod toggle;
 pub mod version;
 
 use std::cell::RefCell;
@@ -30,6 +31,7 @@ pub enum Run {
     Resync,
     Reload,
     Parse,
+    Toggle,
 }
 
 /// The sender of a command.
@@ -55,6 +57,7 @@ pub fn tree() -> Commands<Run> {
         .with(resync::sub())
         .with(reload::sub())
         .with(parse::sub())
+        .with(toggle::sub())
 }
 
 /// The messages in the language of `config.toml`.
@@ -90,6 +93,7 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Resync => resync::reply(lang, state, host, player),
                 Run::Reload => reload::reply(lang, state, host, sender.dir),
                 Run::Parse => parse::reply(lang, state, host, sender.player, args),
+                Run::Toggle => toggle::reply(sender, state, host, args),
             }
         }
         Dispatch::Help { page } => {

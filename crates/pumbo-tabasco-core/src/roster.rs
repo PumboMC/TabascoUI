@@ -1,13 +1,17 @@
 //! The players online and their facts.
 
+use std::collections::BTreeSet;
+
 use pumbo_common::id::Uuid;
 
-use crate::api::{Player, PlayerId};
+use crate::api::{Kind, Player, PlayerId};
 
 #[derive(Debug, Default)]
 pub struct Roster {
     slots: Vec<Slot>,
     free: Vec<u32>,
+    /// What players hid (`/pt toggle`), by UUID: kept while they are away.
+    hidden: BTreeSet<(Uuid, Kind)>,
 }
 
 #[derive(Debug, Default)]
@@ -61,6 +65,22 @@ impl Roster {
             let id = PlayerId::new(u32::try_from(slot).ok()?, place.generation);
             place.player.as_ref().map(|p| (id, p))
         })
+    }
+
+    /// The player of `id` hid things of `kind`.
+    pub fn hides(&self, id: PlayerId, kind: Kind) -> bool {
+        self.get(id).is_some_and(|p| self.hidden.contains(&(p.uuid, kind)))
+    }
+
+    /// The player of `uuid` hides (`true`) things of `kind`, or shows them;
+    /// `false` when it was so already.
+    pub fn hide(&mut self, uuid: Uuid, kind: Kind, hidden: bool) -> bool {
+        if hidden { self.hidden.insert((uuid, kind)) } else { self.hidden.remove(&(uuid, kind)) }
+    }
+
+    /// Every choice to hide, by UUID.
+    pub fn hidden(&self) -> impl Iterator<Item = (Uuid, Kind)> + '_ {
+        self.hidden.iter().copied()
     }
 
     pub fn len(&self) -> usize {
