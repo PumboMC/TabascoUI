@@ -50,6 +50,11 @@ pub struct FakeHost {
     pub pie: Option<FakePie>,
     /// PumboPerms, when it is loaded.
     pub perms: Option<FakePerms>,
+    /// Other plugins by name and what each answers to every message; one
+    /// that is not here is not installed.
+    pub others: BTreeMap<String, IpcReply>,
+    /// The messages the plugin sent them.
+    pub others_got: Vec<(String, Vec<u8>)>,
     /// Ticks per second and milliseconds per tick.
     pub speed: (f64, f64),
     /// Used and total memory of the machine; `None` without `sys.info.ram`.
@@ -262,6 +267,10 @@ impl HostBase for FakeHost {
     }
 
     fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
+        if let Some(reply) = self.others.get(to) {
+            self.others_got.push((to.to_string(), message.to_vec()));
+            return reply.clone();
+        }
         if to == pumbo_tabasco_core::perms::PLUGIN {
             let players: Vec<(String, String)> =
                 self.players.iter().map(|p| (p.facts.uuid.to_string(), p.facts.name.clone())).collect();
