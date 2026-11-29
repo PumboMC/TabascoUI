@@ -5,6 +5,10 @@
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
 
+# `@` and the nick of a player online mentions him: he sees the mention highlighted. No sound.
+[mentions]
+highlight = "&e"              # color codes of the mention; "" = no highlight
+
 # A message goes out in the first format whose condition holds for the sender. Add more [[formats]] above this one.
 # {name}: the nick; {message}: the message; {prefix}, {suffix}: rank texts from PumboPerms, empty without it.
 [[formats]]
