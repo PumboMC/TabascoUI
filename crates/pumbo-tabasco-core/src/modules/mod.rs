@@ -1,6 +1,7 @@
 //! The modules: what PumboTabasco shows. A module sees `crate::api` and
 //! nothing else of the core (`tests/boundaries.rs`).
 
+pub mod chat;
 pub mod nametags;
 pub mod scoreboard;
 pub mod tablist;
@@ -13,5 +14,6 @@ pub fn all() -> Vec<Box<dyn Module>> {
         Box::new(tablist::Tablist::default()),
         Box::new(nametags::Nametags::default()),
         Box::new(scoreboard::Scoreboard::default()),
+        Box::new(chat::Chat::default()),
     ]
 }

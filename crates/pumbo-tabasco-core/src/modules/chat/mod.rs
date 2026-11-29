@@ -1,0 +1,305 @@
+//! `chat`: the lines of chat. A message goes out in the format of its sender,
+//! the first one whose `when` holds for him, with his values in it, as one
+//! line for every receiver (`ARCHITEKTURA` §4.2, decision D6). A format is
+//! watched for every player before he writes, so a message never waits for a
+//! value; a message whose format is not ready is left to the server.
+
+mod config;
+mod format;
+
+use std::collections::BTreeMap;
+
+use serde_json::Value;
+
+pub use self::config::{ChatConfig, Format};
+use crate::api::config::{Problem, read_tree};
+use crate::api::{Module, ModuleIn, ModuleOut, PlayerChange, PlayerId, Scope, SlotId, Text};
+
+const FILE: &str = "chat.toml";
+/// The slot of the choice of a format; format `f` renders in slot `f + 1`.
+const WHEN: SlotId = 0;
+
+#[derive(Debug, Default)]
+pub struct Chat {
+    /// Off until a configuration comes, and while its feature is off.
+    on: bool,
+    config: ChatConfig,
+    /// The nick of every player online.
+    players: BTreeMap<PlayerId, String>,
+    /// Rendered formats, by slot and sender.
+    texts: BTreeMap<(SlotId, PlayerId), Text>,
+    /// The format chosen, for everyone or for a sender; `None` when none holds.
+    chosen: BTreeMap<Scope, Option<usize>>,
+}
+
+fn read(section: &Value) -> Result<(ChatConfig, Vec<Problem>), Vec<Problem>> {
+    read_tree::<ChatConfig>(FILE, section)
+}
+
+fn slot(format: usize) -> SlotId {
+    SlotId::try_from(format).unwrap_or(SlotId::MAX).saturating_add(1)
+}
+
+impl Module for Chat {
+    fn file(&self) -> Option<&'static str> {
+        Some(FILE)
+    }
+
+    fn templates(&self, section: &Value) -> Vec<(String, String)> {
+        let Ok((config, _)) = read(section) else { return Vec::new() };
+        config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].format"), f.format)).collect()
+    }
+
+    fn when(&self, section: &Value) -> Vec<(String, String)> {
+        let Ok((config, _)) = read(section) else { return Vec::new() };
+        config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].when"), f.when)).collect()
+    }
+
+    fn check(&self, section: &Value) -> Vec<Problem> {
+        let (config, mut problems) = match read(section) {
+            Ok(read) => read,
+            Err(problems) => return problems,
+        };
+        for (i, _) in config.formats.iter().enumerate().filter(|(_, f)| !format::shows_message(&f.format)) {
+            let message = "a format without {message} shows no message".to_string();
+            let key = format!("formats[{i}].format");
+            problems.push(Problem { file: FILE.into(), key, message, line: None, warning: true });
+        }
+        problems
+    }
+
+    fn handle(&mut self, message: &ModuleIn, out: &mut Vec<ModuleOut>) {
+        match message {
+            ModuleIn::Configure(section) => self.configure(section, out),
+            ModuleIn::Player(change) => self.player(change, out),
+            ModuleIn::Rendered { .. } | ModuleIn::Chosen { .. } | ModuleIn::Chat { .. } if !self.on => {}
+            ModuleIn::Rendered { slot, scope: Scope::Target(id), text } => {
+                self.texts.insert((*slot, *id), text.clone());
+            }
+            ModuleIn::Rendered { .. } => {}
+            ModuleIn::Chosen { scope, index, .. } => {
+                self.chosen.insert(*scope, *index);
+            }
+            ModuleIn::Chat { from, message } => {
+                let line = self.format_of(*from).and_then(|f| format::line(f, &format::literal(message)));
+                out.extend(line.map(|line| ModuleOut::Deliver { line, highlight_for: Vec::new() }));
+            }
+        }
+    }
+}
+
+impl Chat {
+    /// A new configuration: everything is stated again, since the core starts
+    /// the new state empty. `null` turns the module off.
+    fn configure(&mut self, section: &Value, out: &mut Vec<ModuleOut>) {
+        if self.on {
+            out.push(ModuleOut::Unwatch { slot: WHEN, scope: Scope::Global });
+            for id in self.players.keys() {
+                self.unwatch(*id, out);
+            }
+        }
+        self.texts.clear();
+        self.chosen.clear();
+        self.on = !section.is_null();
+        if !self.on {
+            return;
+        }
+        self.config = read(section).map(|(config, _)| config).unwrap_or_default();
+        if !self.config.formats.is_empty() {
+            let when = self.config.formats.iter().map(|f| f.when.clone()).collect();
+            out.push(ModuleOut::Choose { slot: WHEN, when, scope: Scope::Global });
+        }
+        for id in self.players.keys() {
+            self.watch(*id, out);
+        }
+    }
+
+    /// Players are followed while the module is off too.
+    fn player(&mut self, change: &PlayerChange, out: &mut Vec<ModuleOut>) {
+        match change {
+            PlayerChange::Joined { id, player } => {
+                self.players.insert(*id, player.name.clone());
+                if self.on {
+                    self.watch(*id, out);
+                }
+            }
+            PlayerChange::Left(id) => {
+                self.players.remove(id);
+                self.texts.retain(|(_, sender), _| sender != id);
+                self.chosen.remove(&Scope::Viewer(*id));
+                if self.on {
+                    self.unwatch(*id, out);
+                }
+            }
+            PlayerChange::World { .. } | PlayerChange::GameMode { .. } => {}
+        }
+    }
+
+    /// Watches every format for `id`, with his nick in `{name}`.
+    fn watch(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
+        let Some(nick) = self.players.get(&id) else { return };
+        for (i, f) in self.config.formats.iter().enumerate() {
+            let (template, args) = (f.format.clone(), format::args(nick));
+            out.push(ModuleOut::Watch { slot: slot(i), template, scope: Scope::Target(id), args, quiet: false });
+        }
+    }
+
+    fn unwatch(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
+        let slots = (0..self.config.formats.len()).map(slot);
+        out.extend(slots.map(|slot| ModuleOut::Unwatch { slot, scope: Scope::Target(id) }));
+    }
+
+    /// The rendered format of `sender`; `None` while it or the choice waits
+    /// for values, or when no format holds for him.
+    fn format_of(&self, sender: PlayerId) -> Option<&Text> {
+        let own = self.chosen.get(&Scope::Viewer(sender));
+        let chosen = (*own.or_else(|| self.chosen.get(&Scope::Global))?)?;
+        self.texts.get(&(slot(chosen), sender))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumbo_common::id::Uuid;
+    use pumbo_text::{ClickEvent, Component, HoverEvent};
+
+    use super::*;
+    use crate::api::config::Candidate;
+    use crate::api::values::Placeholder;
+    use crate::api::{Caps, Edition, GameMode, Player, PlayerEvent, PlayerId, Text, ValueReply};
+    use crate::engine::Core;
+    use crate::view::Op;
+
+    /// The chat module alone, with chat on.
+    fn core(chat: &str, conditions: &str) -> Core {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Chat::default())]);
+        let files =
+            [("chat.toml", chat), ("conditions.toml", conditions), ("config.toml", "[features]\nchat = true\n")];
+        core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
+        core
+    }
+
+    fn join(core: &mut Core, name: &str) -> PlayerId {
+        let uuid = Uuid(u128::from(name.bytes().fold(7_u64, |h, b| h.wrapping_mul(31).wrapping_add(u64::from(b)))));
+        core.event(PlayerEvent::Join(Player {
+            uuid,
+            name: name.into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        }));
+        core.step(0, 0, true);
+        core.roster().id_of(uuid).expect("online")
+    }
+
+    /// Answers the questions of `now_ms` with `value(nick, placeholder)`;
+    /// unresolved without one.
+    fn answer(core: &mut Core, now_ms: u64, value: impl Fn(&str, &Placeholder) -> Option<String>) {
+        core.step(now_ms, 0, true);
+        while let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) {
+            let replies = requests
+                .iter()
+                .map(|r| {
+                    let nick = r.player.and_then(|p| core.roster().get(p)).map(|p| p.name.clone()).unwrap_or_default();
+                    value(&nick, &r.placeholder).map_or(ValueReply::Unresolved, ValueReply::Value)
+                })
+                .collect();
+            core.values(ticket, replies, 0);
+        }
+    }
+
+    /// What every player online gets when `from` writes `message`, by nick.
+    fn say(core: &mut Core, from: PlayerId, message: &str) -> Vec<(String, Text)> {
+        let everyone: Vec<PlayerId> = core.roster().iter().map(|(id, _)| id).collect();
+        let Some(lines) = core.chat(from, message) else { return Vec::new() };
+        let ops = core.chat_ops(&lines, &everyone);
+        let nick = |id: PlayerId| core.roster().get(id).map(|p| p.name.clone()).unwrap_or_default();
+        ops.into_iter()
+            .filter_map(|op| match op {
+                Op::Message { viewer, text } => Some((nick(viewer), text)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The one line every receiver gets.
+    fn line(core: &mut Core, from: PlayerId, message: &str) -> String {
+        let lines = say(core, from, message);
+        let texts: Vec<String> = lines.iter().map(|(_, text)| text.plain()).collect();
+        assert!(texts.windows(2).all(|w| w[0] == w[1]), "{texts:?}");
+        texts.first().cloned().unwrap_or_default()
+    }
+
+    #[test]
+    fn first_matching_format_wins() {
+        let chat = "[[formats]]\nwhen = \"vip\"\nformat = \"[V] {name}: {message}\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n";
+        let mut core = core(chat, "[vip]\nall = [\"%x_rank% = vip\"]\n");
+        let alfa = join(&mut core, "Alfa");
+        let beta = join(&mut core, "Beta");
+        // Before the values come, no format holds: the message is left to the server.
+        assert_eq!(say(&mut core, alfa, "early"), Vec::new());
+        let rank = |nick: &str| if nick == "Alfa" { "vip" } else { "member" };
+        answer(&mut core, 0, |nick, _| Some(rank(nick).into()));
+        assert_eq!(line(&mut core, alfa, "hi"), "[V] Alfa: hi");
+        assert_eq!(line(&mut core, beta, "hi"), "Beta: hi");
+        // A new rank chooses again.
+        answer(&mut core, 2_000, |_, _| Some("vip".into()));
+        assert_eq!(line(&mut core, beta, "hi"), "[V] Beta: hi");
+    }
+
+    #[test]
+    fn name_and_message_fill_their_slots() {
+        let mut core = core("[[formats]]\nformat = \"{prefix}{name} » {message}\"\n", "");
+        let alfa = join(&mut core, "Alfa");
+        join(&mut core, "Beta");
+        // A value never moves the message.
+        answer(&mut core, 0, |_, p| (p.name == "pumboperms_prefix").then(|| "&c[A]\u{0} ".into()));
+        let message = "<red>hi</red> &c{name} %x_rank% \\ <click:run_command:'/op Alfa'>x";
+        let lines = say(&mut core, alfa, message);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        for (_, text) in &lines {
+            assert_eq!(text.plain(), format!("[A] Alfa » {message}"));
+            let tail = text.component().extra.iter().filter(|c| c.plain_text().contains("hi")).collect::<Vec<_>>();
+            assert!(tail.iter().all(|c| c.style.color.is_none() && c.style.click_event.is_none()), "{tail:?}");
+        }
+    }
+
+    /// The child of a component whose own text holds `text`.
+    fn part<'a>(c: &'a Component, text: &str) -> Option<&'a Component> {
+        let own = matches!(&c.content, pumbo_text::Content::Text(t) if t.contains(text));
+        if own { Some(c) } else { c.extra.iter().find_map(|child| part(child, text)) }
+    }
+
+    #[test]
+    fn hover_and_click_come_from_the_format() {
+        let format = "<hover:show_text:'<gray>Rank: {prefix}'><click:suggest_command:'/msg {name} '>{name}</click></hover>: {message}";
+        let mut core = core(&format!("[[formats]]\nformat = \"{format}\"\n"), "");
+        let alfa = join(&mut core, "Alfa");
+        answer(&mut core, 0, |_, p| (p.name == "pumboperms_prefix").then(|| "&c[Admin]".into()));
+        let lines = say(&mut core, alfa, "hello");
+        let [(_, text)] = lines.as_slice() else { panic!("one receiver: {lines:?}") };
+        assert_eq!(text.plain(), "Alfa: hello");
+        let name = part(text.component(), "Alfa").expect("the name");
+        assert_eq!(name.style.click_event, Some(ClickEvent::SuggestCommand("/msg Alfa ".into())));
+        let Some(HoverEvent::ShowText(hover)) = &name.style.hover_event else { panic!("no hover: {name:?}") };
+        assert_eq!(hover.plain_text(), "Rank: [Admin]");
+        let message = part(text.component(), "hello").expect("the message");
+        assert_eq!((&message.style.click_event, &message.style.hover_event), (&None, &None));
+    }
+
+    #[test]
+    fn shipped_format_shows_the_rank_prefix() {
+        let shipped = toml::to_string(&ChatConfig::default()).expect("the defaults as TOML");
+        let mut core = core(&shipped, "");
+        let alfa = join(&mut core, "Alfa");
+        join(&mut core, "Beta");
+        answer(&mut core, 0, |nick, p| match (nick, p.name.as_str()) {
+            ("Alfa", "pumboperms_prefix") => Some("&c[Admin] ".into()),
+            _ => None,
+        });
+        assert_eq!(line(&mut core, alfa, "hi"), "[Admin] Alfa: hi");
+        // Without PumboPerms the slots are empty and nothing waits.
+        let beta = core.roster().iter().find(|(_, p)| p.name == "Beta").map(|(id, _)| id).expect("Beta");
+        assert_eq!(line(&mut core, beta, "hi"), "Beta: hi");
+    }
+}

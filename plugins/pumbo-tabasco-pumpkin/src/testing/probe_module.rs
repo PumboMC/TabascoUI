@@ -42,8 +42,8 @@ impl Module for Probe {
             ModuleIn::Player(PlayerChange::GameMode { .. }) => return,
             // No file of its own; after a commit it states everything again.
             ModuleIn::Configure(_) => {}
-            // It chooses nothing.
-            ModuleIn::Chosen { .. } => return,
+            // It chooses nothing and formats no chat.
+            ModuleIn::Chosen { .. } | ModuleIn::Chat { .. } => return,
             ModuleIn::Rendered { slot, scope, text } => {
                 if *slot == NAME {
                     out.push(ModuleOut::Put { object: Object::TabName(text.clone()), scope: *scope });
