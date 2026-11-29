@@ -46,6 +46,7 @@ pub struct Links {
 /// borrow of the state as the step; the own placeholders get their answers
 /// here, from the roster and what the driver knows.
 pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<ValueRequest>) -> Vec<Question> {
+    let online = roster.len();
     let mut worlds: BTreeMap<&str, usize> = BTreeMap::new();
     if requests.iter().any(|r| own::asks(&r.placeholder)) {
         for (_, p) in roster.iter() {
@@ -63,7 +64,7 @@ pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<Valu
             });
             Question {
                 player: p.map(|p| (p.uuid, p.name.clone())),
-                own: own::asks(&r.placeholder).then(|| own.answer(now_ms, &r.placeholder, who)),
+                own: own::asks(&r.placeholder).then(|| own.answer(now_ms, &r.placeholder, who, online)),
                 quiet: r.quiet,
                 placeholder: r.placeholder,
             }

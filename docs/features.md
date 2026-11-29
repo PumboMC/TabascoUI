@@ -2,7 +2,7 @@
 
 ## The player list
 
-- **Header and footer.** Each line is its own text with colors, fonts, click actions and hover texts. A line ends its own colors, so the next one starts plain. Placeholders show the values of each player: `%player_ping%` in the footer is the ping of the player who reads it.
+- **Header and footer.** Each line is its own text with colors, fonts, click actions and hover texts. A line ends its own colors, so the next one starts plain. Placeholders show the values of each player: `%pumbotabasco_ping%` in the footer is the ping of the player who reads it.
 - **Header and footer by condition.** A design in `tablist.toml` gives its own header and footer to the players for whom its condition holds, for example the staff or players with a slow connection.
 - **Names with the rank.** `name = "{prefix}{name}"` shows the rank prefix from PumboPerms before the nick. Without PumboPerms, or for a player with no prefix, you see the bare nick, without a space in front.
 - **Order by rank.** Players with a higher weight stand higher; players with the same weight stand by nick. Without PumboPerms the whole list goes by nick.
@@ -38,7 +38,7 @@
 
 - **Ranks straight from PumboPerms.** Rank, prefix, suffix, meta and the weight of the group come from PumboPerms in one message per player, with or without PumpkinPIE.
 - **Everything else from PumpkinPIE**, one line per placeholder and player, so a value never adds a click or a hover to your text.
-- **Own placeholders.** The world of a player and the players in it, TPS, MSPT, the version of Pumpkin, the uptime, the time a player has been online and the memory of the machine, without PumpkinPIE and without a message to another plugin. PumboTabasco registers them with PumpkinPIE too, so other plugins can show them.
+- **Own placeholders.** The players online, the ping of a player, the world of a player and the players in it, TPS, MSPT, the version of Pumpkin, the uptime, the time a player has been online and the memory of the machine, without PumpkinPIE and without a message to another plugin. PumboTabasco registers them with PumpkinPIE too, so other plugins can show them.
 - **Without them** your texts still work and a placeholder stays as you wrote it, or disappears with `unresolved = "hide"`. The log says once which placeholder nobody answers.
 - **No flicker.** A player sees a text only when every value in it has an answer, so nobody sees `%pumboperms_rank%` turn into `Admin` at the join.
 - **Only what you use.** PumboTabasco asks only for placeholders your texts show, each at its own interval: 1 second, 5 seconds for ping and ranks.

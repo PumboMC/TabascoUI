@@ -1,6 +1,7 @@
-//! Ping bars in the player list. Pumpkin sends the ping of a player only with
-//! its entry (`own_tab_latency`), so the plugin reads it every 5 s and sends
-//! it when the client would draw other bars.
+//! The ping of every player, read every 5 s: for `%pumbotabasco_ping%`, and
+//! for the bars in the player list. Pumpkin sends the ping of a player only
+//! with its entry (`own_tab_latency`), so the plugin sends it again when the
+//! client would draw other bars.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -41,16 +42,25 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
         let on = s.workarounds.has(&OWN_TAB_LATENCY) && s.core.settings().features.tablist;
         on.then(|| std::mem::take(&mut s.pings))
     });
-    let Some(Some(mut sent)) = sent else { return };
-    let java: Vec<Uuid> = host.players().into_iter().filter(|p| p.edition == Edition::Java).map(|p| p.uuid).collect();
-    sent.retain(|uuid, _| java.contains(uuid));
-    for uuid in java {
-        let ms = i32::try_from(host.ping(uuid)).unwrap_or(i32::MAX);
-        if sent.insert(uuid, bars(ms)) != Some(bars(ms)) {
-            host.tab_latency(uuid, ms);
+    let Some(mut sent) = sent else { return };
+    let players = host.players();
+    let pings: BTreeMap<Uuid, u32> = players.iter().map(|p| (p.uuid, host.ping(p.uuid))).collect();
+    if let Some(sent) = sent.as_mut() {
+        let java: Vec<Uuid> = players.iter().filter(|p| p.edition == Edition::Java).map(|p| p.uuid).collect();
+        sent.retain(|uuid, _| java.contains(uuid));
+        for uuid in java {
+            let ms = i32::try_from(pings.get(&uuid).copied().unwrap_or(0)).unwrap_or(i32::MAX);
+            if sent.insert(uuid, bars(ms)) != Some(bars(ms)) {
+                host.tab_latency(uuid, ms);
+            }
         }
     }
-    with(state, host, |s| s.pings = sent);
+    with(state, host, |s| {
+        s.own.pings = pings;
+        if let Some(sent) = sent {
+            s.pings = sent;
+        }
+    });
 }
 
 #[cfg(test)]

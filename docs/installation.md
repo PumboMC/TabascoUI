@@ -19,11 +19,13 @@ The plugin reads and writes only its own data folder. It has no network access, 
 
 ## Ranks and other placeholders
 
-| Plugin | What it gives the player list |
+The shipped files need no other plugin. The header, the footer and the scoreboard show the players online and the ping through placeholders of PumboTabasco itself (`%pumbotabasco_online%`, `%pumbotabasco_ping%`), and names and name tags show the bare nick. Two plugins add more:
+
+| Plugin | What it adds |
 | --- | --- |
 | [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer | the rank prefix and suffix in names, the order by the weight of the rank, and every `%pumboperms_*%` placeholder |
 | PumboPerms 1.0 | the same without the weight: the list goes by nick |
-| PumpkinPIE | every other placeholder, such as `%player_ping%` and `%server_online%` |
+| PumpkinPIE | its own placeholders, such as `%player_health%` and `%server_max_players%`, and the placeholders other plugins register with it |
 
 Both are optional and need no setting: PumboTabasco finds them a second after it starts, and every 10 seconds while they are missing. The log says which ones it uses. Load or unload them while the server runs and PumboTabasco follows.
 

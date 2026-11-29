@@ -57,7 +57,7 @@ fn on_request(state: &RefCell<State>, host: &mut impl HostBase, request: &Value)
                 Some(Who { uuid: p.uuid, world: &p.world, world_online })
             }
         };
-        Some(s.own.answer(now_ms, &placeholder, who))
+        Some(s.own.answer(now_ms, &placeholder, who, roster.len()))
     });
     match reply.flatten() {
         Some(ValueReply::Value(value)) => pie::answer(Some(&value)),
