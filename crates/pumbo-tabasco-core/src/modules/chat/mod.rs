@@ -6,12 +6,14 @@
 
 mod config;
 mod format;
+mod message;
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 
 pub use self::config::{ChatConfig, Format};
+use self::message::Rights;
 use crate::api::config::{Problem, read_tree};
 use crate::api::{Module, ModuleIn, ModuleOut, PlayerChange, PlayerId, Scope, SlotId, Text};
 
@@ -55,6 +57,12 @@ impl Module for Chat {
         config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].when"), f.when)).collect()
     }
 
+    /// Colors, styles and links of a message need a node of the sender.
+    fn rights(&self) -> Vec<String> {
+        let nodes = [message::COLOR, message::FORMAT, message::LINK];
+        if self.on { nodes.map(String::from).to_vec() } else { Vec::new() }
+    }
+
     fn check(&self, section: &Value) -> Vec<Problem> {
         let (config, mut problems) = match read(section) {
             Ok(read) => read,
@@ -80,8 +88,9 @@ impl Module for Chat {
             ModuleIn::Chosen { scope, index, .. } => {
                 self.chosen.insert(*scope, *index);
             }
-            ModuleIn::Chat { from, message } => {
-                let line = self.format_of(*from).and_then(|f| format::line(f, &format::literal(message)));
+            ModuleIn::Chat { from, message, rights } => {
+                let markup = message::markup(message, &Rights::of(rights), |_| None);
+                let line = self.format_of(*from).and_then(|f| format::line(f, &markup));
                 out.extend(line.map(|line| ModuleOut::Deliver { line, highlight_for: Vec::new() }));
             }
         }
@@ -211,7 +220,7 @@ mod tests {
     /// What every player online gets when `from` writes `message`, by nick.
     fn say(core: &mut Core, from: PlayerId, message: &str) -> Vec<(String, Text)> {
         let everyone: Vec<PlayerId> = core.roster().iter().map(|(id, _)| id).collect();
-        let Some(lines) = core.chat(from, message) else { return Vec::new() };
+        let Some(lines) = core.chat(from, message, 0) else { return Vec::new() };
         let ops = core.chat_ops(&lines, &everyone);
         let nick = |id: PlayerId| core.roster().get(id).map(|p| p.name.clone()).unwrap_or_default();
         ops.into_iter()
@@ -285,6 +294,25 @@ mod tests {
         assert_eq!(hover.plain_text(), "Rank: [Admin]");
         let message = part(text.component(), "hello").expect("the message");
         assert_eq!((&message.style.click_event, &message.style.hover_event), (&None, &None));
+    }
+
+    #[test]
+    fn color_codes_need_their_node() {
+        let mut core = core("[[formats]]\nformat = \"{name}: {message}\"\n", "");
+        let alfa = join(&mut core, "Alfa");
+        let beta = join(&mut core, "Beta");
+        // The server says whether a player holds a node: Alfa holds the colors, Beta nothing.
+        answer(&mut core, 0, |nick, p| {
+            let node = crate::values::permission_node(p)?;
+            Some((nick == "Alfa" && node == "pumbotabasco:chat.color").to_string())
+        });
+        let red =
+            |t: &Text| t.component().extra.iter().any(|c| c.style.color == Some(pumbo_text::Color::Rgb(0xFF5555)));
+        let lines = say(&mut core, alfa, "&cred &lbold");
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines.iter().all(|(_, t)| t.plain() == "Alfa: red &lbold" && red(t)), "{lines:?}");
+        let lines = say(&mut core, beta, "&cred &lbold");
+        assert!(lines.iter().all(|(_, t)| t.plain() == "Beta: &cred &lbold" && !red(t)), "{lines:?}");
     }
 
     #[test]

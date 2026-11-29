@@ -3,8 +3,6 @@
 //! with his values before he writes anything; a message takes the place of
 //! the mark.
 
-use pumbo_text::template::escape_mini;
-
 use crate::api::Text;
 
 /// What `{message}` holds in a render of a format. The core takes it out of
@@ -20,11 +18,6 @@ pub fn args(nick: &str) -> Vec<(String, String)> {
 /// `None` when that is no text (over the size limit).
 pub fn line(format: &Text, message: &str) -> Option<Text> {
     Text::new(&format.markup().replace(MARK, message)).ok()
-}
-
-/// A message as written: every tag and code stays text.
-pub fn literal(message: &str) -> String {
-    escape_mini(message)
 }
 
 /// A format without `{message}` shows no message.

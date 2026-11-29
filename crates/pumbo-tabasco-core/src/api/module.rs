@@ -48,6 +48,14 @@ pub trait Module: Debug {
         None
     }
 
+    /// Permissions the module needs for every player while it runs: the
+    /// core asks the server when a player joins and again after he writes in
+    /// chat, never in between, and hands what he holds over with
+    /// [`ModuleIn::Chat`].
+    fn rights(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// What is wrong in a section, apart from its templates; pure. A section
     /// without an error here never fails in [`ModuleIn::Configure`].
     fn check(&self, _section: &Value) -> Vec<Problem> {
@@ -87,12 +95,14 @@ pub enum ModuleIn {
         scope: Scope,
         index: Option<usize>,
     },
-    /// A player wrote `message` in chat. A module that formats chat answers
-    /// with [`ModuleOut::Deliver`]; without an answer the message is left to
-    /// the server.
+    /// A player wrote `message` in chat; `rights` are the nodes of
+    /// [`Module::rights`] the server last said he holds. A module that
+    /// formats chat answers with [`ModuleOut::Deliver`]; without an answer
+    /// the message is left to the server.
     Chat {
         from: PlayerId,
         message: String,
+        rights: Vec<String>,
     },
 }
 

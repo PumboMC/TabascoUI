@@ -164,6 +164,22 @@ format = "{prefix}{name}{suffix}&7: &f{message}"
 
 The shipped format adds a hover and a click to the name: the click puts `/msg <nick> ` into the chat box. A format is ready once every value it shows has an answer; a message that comes before that goes out the way the server sends it. Put `{message}` in the text of the line, not inside a tag. A format without `{message}` gets a warning.
 
+### What players may write
+
+A message is text: tags a player writes show as written. Permissions give more:
+
+| Permission | What it gives |
+| --- | --- |
+| `pumbotabasco:chat.color` | Color codes: `&c`, `&#f28c28`. |
+| `pumbotabasco:chat.format` | Style codes (`&l`, `&o`, `&n`, `&m`, `&k`) and the characters of the private use areas of Unicode. |
+| `pumbotabasco:chat.link` | A link that starts with `http://` or `https://` can be clicked. A link a client would refuse stays text. |
+
+`&r` works with either code permission. Without both, every `&` shows as written.
+
+The private use areas are U+E000–U+F8FF and the planes 15 and 16. Servers draw rank badges and logos with these characters in the default font, so a message loses them unless its sender has `pumbotabasco:chat.format`. That way nobody shows a badge that is not his.
+
+The section sign and control characters never get through. PumboTabasco asks the server for these permissions when a player joins, and again after he writes when the last answer is older than 5 seconds. A player who does not write is not asked.
+
 ## animations.toml
 
 Each table is an animation: texts shown in turn. Use it in any text as `%animation:<name>%`.
