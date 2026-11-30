@@ -2,6 +2,7 @@
 //! the probe module, and actors that do what players and the server do. One
 //! file per kind of actor.
 
+pub mod chat;
 pub mod lifecycle;
 pub mod on_request;
 pub mod perms;

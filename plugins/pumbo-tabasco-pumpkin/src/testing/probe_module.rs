@@ -9,6 +9,7 @@ use pumbo_tabasco_core::api::{
     Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, Tag, Text,
 };
 use pumbo_text::NamedColor;
+use pumbo_text::template::escape_mini;
 
 pub const NETHER: &str = "minecraft:the_nether";
 
@@ -42,8 +43,12 @@ impl Module for Probe {
             ModuleIn::Player(PlayerChange::GameMode { .. }) => return,
             // No file of its own; after a commit it states everything again.
             ModuleIn::Configure(_) => {}
-            // It chooses nothing and formats no chat.
-            ModuleIn::Chosen { .. } | ModuleIn::Chat { .. } => return,
+            // It chooses nothing.
+            ModuleIn::Chosen { .. } => return,
+            ModuleIn::Chat { from, message, .. } => {
+                self.chat(*from, message, out);
+                return;
+            }
             ModuleIn::Rendered { slot, scope, text } => {
                 if *slot == NAME {
                     out.push(ModuleOut::Put { object: Object::TabName(text.clone()), scope: *scope });
@@ -56,6 +61,18 @@ impl Module for Probe {
 }
 
 impl Probe {
+    /// A chat line `<nick>: <message>` with both as written, and its own line
+    /// for a player the message names with `@`.
+    fn chat(&self, from: PlayerId, message: &str, out: &mut Vec<ModuleOut>) {
+        let Some((nick, _)) = self.players.get(&from) else { return };
+        let line = |mark: &str| text(&format!("{}: {}{mark}", escape_mini(nick), escape_mini(message)));
+        let named = self.players.iter().filter(|(_, (other, _))| message.contains(&format!("@{other}")));
+        let own = named.filter_map(|(id, _)| Some((*id, line(" <yellow>(you)")?))).collect();
+        if let Some(line) = line("") {
+            out.push(ModuleOut::Deliver { line, highlight_for: own });
+        }
+    }
+
     /// Every object, for the players as they are now.
     fn everything(&self, out: &mut Vec<ModuleOut>) -> Option<()> {
         let mut names: Vec<&str> = self.players.values().map(|(name, _)| name.as_str()).collect();
