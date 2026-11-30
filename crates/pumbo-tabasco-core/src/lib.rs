@@ -9,6 +9,7 @@ pub mod config;
 pub mod derived;
 pub mod engine;
 pub mod modules;
+pub mod pack;
 pub mod perms;
 pub mod pie;
 pub mod roster;
