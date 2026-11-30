@@ -19,7 +19,7 @@ Every player has `pumbotabasco:command` and `pumbotabasco:toggle`: `/pt` lists t
 /pp group default permission set pumbotabasco:command false
 ```
 
-The second line keeps `/pt`, and with it `/pt toggle`, from the players of `default`.
+The second line keeps `/pt`, and with it `/pt toggle`, from the players of `default`. The permissions of chat are in the configuration, under [what players may write](configuration.md#what-players-may-write).
 
 `/pt parse` asks the sources once and changes nothing that players see. `/pt dump` lists the teams of PumboTabasco on the scoreboard of the player, and says which ones the server lost or holds without PumboTabasco knowing.
 

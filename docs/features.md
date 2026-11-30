@@ -28,6 +28,17 @@
 - **Built again after a rejoin**, and repaired with `/pt resync`.
 - **Players hide it** with `/pt toggle scoreboard`. The choice lasts across restarts.
 
+## Chat
+
+Off in the shipped file; `features.chat = true` turns it on.
+
+- **A format per rank or condition.** A message goes out in the first format of `chat.toml` whose condition holds for the sender, with his rank texts and his values, and with hovers and clicks: the shipped one puts `/msg <nick> ` into the chat box of whoever clicks the name.
+- **One line for everyone**, sent as a line of the server to every player whose chat setting shows chat, in every world. Players with "commands only" or "hidden" chat get nothing.
+- **What players may write.** A message is text: tags a player writes show as written. Color codes, style codes and clickable links each need a permission. The characters servers draw rank badges with need the permission of styles, so nobody shows a badge that is not his.
+- **Mentions.** `@` and the nick of a player online mentions him: he sees the mention highlighted, the others see the line as it is. No sound.
+- **Next to PumboAuth, PumboFilter and PumboBans.** The message of a player who has not logged in, who is in the bot check or who is muted is left to the plugin that holds him, whichever plugin loads first.
+- **The server waits for nothing.** The chat handler calls nothing that waits for a client and asks no permission: the permissions of a player are asked when he joins and again after he writes.
+
 ## Animations and conditions
 
 - **Animations** in `animations.toml` show texts in turn. Every player sees the same frame at the same time. Write `%animation:<name>%` in any text.
@@ -59,8 +70,8 @@
 
 ## Players on Bedrock
 
-The player list, the name tags and the scoreboard of a Bedrock player stay as the server sends them. Nobody tested this with a Bedrock client yet.
+The player list, the name tags and the scoreboard of a Bedrock player stay as the server sends them. A Bedrock player gets the lines of chat, as the server turns them into text for his client. Nobody tested this with a Bedrock client yet.
 
 ## Coming later
 
-Chat formats and images follow in later releases. Their keys are in `config.toml` already and change nothing in this release.
+Images follow in a later release. The key of the image pack is in `config.toml` already and changes nothing in this release.

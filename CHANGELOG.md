@@ -4,7 +4,7 @@ All notable changes to PumboTabasco, one section per release. The format follows
 
 ## [Unreleased]
 
-First release: the player list, name tags and the scoreboard.
+First release: the player list, name tags, the scoreboard and chat.
 
 ### Added
 
@@ -25,3 +25,7 @@ First release: the player list, name tags and the scoreboard.
 - Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
+- Chat, off in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
+- Color codes, style codes and clickable links in chat, each with a permission of its own; tags a player writes stay text, and the characters servers draw rank badges with need the permission of styles.
+- Mentions with `@`: the mentioned player sees the mention highlighted, without a sound.
+- The message of a player who has not logged in (PumboAuth), who is in the bot check (PumboFilter) or who is muted (PumboBans) is left to that plugin.
