@@ -21,14 +21,16 @@ use crate::driver::commands;
 const NODE: &str = "pumbotabasco:command";
 const TOGGLE: &str = "pumbotabasco:toggle";
 /// Nodes of subcommands that change or show what players hold, the choice
-/// of another player and the time of the plugin: operators of level 3 have them.
-const ADMIN: [&str; 6] = [
+/// of another player, the time of the plugin and the image pack: operators
+/// of level 3 have them.
+const ADMIN: [&str; 7] = [
     "pumbotabasco:dump",
     "pumbotabasco:resync",
     "pumbotabasco:reload",
     "pumbotabasco:parse",
     "pumbotabasco:toggle.others",
     "pumbotabasco:cpu",
+    "pumbotabasco:pack",
 ];
 
 /// Nodes of chat: a mention is for every player; colors, styles and links
