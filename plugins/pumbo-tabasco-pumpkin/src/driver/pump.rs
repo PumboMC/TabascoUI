@@ -40,7 +40,7 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
         ping::check(state, host);
         members::check(state, host);
     }
-    // The only call that may wait for a client goes last.
+    // A call that may wait for a client goes last, one at most.
     waiting::run(state, host);
     let end = host.now_us();
     lap.split(Phase::Checks, end);
@@ -123,6 +123,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
             if let Some(event) = s.queue.pop_front() {
                 s.own.saw(&event, now / 1_000);
                 ping::saw(&mut s.pings, &event);
+                s.suggestions.saw(&event);
                 s.core.event(event);
             }
             match s.core.step(now / 1_000, left, from_tick) {

@@ -13,6 +13,7 @@ use super::ping;
 use super::quirks::{self, Workarounds};
 use super::source::Links;
 use super::stats::Stats;
+use super::suggestions::Suggestions;
 use super::waiting::TabForget;
 
 #[derive(Debug)]
@@ -33,6 +34,8 @@ pub struct State {
     pub own: Own,
     /// Stale entries to remove, by the tick task (`clean-stale-entries`).
     pub waiting: Vec<TabForget>,
+    /// Nicks suggested after `@` in chat, by the tick task.
+    pub suggestions: Suggestions,
     /// Members left in a team of another plugin, named in the log once.
     pub left_out: BTreeSet<String>,
     /// Where the time goes, for `/pt cpu`.
@@ -52,6 +55,7 @@ impl State {
             links: Links::default(),
             own: Own::default(),
             waiting: Vec::new(),
+            suggestions: Suggestions::default(),
             left_out: BTreeSet::new(),
             stats: Stats::default(),
         }

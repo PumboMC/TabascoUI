@@ -305,4 +305,8 @@ impl HostChat for FakeHost {
     fn system_message(&mut self, player: Uuid, text: &Text) {
         self.send(player, Packet::SystemChat { text: text.component().clone() });
     }
+
+    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
+        self.suggest_waiting(player, entries);
+    }
 }

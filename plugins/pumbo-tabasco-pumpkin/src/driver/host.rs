@@ -1,8 +1,8 @@
 //! What the driver needs from the server: four small traits and their sum.
 //! The WIT binding implements them with calls of the plugin API and nothing
 //! else; the fake host of the tests implements them with the measured bugs of
-//! Pumpkin. One call waits for a client, and says so in its name:
-//! `forget_entries_waiting`.
+//! Pumpkin. Two calls wait for a client, and say so in their names:
+//! `forget_entries_waiting` and `chat_suggestions_waiting`.
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::Text;
@@ -108,8 +108,8 @@ pub trait HostTab {
     fn tab_name(&mut self, player: Uuid, name: Option<&Text>);
     fn tab_order(&mut self, player: Uuid, order: i32);
     fn tab_latency(&mut self, player: Uuid, ms: i32);
-    /// Removes `entries` from the list of `player`. The only call that waits
-    /// for the client (`send-packet`): a client that stopped reading holds it,
+    /// Removes `entries` from the list of `player`. A call that waits for
+    /// the client (`send-packet`): a client that stopped reading holds it,
     /// and every plugin with it, for about 50 s (T9).
     fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]);
 }
@@ -136,6 +136,10 @@ pub trait HostBoards {
 /// Lines for one player.
 pub trait HostChat {
     fn system_message(&mut self, player: Uuid, text: &Text);
+    /// What the chat box of `player` offers as he types, in place of what it
+    /// offered before. A call that waits for the client (`send-packet`), like
+    /// `forget_entries_waiting`.
+    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]);
 }
 
 /// The whole host.

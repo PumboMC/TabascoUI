@@ -6,7 +6,7 @@ use std::time::Instant;
 use pumbo_common::id::Uuid;
 use pumpkin_plugin_api::common::GameMode as ApiGameMode;
 use pumpkin_plugin_api::ipc;
-use pumpkin_plugin_api::java_packets::{CRemovePlayerInfo, ClientboundPacket};
+use pumpkin_plugin_api::java_packets::{CCustomChatCompletions, CRemovePlayerInfo, ClientboundPacket};
 use pumpkin_plugin_api::logging::{LogLevel, log};
 use pumpkin_plugin_api::player::ChatMode as ApiChatMode;
 use pumpkin_plugin_api::scoreboard::{
@@ -175,10 +175,20 @@ impl HostTab for WitHost<'_> {
     }
 }
 
+/// `ClientboundCustomChatCompletionsPacket.Action.SET`: the entries replace the ones before.
+const COMPLETIONS_SET: i32 = 2;
+
 impl HostChat for WitHost<'_> {
     fn system_message(&mut self, player: Uuid, text: &Text) {
         if let Some(p) = self.player(player) {
             p.send_system_message(component(text), false);
+        }
+    }
+
+    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
+        if let Some(java) = self.player(player).and_then(|p| p.as_java()) {
+            let packet = CCustomChatCompletions { action: COMPLETIONS_SET, entries: entries.to_vec() };
+            java.send_packet(&ClientboundPacket::CCustomChatCompletions(packet));
         }
     }
 }

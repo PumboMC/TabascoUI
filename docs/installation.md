@@ -15,7 +15,7 @@
 3. Start the server. The first start writes `config.toml` and the files of the features (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `chat.toml`, `animations.toml`, `conditions.toml`) to `plugins/data/pumbotabasco/`, with a comment at every key.
 4. Change the texts in these files and apply them with `/pt reload`.
 
-The plugin reads and writes only its own data folder. It has no network access, and with the shipped files it calls nothing that waits for a client: a player whose connection stalls holds up no plugin. The one exception is `clean-stale-entries` in `tablist.toml`, off unless you turn it on (see the configuration).
+The plugin reads and writes only its own data folder. It has no network access, and with the shipped files it calls nothing that waits for a client: a player whose connection stalls holds up no plugin. The exceptions are `clean-stale-entries` in `tablist.toml` and the nicks that chat suggests after `@`, both off unless you turn them on (see the configuration).
 
 ## Ranks and other placeholders
 

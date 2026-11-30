@@ -35,6 +35,13 @@ impl FakeHost {
             self.send(player, Packet::InfoRemove { players: entries.to_vec() });
         }
     }
+
+    /// `chat_suggestions_waiting`: the chat box of `player` offers `entries`.
+    pub(super) fn suggest_waiting(&mut self, player: Uuid, entries: &[String]) {
+        if !self.wait_for(player) {
+            self.send(player, Packet::Suggestions { entries: entries.to_vec() });
+        }
+    }
 }
 
 #[cfg(test)]
@@ -58,7 +65,10 @@ mod tests {
         host.forget_entries_waiting(beta, &[alfa]);
         assert_eq!(host.now_us() - start, 0);
         assert!(!host.client(beta).entries.contains_key(&alfa));
-        assert_eq!(host.waiting_calls, 2);
+        let start = host.now_us();
+        host.chat_suggestions_waiting(alfa, &["@Beta".to_string()]);
+        assert_eq!(host.now_us() - start, STALL_US);
+        assert_eq!(host.waiting_calls, 3);
     }
 
     #[test]

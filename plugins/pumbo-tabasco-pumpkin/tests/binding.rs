@@ -6,10 +6,8 @@ use std::path::Path;
 /// Host calls that wait for the writer of a client's connection without a
 /// time limit: a client that stops reading stops every plugin for about 50 s
 /// (T9), and `play-sound` traps the plugin (T4). `send_packet` is allowed in
-/// one function of the binding, `forget_entries_waiting`.
+/// the functions of the binding whose names end in `_waiting`.
 const WAITING: &[&str] = &["send_resource_pack", "remove_resource_pack", "play_sound"];
-/// The one function of the binding that may wait for a client.
-const THE_WAITING_ONE: &str = "fn forget_entries_waiting";
 
 fn sources(dir: &Path, out: &mut Vec<(String, String)>) {
     let mut entries: Vec<_> = fs::read_dir(dir).map(|d| d.filter_map(Result::ok).collect()).unwrap_or_default();
@@ -54,20 +52,29 @@ fn body(text: &str, at: usize) -> std::ops::Range<usize> {
     open..text.len()
 }
 
+/// The bodies of the functions of `text` whose names end in `_waiting`.
+fn waiting_functions(text: &str) -> Vec<std::ops::Range<usize>> {
+    let name = |at: usize| -> String {
+        text.get(at + 3..).unwrap_or_default().chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect()
+    };
+    text.match_indices("fn ").filter(|(at, _)| name(*at).ends_with("_waiting")).map(|(at, _)| body(text, at)).collect()
+}
+
 #[test]
-fn only_the_waiting_function_sends_packets() {
+fn only_waiting_functions_send_packets() {
     let mut files = Vec::new();
     sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/wit"), &mut files);
-    let mut inside = 0;
+    let (mut functions, mut inside) = (0, 0);
     for (path, text) in &files {
-        let allowed = text.find(THE_WAITING_ONE).map(|at| body(text, at));
+        let waiting = waiting_functions(text);
+        functions += waiting.len();
         for (at, _) in text.match_indices("send_packet") {
-            let ok = allowed.as_ref().is_some_and(|range| range.contains(&at));
-            assert!(ok, "{path} calls send_packet outside forget_entries_waiting");
+            let ok = waiting.iter().any(|range| range.contains(&at));
+            assert!(ok, "{path} calls send_packet outside a function whose name ends in _waiting");
             inside += 1;
         }
     }
-    assert_eq!(inside, 1, "forget_entries_waiting sends one packet");
+    assert_eq!((functions, inside), (2, 2), "forget_entries_waiting and chat_suggestions_waiting send one packet each");
 }
 
 /// Boss bars belong to announcements, not to PumboTabasco: the binding calls
