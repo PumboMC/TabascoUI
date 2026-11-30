@@ -9,7 +9,7 @@ pub mod parse_command;
 mod render;
 pub mod soft;
 
-pub use compile::{Compiled, compile};
+pub use compile::{Compiled, compile, compile_with};
 pub use pumbo_text::template::Placeholder;
 pub use render::Fill;
 
@@ -31,7 +31,11 @@ enum Part {
     Soft(Placeholder),
     Animation(String),
     Condition(String),
-    Image(String),
+    /// `<img:name>` and its markup: the glyph, or nothing while images are off.
+    Image {
+        name: String,
+        glyph: String,
+    },
 }
 
 /// What a render asks for.
@@ -57,7 +61,7 @@ impl Template {
         self.parts.iter().filter_map(|p| match p {
             Part::Animation(name) => Some(Reference::Animation(name)),
             Part::Condition(name) => Some(Reference::Condition(name)),
-            Part::Image(name) => Some(Reference::Image(name)),
+            Part::Image { name, .. } => Some(Reference::Image(name)),
             _ => None,
         })
     }
