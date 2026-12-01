@@ -3,6 +3,8 @@
 
 pub mod cpu;
 pub mod dump;
+pub mod export;
+pub mod import;
 pub mod pack;
 pub mod parse;
 pub mod reload;
@@ -36,6 +38,8 @@ pub enum Run {
     Toggle,
     Cpu,
     Pack,
+    Export,
+    Import,
 }
 
 /// The sender of a command.
@@ -64,6 +68,8 @@ pub fn tree() -> Commands<Run> {
         .with(toggle::sub())
         .with(cpu::sub())
         .with(pack::sub())
+        .with(export::sub())
+        .with(import::sub())
 }
 
 /// The messages in the language of `config.toml`.
@@ -102,6 +108,8 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Toggle => toggle::reply(sender, state, host, args),
                 Run::Cpu => cpu::reply(lang, state, host),
                 Run::Pack => pack::reply(lang, state, host, sender.dir),
+                Run::Export => export::reply(lang, state, host, sender.dir),
+                Run::Import => import::reply(lang, state, host, sender.dir, args.first().map_or("", String::as_str)),
             }
         }
         Dispatch::Help { page } => {

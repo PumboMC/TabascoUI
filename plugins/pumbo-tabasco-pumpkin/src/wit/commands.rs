@@ -32,6 +32,8 @@ const ADMIN: [&str; 7] = [
     "pumbotabasco:cpu",
     "pumbotabasco:pack",
 ];
+/// Nodes of subcommands that write or replace the config files: operators of level 4 have them.
+const OWNER: [&str; 2] = ["pumbotabasco:export", "pumbotabasco:import"];
 
 /// Nodes of chat: a mention is for every player; colors, styles and links
 /// are given to whom the owner wants.
@@ -51,8 +53,9 @@ pub fn register(context: &Context, dir: &str) {
     let everyone =
         [(NODE, "/pumbotabasco and /pt"), (TOGGLE, "/pt toggle")].map(|(n, d)| (n, d, PermissionDefault::Allow));
     let admins = ADMIN.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Three)));
+    let owners = OWNER.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Four)));
     let chat = CHAT.map(|(n, d, on)| (n, d, if on { PermissionDefault::Allow } else { PermissionDefault::Deny }));
-    for (node, description, default) in everyone.into_iter().chain(admins).chain(chat) {
+    for (node, description, default) in everyone.into_iter().chain(admins).chain(owners).chain(chat) {
         let _ = context.register_permission(&Permission {
             node: node.into(),
             description: format!("PumboTabasco: {description}"),

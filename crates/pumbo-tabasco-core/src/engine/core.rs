@@ -47,6 +47,8 @@ pub struct Core {
     pub(super) delivered: Option<Lines>,
     /// The rights the modules need for every player (`Module::rights`).
     pub(super) rights: Vec<String>,
+    /// The candidate of the running configuration, for `/pt export`.
+    pub(super) running: crate::api::config::Candidate,
 }
 
 impl Default for Core {
@@ -78,6 +80,7 @@ impl Core {
             sections: BTreeMap::new(),
             delivered: None,
             rights: Vec::new(),
+            running: Default::default(),
         }
     }
 
