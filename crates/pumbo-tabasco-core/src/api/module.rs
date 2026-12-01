@@ -22,6 +22,12 @@ pub trait Module: Debug {
         None
     }
 
+    /// The JSON schema of the file: for the export document and for the
+    /// comments of a file written by an import. `null` without a file.
+    fn schema(&self) -> Value {
+        Value::Null
+    }
+
     /// The templates of a section, each with its key. The core compiles them
     /// and checks what they refer to before anything changes.
     fn templates(&self, _section: &Value) -> Vec<(String, String)> {

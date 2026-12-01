@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 pub use self::config::{Board, ScoreboardConfig};
-use crate::api::config::{Problem, read_tree};
+use crate::api::config::{Problem, read_tree, schema_of};
 use crate::api::view::MAX_LINES;
 use crate::api::{Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
 
@@ -51,6 +51,10 @@ fn none() -> Option<Object> {
 impl Module for Scoreboard {
     fn file(&self) -> Option<&'static str> {
         Some(FILE)
+    }
+
+    fn schema(&self) -> Value {
+        schema_of::<ScoreboardConfig>()
     }
 
     fn templates(&self, section: &Value) -> Vec<(String, String)> {
