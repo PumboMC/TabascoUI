@@ -1,9 +1,9 @@
 //! Templates: text of an admin with placeholders (`%namespace_key%`,
-//! `%namespace_key:arg%`, `%namespace_key|fallback%`), slots (`{name}`) and
-//! references to animations (`%animation:name%`), conditions
-//! (`%condition:name%`) and images (`<img:name>`). A template is compiled
-//! once ([`compile`]) and rendered in one pass whenever a value changes
-//! ([`Template::render`]).
+//! `%namespace_key:arg%`, `%namespace_key|fallback%`), slots (`{name}`),
+//! styles from values (`<style:%namespace_key%>…</style>`) and references to
+//! animations (`%animation:name%`), conditions (`%condition:name%`) and
+//! images (`<img:name>`). A template is compiled once ([`compile`]) and
+//! rendered in one pass whenever a value changes ([`Template::render`]).
 
 mod compile;
 mod fallback;
@@ -28,6 +28,11 @@ enum Part {
     /// A value from outside: untrusted. With the parts of its fallback, shown
     /// instead of an empty value or one nobody answers.
     Value(Placeholder, Option<Vec<Part>>),
+    /// `<style:%placeholder%>`: the colors and decorations of a value, open
+    /// until [`Part::StyleEnd`]; with the codes of its fallback.
+    Style(Placeholder, Option<String>),
+    /// `</style>`.
+    StyleEnd,
     /// Filled by the module; shown literally.
     Slot(String),
     /// `{prefix}` or `{suffix}`: a value of the player that is empty without an answer.
@@ -83,7 +88,7 @@ impl Template {
     /// The placeholders whose values the template shows.
     pub fn placeholders(&self) -> impl Iterator<Item = &Placeholder> {
         self.every().filter_map(|p| match p {
-            Part::Value(placeholder, _) => Some(placeholder),
+            Part::Value(placeholder, _) | Part::Style(placeholder, _) => Some(placeholder),
             _ => None,
         })
     }
@@ -216,6 +221,42 @@ mod tests {
         assert!(compile("%animation:wave|x%").is_err());
         assert!(compile("%x&r_y% %a_b|z%").is_err());
         assert!(compile("%x&r_y% %a_b%").is_ok(), "no fallback, nothing to move");
+    }
+
+    /// Each character of the text of `source` with `value` in its placeholder:
+    /// its color, and whether it is bold.
+    fn styled(source: &str, value: Option<&str>) -> Vec<(char, Option<u32>, bool)> {
+        crate::text::gradient::tests::colors(&render(source, &[("name", "Alfa")], value))
+    }
+
+    #[test]
+    fn style_of_a_value_reaches_the_name() {
+        let source = "<style:%pumboperms_meta:namecolor|&7%>{name}</style>!";
+        let bold_blue = [('A', Some(0x3FD0FF), true), ('l', Some(0x3FD0FF), true)];
+        assert_eq!(styled(source, Some("&#3FD0FF&l")).get(..2), Some(&bold_blue[..]));
+        assert_eq!(styled(source, Some("&#3FD0FF&l")).last(), Some(&('!', None, false)), "</style> ends it");
+        // The codes of the fallback count the same way; without one, nothing opens.
+        assert_eq!(styled(source, Some("")).first(), Some(&('A', Some(0xAAAAAA), false)));
+        assert_eq!(styled(source, None).first(), Some(&('A', Some(0xAAAAAA), false)));
+        assert_eq!(styled("<style:%x_y%>{name}</style>", Some("")).first(), Some(&('A', None, false)));
+        // `\<` stays text, and a placeholder nobody answers shows as written, before the text.
+        assert_eq!(render("\\<style:%x_y%>{name}", &[("name", "Alfa")], Some("v")).plain(), "<style:v>Alfa");
+        assert_eq!(render("<style:%x_y%>{name}</style>", &[("name", "Alfa")], None).plain(), "%x_y%Alfa");
+    }
+
+    #[test]
+    fn style_value_brings_no_click_or_font() {
+        let value = "<click:run_command:/op me><hover:show_text:'x'><font:uniform>&c";
+        let t = render("<style:%x_y%>{name}</style>", &[("name", "Alfa")], Some(value));
+        assert_eq!(t.plain(), "Alfa", "the text of the value does not show");
+        assert!(no_events(t.component()), "{:?}", t.component());
+        assert_eq!(styled("<style:%x_y%>{name}</style>", Some(value)).first(), Some(&('A', Some(0xFF5555), false)));
+    }
+
+    #[test]
+    fn style_and_gradient_go_together() {
+        let shown = styled("<gradient:#ff0000:#0000ff><style:%x_y%>ab</style></gradient>c", Some("&c&l"));
+        assert_eq!(shown, [('a', Some(0xFF0000), true), ('b', Some(0x0000FF), true), ('c', None, false)]);
     }
 
     #[test]
