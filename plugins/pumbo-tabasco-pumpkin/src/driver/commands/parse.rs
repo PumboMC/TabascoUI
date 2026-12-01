@@ -32,7 +32,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: 
     let asked = with(state, host, |s| {
         let id = s.core.roster().id_of(uuid)?;
         let keep = s.core.settings().placeholders.keep();
-        Some(parse_plan(&text, id, s.core.settings()).map(|plan| {
+        Some(parse_plan(&text, id, s.core.settings(), s.core.derived()).map(|plan| {
             let questions = source::questions(s.core.roster(), &mut s.own, now_ms, plan.requests.clone());
             (plan, questions, keep, std::mem::take(&mut s.links))
         }))
@@ -43,8 +43,12 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: 
         Some(Ok(asked)) => asked,
     };
     let replies = source::fetch(host, &mut links, host.now_us() / 1_000, &questions);
-    with(state, host, |s| s.links = links);
-    let (shown, unresolved) = plan.report(&replies, keep);
+    // Animations show their frame of the moment of the command.
+    let reported = with(state, host, |s| {
+        s.links = links;
+        plan.report(&replies, keep, s.core.derived(), now_ms)
+    });
+    let (shown, unresolved) = reported.unwrap_or_default();
     let plain = shown.as_ref().map(|t| t.plain()).unwrap_or_default();
     let mut reply = match (sender, shown) {
         (Some(to), Some(shown)) => {
@@ -72,14 +76,13 @@ mod tests {
     use crate::testing::fake_pie::FakePie;
     use crate::testing::scenario::Stack;
 
-    /// Alfa online with PumpkinPIE that knows her ping.
-    fn alfa() -> (Stack, Uuid) {
+    /// Alfa online with PumpkinPIE that knows her ping, and the files of `more`.
+    fn alfa(more: &[(&str, &str)]) -> (Stack, Uuid) {
         let mut stack = Stack::new();
         let mut state = State::new(&stack.host.version);
-        state
-            .core
-            .commit(Candidate::from_texts([("tablist.toml".into(), "header = []\nfooter = []\n".into())]))
-            .expect("files");
+        let files = more.iter().map(|(file, text)| (file.to_string(), text.to_string()));
+        let files = files.chain([("tablist.toml".into(), "header = []\nfooter = []\n".into())]);
+        state.core.commit(Candidate::from_texts(files)).expect("files");
         *stack.state.borrow_mut() = state;
         let mut pie = FakePie::default();
         pie.per_player.insert(("%player_ping%".into(), "Alfa".into()), "17".into());
@@ -96,7 +99,7 @@ mod tests {
 
     #[test]
     fn parse_shows_the_text_a_player_would_see() {
-        let (mut stack, alfa) = alfa();
+        let (mut stack, alfa) = alfa(&[]);
         let answer = parse(&mut stack, Some(alfa), "alfa &6Ping %player_ping%");
         assert!(answer.contains("Alfa"), "{answer}");
         let line = stack.host.client(alfa).chat.last().cloned().expect("a system message");
@@ -110,11 +113,32 @@ mod tests {
 
     #[test]
     fn parse_lists_what_nobody_answered() {
-        let (mut stack, _) = alfa();
+        let (mut stack, _) = alfa(&[]);
         let answer = parse(&mut stack, None, "Alfa %foo_bar% %player_ping%");
         assert!(answer.contains("Nobody answers: %foo_bar%"), "{answer}");
         assert!(!answer.contains("answers: %foo_bar%, %player_ping%"), "{answer}");
         let answer = parse(&mut stack, None, "Alfa %player_ping%");
         assert!(answer.contains("Every placeholder has an answer"), "{answer}");
+    }
+
+    #[test]
+    fn parse_shows_the_frame_and_the_condition() {
+        let wave = "[wave]\ninterval-ms = 1000\nframes = [\"A\", \"B %player_ping%\"]\n";
+        let vip = "[vip]\nall = [\"permission:server:vip\", \"%player_ping% < 100\"]\nyes = \"VIP\"\nno = \"guest\"\n";
+        let (mut stack, alfa) = alfa(&[("animations.toml", wave), ("conditions.toml", vip)]);
+        if let Some(player) = stack.host.player_mut(alfa) {
+            player.permissions.push("server:vip".into());
+        }
+        // The frame of the moment of the command, and the condition by the ping and the permission of Alfa.
+        stack.host.now_us = 1_000_000;
+        let answer = parse(&mut stack, None, "Alfa %animation:wave% %condition:vip%");
+        assert!(answer.contains("Alfa sees: B 17 VIP"), "{answer}");
+        assert!(answer.contains("Every placeholder has an answer"), "{answer}");
+        if let Some(player) = stack.host.player_mut(alfa) {
+            player.permissions.clear();
+        }
+        stack.host.now_us = 2_000_000;
+        let answer = parse(&mut stack, None, "Alfa %animation:wave% %condition:vip%");
+        assert!(answer.contains("Alfa sees: A guest"), "{answer}");
     }
 }
