@@ -4,11 +4,12 @@ use pumbo_text::Component;
 
 pub use crate::text::codes::to_tags;
 pub use crate::text::rules::{MAX_BYTES, link_ok, private_use};
-use crate::text::{rules, sanitize};
+use crate::text::{gradient, rules, sanitize};
 
-/// Text with tags (the MiniMessage subset of `pumbo-text`), parsed once.
-/// The only way to make one is [`Text::new`], which holds the text to the
-/// rules of a 26.3 client: a tag that breaks one shows as written.
+/// Text with tags (the MiniMessage subset of `pumbo-text`, and
+/// `<gradient>`), parsed once. The only way to make one is [`Text::new`],
+/// which holds the text to the rules of a 26.3 client: a tag that breaks one
+/// shows as written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Text {
     markup: String,
@@ -33,12 +34,15 @@ impl Text {
         if markup.len() > rules::MAX_BYTES {
             return Err(TextError::TooLong(markup.len()));
         }
-        let component = pumbo_text::parse_mini(&markup);
+        // A gradient becomes a color for each character only here, so texts
+        // joined from texts (the lines of a header) expand it as a whole.
+        let component = pumbo_text::parse_mini(&gradient::expand(&markup));
         rules::check(&component).map_err(TextError::Refused)?;
         Ok(Text { markup, component })
     }
 
-    /// The markup after the check; equal markup is an equal text.
+    /// The markup after the check, gradients as written; equal markup is an
+    /// equal text.
     pub fn markup(&self) -> &str {
         &self.markup
     }

@@ -20,6 +20,23 @@ Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values
 
 A meta key that neither the player nor his groups have in PumboPerms (`%pumboperms_meta:<key>%`) is empty. Any other placeholder nobody answers, a typo for example, stays as written so you see it, or is left out with `placeholders.unresolved = "hide"`.
 
+### Gradients
+
+`<gradient:#3fd0ff:#a855f7>…</gradient>` colors the characters between the tags from the first color to the last. More colors may stand between them, and colors may have names: `<gradient:red:gold:green>`. A gradient covers whatever stands between the tags once the text is filled in, values and `{name}` too: `<gradient:#3fd0ff:#a855f7>{prefix}{name}</gradient>`. Inside a gradient other colors do not show; bold and the other decorations do, and images keep their own colors. `<reset>` ends a gradient, and a gradient with fewer than two colors stays as written.
+
+A number after the colors moves the gradient along the text: `0` is the gradient as written, `1` the same gradient backwards, `2` as written again. An animation can give the number, and the gradient moves:
+
+```toml
+# animations.toml
+[shimmer]
+interval-ms = 250
+frames = ["0", "0.2", "0.4", "0.6", "0.8", "1", "1.2", "1.4", "1.6", "1.8"]
+```
+
+`<gradient:#3fd0ff:#a855f7:%animation:shimmer%>{name}</gradient>`
+
+Every character of a gradient gets a color of its own, so the text a client gets grows. A text that would pass 8 KiB that way shows each gradient in its first color. A name in the player list or above a head that changes more often than every 5 seconds gets a warning at the reload, a moving gradient too.
+
 ## Own placeholders
 
 PumboTabasco answers these itself, without PumpkinPIE and without a message to another plugin:

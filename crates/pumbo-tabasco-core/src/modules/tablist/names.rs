@@ -75,6 +75,25 @@ mod tests {
     }
 
     #[test]
+    fn gradient_reaches_names_and_values() {
+        let file = "header = []\nfooter = []\nname = \"<gradient:#ff0000:#0000ff>{prefix}{name}</gradient>!\"\nsort-by = \"\"\n";
+        let mut core = core(file);
+        join(&mut core, "Alfa", "minecraft:overworld");
+        core.step(0, 0, true);
+        answer(&mut core, 0, &[("pumboperms_prefix", "&c[A]&l ")]);
+        let shown = names(&mut core);
+        let [name] = shown.as_slice() else { panic!("one name: {shown:?}") };
+        let colors = crate::text::gradient::tests::colors(name);
+        let text: String = colors.iter().map(|(c, _, _)| c).collect();
+        assert_eq!(text, "[A] Alfa!");
+        // The value and the nick are one gradient: its colors win over the `&c` of the value, its bold stays.
+        assert_eq!(colors.first(), Some(&('[', Some(0xFF0000), false)));
+        assert_eq!(colors.get(3), Some(&(' ', Some(0x92006D), true)));
+        assert_eq!(colors.get(7), Some(&('a', Some(0x0000FF), false)));
+        assert_eq!(colors.last(), Some(&('!', None, false)));
+    }
+
+    #[test]
     fn prefix_slot_is_empty_without_a_source() {
         let mut core = core(FILE);
         join(&mut core, "Alfa", "minecraft:overworld");

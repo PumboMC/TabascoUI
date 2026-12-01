@@ -145,6 +145,30 @@ mod tests {
         assert_eq!(headers(&mut core, 300), seen(&[]));
     }
 
+    #[test]
+    fn animation_moves_a_gradient() {
+        let name = "<gradient:#ff0000:#0000ff:%animation:shift%>{name}</gradient>";
+        let tablist = format!("header = []\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n");
+        let shift = "[shift]\ninterval-ms = 1000\nframes = [\"0\", \"1\"]\n".to_string();
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let files = [("tablist.toml".to_string(), tablist), ("animations.toml".to_string(), shift)];
+        let summary = core.commit(Candidate::from_texts(files)).expect("good files");
+        // A name that moves more often than every 5 s warns, like any other.
+        let warned = summary.warnings.iter().any(|w| w.key == "name" && w.message.contains("%animation:shift%"));
+        assert!(warned, "{:?}", summary.warnings);
+        join(&mut core, "Ab");
+        let ends = |core: &mut Core, now_ms: u64| {
+            core.step(now_ms, 0, true);
+            let mut names = core.serve(u32::MAX).into_iter().filter_map(|op| match op {
+                Op::TabName { name: Some(text), .. } => Some(crate::text::gradient::tests::colors(&text)),
+                _ => None,
+            });
+            names.next_back().map(|c| c.iter().map(|(_, rgb, _)| *rgb).collect::<Vec<_>>())
+        };
+        assert_eq!(ends(&mut core, 0), Some(vec![Some(0xFF0000), Some(0x0000FF)]));
+        assert_eq!(ends(&mut core, 1_000), Some(vec![Some(0x0000FF), Some(0xFF0000)]), "the next frame runs it back");
+    }
+
     /// The file and key of every error.
     fn errors(result: Result<Core, Vec<Problem>>) -> Vec<(String, String)> {
         let problems = result.err().unwrap_or_default();
