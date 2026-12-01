@@ -209,7 +209,7 @@ mod tests {
         let mut stack = started(&dir);
         let reply = run(&mut stack, &dir);
         assert!(reply.iter().any(|l| l.contains("no PNG file")), "{reply:#?}");
-        assert!(!dir.join("pack").exists(), "nothing written");
+        assert!(!dir.join("pack/pumbotabasco.zip").exists() && !dir.join("pack/files").exists(), "nothing written");
         add(&dir, "coin", 6);
         add(&dir, "logo", 6);
         run(&mut stack, &dir);

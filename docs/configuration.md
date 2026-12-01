@@ -74,6 +74,8 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 
 Each image is a character of the font `pumbotabasco:img`, given in the order of the names, so a new or removed image moves the others: after any change in `images/`, run `/pt pack`, put the new file at the address and set the new `sha1` before the next restart. A server with a resource pack of its own copies `pack/files/` into it instead. With `force = true` in `[resource_pack.java]` the server kicks a player who declines the pack; PumboTabasco cannot tell who declined it.
 
+The first start writes `images/` with a `README.txt` and an example, `heart.png` (`<img:heart>`), and `pack/` with a `README.txt` about what `/pt pack` writes there. The example goes into the pack like your own images, so delete it when you do not need it. An example you deleted, a whole folder too, does not come back, and a folder that is already there gets no example.
+
 An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address. `/pt parse` shows a text without its images.
 
 ## Export and import

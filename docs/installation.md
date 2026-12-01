@@ -12,7 +12,7 @@
    ```
 
    Write them with dots. Without this line Pumpkin asks in the console for every new build. `sys.info.ram` only lets `%pumbotabasco_machine_memory_used_mb%` and `%pumbotabasco_machine_memory_total_mb%` read the memory of the machine; with `blocked_permissions = ["sys.info.ram"]` in the same table the plugin loads without it and those two stay as written.
-3. Start the server. The first start writes `config.toml` and the files of the features (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `chat.toml`, `animations.toml`, `conditions.toml`) to `plugins/data/pumbotabasco/`, with a comment at every key.
+3. Start the server. The first start writes `config.toml` and the files of the features (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `chat.toml`, `animations.toml`, `conditions.toml`) to `plugins/data/pumbotabasco/`, with a comment at every key, and the folders `images/` (with an example image) and `pack/`, each with a `README.txt` that says what goes there.
 4. Change the texts in these files and apply them with `/pt reload`.
 
 The plugin reads and writes only its own data folder. It has no network access, and with the shipped files it calls nothing that waits for a client: a player whose connection stalls holds up no plugin. The exceptions are `clean-stale-entries` in `tablist.toml` and the nicks that chat suggests after `@`, both off unless you turn them on (see the configuration).
