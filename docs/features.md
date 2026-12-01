@@ -51,6 +51,7 @@ Off in the shipped file; `features.chat = true` turns it on.
 - **Everything else from PumpkinPIE**, one line per placeholder and player, so a value never adds a click or a hover to your text.
 - **Own placeholders.** The players online, the ping of a player, the world of a player and the players in it, TPS, MSPT, the version of Pumpkin, the uptime, the time a player has been online and the memory of the machine, without PumpkinPIE and without a message to another plugin. PumboTabasco registers them with PumpkinPIE too, so other plugins can show them.
 - **Without them** your texts still work and a placeholder stays as you wrote it, or disappears with `unresolved = "hide"`. The log says once which placeholder nobody answers.
+- **Fallbacks.** `%placeholder|fallback%` shows the fallback while the placeholder has no value. A meta the player lacks in PumboPerms shows nothing, not the raw placeholder.
 - **No flicker.** A player sees a text only when every value in it has an answer, so nobody sees `%pumboperms_rank%` turn into `Admin` at the join.
 - **Only what you use.** PumboTabasco asks only for placeholders your texts show, each at its own interval: 1 second, 5 seconds for ping and ranks.
 

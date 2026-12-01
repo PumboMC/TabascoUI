@@ -16,6 +16,10 @@ Texts take `&` color codes (`&6`, `&l`, `&#f28c28`) and tags: `<red>`, `<#f28c28
 
 Placeholders are written `%namespace_key%` or `%namespace_key:argument%`. Values never bring tags of their own: a value shows its `&` codes as colors and every `<` as text.
 
+`%namespace_key|fallback%` shows the fallback when the placeholder has no value: when its value is empty or nobody answers it. `%pumbotabasco_tps|?%`, `%pumboperms_meta:title|&7Guest%`, and `%namespace_key|%` for nothing at all. A fallback is text like the rest, with codes, tags and `{name}`, but without `%`; the first `|` starts it. The log and `/pt parse` still name a placeholder nobody answers.
+
+A meta key that neither the player nor his groups have in PumboPerms (`%pumboperms_meta:<key>%`) is empty. Any other placeholder nobody answers, a typo for example, stays as written so you see it, or is left out with `placeholders.unresolved = "hide"`.
+
 ## Own placeholders
 
 PumboTabasco answers these itself, without PumpkinPIE and without a message to another plugin:
@@ -62,7 +66,7 @@ An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A nam
 | `features.chat` | `false` | The format of chat lines (`chat.toml`). Off in the shipped file: with it on, PumboTabasco sends every chat line itself. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |
-| `placeholders.unresolved` | `"keep"` | A placeholder nobody answers: `keep` shows it as written, `hide` leaves it out. |
+| `placeholders.unresolved` | `"keep"` | A placeholder nobody answers and without a fallback: `keep` shows it as written, `hide` leaves it out. |
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
 | `resource-pack.url` | `""` | Where you host `pack/pumbotabasco.zip`, the pack of the images. Empty: images show nothing. See [Images](#images). |
 | `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/pt cpu` shows where the time goes. |

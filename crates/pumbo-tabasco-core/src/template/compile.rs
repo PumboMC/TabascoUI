@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use pumbo_text::template::{Segment, Template as Parsed};
 
-use super::{Part, Template, soft};
+use super::{Part, Template, fallback, soft};
 use crate::pack::FONT;
 use crate::text::{codes, split_args, tag_at};
 
@@ -15,9 +15,10 @@ pub struct Compiled {
     pub warnings: Vec<String>,
 }
 
-/// Compiles the text of an admin: codes become tags, placeholders, slots and
-/// references are taken apart. An error refuses the text; a warning keeps it.
-/// An image shows nothing; see [`compile_with`].
+/// Compiles the text of an admin: fallbacks leave it first, then codes become
+/// tags, and placeholders, slots and references are taken apart. An error
+/// refuses the text; a warning keeps it. An image shows nothing; see
+/// [`compile_with`].
 pub fn compile(source: &str) -> Result<Compiled, String> {
     compile_with(source, &BTreeMap::new())
 }
@@ -27,11 +28,17 @@ pub fn compile(source: &str) -> Result<Compiled, String> {
 /// character of `name` in the font of the pack, white, so that the image
 /// keeps its own colors.
 pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Compiled, String> {
-    let (markup, in_tags) = codes::to_tags(source);
+    let mut split = fallback::split(source);
+    let (markup, in_tags) = codes::to_tags(&split.text);
     let mut warnings: Vec<String> =
         in_tags.into_iter().map(|tag| format!("the color code inside {tag} stays as written")).collect();
     let parsed = Parsed::parse(&markup).map_err(|e| e.to_string())?;
+    if !split.fallbacks.is_empty() && parsed.placeholders().count() != split.count {
+        return Err("a color code inside a placeholder mixes up the fallbacks of this text".into());
+    }
     let mut parts = Vec::new();
+    // The number of the next placeholder, in the order of the parser.
+    let mut number = 0;
     for segment in parsed.segments {
         match segment {
             Segment::Literal(text) => images(&text, glyphs, &mut parts),
@@ -42,19 +49,32 @@ pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Com
             Segment::Placeholder(p) if p.context.is_some() => {
                 return Err(format!("{}: a context (@...) has no meaning on Pumpkin", p.written()));
             }
-            Segment::Placeholder(p) => match (p.name.as_str(), &p.arg) {
-                ("animation", Some(name)) => parts.push(Part::Animation(name.clone())),
-                ("condition", Some(name)) => parts.push(Part::Condition(name.clone())),
-                _ => {
-                    if p.arg.as_deref().is_some_and(|arg| !arg.chars().all(pie_char)) {
-                        warnings.push(format!(
-                            "{}: PumpkinPIE takes only letters, digits and _ . - : / in an argument",
-                            p.written()
-                        ));
+            Segment::Placeholder(p) => {
+                let fallback = split.fallbacks.remove(&number);
+                number += 1;
+                match (p.name.as_str(), &p.arg) {
+                    ("animation" | "condition", Some(_)) if fallback.is_some() => {
+                        return Err(format!("{}: only a placeholder has a fallback", p.written()));
                     }
-                    parts.push(Part::Value(p));
+                    ("animation", Some(name)) => parts.push(Part::Animation(name.clone())),
+                    ("condition", Some(name)) => parts.push(Part::Condition(name.clone())),
+                    _ => {
+                        if p.arg.as_deref().is_some_and(|arg| !arg.chars().all(pie_char)) {
+                            warnings.push(format!(
+                                "{}: PumpkinPIE takes only letters, digits and _ . - : / in an argument",
+                                p.written()
+                            ));
+                        }
+                        // Text of the admin without a `%`, so without a fallback of its own.
+                        let fallback = fallback.map(|f| compile_with(&f, glyphs)).transpose()?;
+                        let fallback = fallback.map(|f| {
+                            warnings.extend(f.warnings);
+                            f.template.parts
+                        });
+                        parts.push(Part::Value(p, fallback));
+                    }
                 }
-            },
+            }
         }
     }
     Ok(Compiled { template: Template { parts }, warnings })

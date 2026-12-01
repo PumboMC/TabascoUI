@@ -27,47 +27,61 @@ impl Template {
     /// `None` while a value is pending. A value goes in through `rich::mini`:
     /// its codes become tags that close themselves and every `<` stays text,
     /// so a value never brings a click, a hover or a font. A slot goes in
-    /// literally. An unresolved placeholder is written back as it was
-    /// written when `keep` is set, and left out otherwise. Nothing is scanned
-    /// a second time.
+    /// literally. The fallback of a placeholder stands in for an empty value
+    /// and for one nobody answers; without a fallback, an unresolved
+    /// placeholder is written back as it was written when `keep` is set, and
+    /// left out otherwise. Nothing is scanned a second time.
     pub fn fill(&self, slots: &[(&str, &str)], keep: bool, mut ask: impl FnMut(Ask) -> Fill) -> Option<String> {
-        let mut out = String::new();
-        for part in &self.parts {
-            match part {
-                Part::Markup(markup) => out.push_str(markup),
-                Part::Value(p) => match ask(Ask::Value(p)) {
-                    Fill::Value(value) => out.push_str(&value_markup(&value)),
-                    Fill::Unresolved if keep => out.push_str(&escape_mini(&p.written())),
-                    Fill::Unresolved => {}
-                    Fill::Pending => return None,
-                },
-                // Empty without an answer, also with `keep`.
-                Part::Soft(p) => match ask(Ask::Value(p)) {
-                    Fill::Value(value) => out.push_str(&value_markup(&value)),
-                    Fill::Unresolved => {}
-                    Fill::Pending => return None,
-                },
-                Part::Slot(name) => match slots.iter().find(|(n, _)| n == name) {
-                    Some((_, value)) => out.push_str(&escape_mini(value)),
-                    None => out.push_str(&format!("{{{name}}}")),
-                },
-                // Markup of the admin, from another file; it waits for its values too.
-                Part::Animation(name) => match ask(Ask::Animation(name)) {
-                    Fill::Value(markup) => out.push_str(&markup),
-                    Fill::Unresolved => {}
-                    Fill::Pending => return None,
-                },
-                Part::Condition(name) => match ask(Ask::Condition(name)) {
-                    Fill::Value(markup) => out.push_str(&markup),
-                    Fill::Unresolved => {}
-                    Fill::Pending => return None,
-                },
-                // Markup of the compiler: a glyph of the resource pack.
-                Part::Image { glyph, .. } => out.push_str(glyph),
-            }
-        }
-        Some(out)
+        fill_parts(&self.parts, slots, keep, &mut ask)
     }
+}
+
+fn fill_parts(
+    parts: &[Part],
+    slots: &[(&str, &str)],
+    keep: bool,
+    ask: &mut dyn FnMut(Ask<'_>) -> Fill,
+) -> Option<String> {
+    let mut out = String::new();
+    for part in parts {
+        match part {
+            Part::Markup(markup) => out.push_str(markup),
+            Part::Value(p, fallback) => match (ask(Ask::Value(p)), fallback) {
+                (Fill::Pending, _) => return None,
+                (Fill::Value(value), Some(fallback)) if value.is_empty() => {
+                    out.push_str(&fill_parts(fallback, slots, keep, ask)?);
+                }
+                (Fill::Unresolved, Some(fallback)) => out.push_str(&fill_parts(fallback, slots, keep, ask)?),
+                (Fill::Value(value), _) => out.push_str(&value_markup(&value)),
+                (Fill::Unresolved, None) if keep => out.push_str(&escape_mini(&p.written())),
+                (Fill::Unresolved, None) => {}
+            },
+            // Empty without an answer, also with `keep`.
+            Part::Soft(p) => match ask(Ask::Value(p)) {
+                Fill::Value(value) => out.push_str(&value_markup(&value)),
+                Fill::Unresolved => {}
+                Fill::Pending => return None,
+            },
+            Part::Slot(name) => match slots.iter().find(|(n, _)| n == name) {
+                Some((_, value)) => out.push_str(&escape_mini(value)),
+                None => out.push_str(&format!("{{{name}}}")),
+            },
+            // Markup of the admin, from another file; it waits for its values too.
+            Part::Animation(name) => match ask(Ask::Animation(name)) {
+                Fill::Value(markup) => out.push_str(&markup),
+                Fill::Unresolved => {}
+                Fill::Pending => return None,
+            },
+            Part::Condition(name) => match ask(Ask::Condition(name)) {
+                Fill::Value(markup) => out.push_str(&markup),
+                Fill::Unresolved => {}
+                Fill::Pending => return None,
+            },
+            // Markup of the compiler: a glyph of the resource pack.
+            Part::Image { glyph, .. } => out.push_str(glyph),
+        }
+    }
+    Some(out)
 }
 
 /// A value as markup: without `§`, which a vanilla client reads as a code
