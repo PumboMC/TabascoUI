@@ -41,7 +41,7 @@ Work waits in four classes, the first one first: what a player gets when he join
 
 ## Reloads
 
-`/pt reload` builds the new state next to the old one. Each player keeps what he sees until every text of the new state has its values, at most 2 seconds, and then gets only the difference. Reloading the same files sends nothing.
+`/pt reload` builds the new state next to the old one. Each player keeps what he sees until every text of the new state has its values, at most 2 seconds, and then gets only the difference. Reloading the same files sends nothing. `/pt import` checks the document the same way before it writes a file, then reads the written files like a reload.
 
 ## Loading and unloading
 

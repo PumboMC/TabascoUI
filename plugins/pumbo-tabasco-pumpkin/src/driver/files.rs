@@ -601,6 +601,16 @@ mod tests {
         assert_eq!(kept, "language = \"pl\"\n");
     }
 
+    /// Outside the plan: the names of exports and backups, in UTC.
+    #[test]
+    fn stamp_is_the_date_and_time_in_utc() {
+        assert_eq!(stamp(0), "1970-01-01-000000");
+        assert_eq!(stamp(946_684_799_999), "1999-12-31-235959");
+        assert_eq!(stamp(951_868_800_000), "2000-03-01-000000");
+        assert_eq!(stamp(1_709_251_199_000), "2024-02-29-235959");
+        assert_eq!(stamp(1_794_472_762_500), "2026-11-12-083922");
+    }
+
     #[test]
     fn untouched_file_follows_a_new_template() {
         let dir = folder("follows");

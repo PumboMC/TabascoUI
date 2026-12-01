@@ -35,6 +35,7 @@ Off in the shipped file; `features.chat = true` turns it on.
 - **A format per rank or condition.** A message goes out in the first format of `chat.toml` whose condition holds for the sender, with his rank texts and his values, and with hovers and clicks: the shipped one puts `/msg <nick> ` into the chat box of whoever clicks the name.
 - **One line for everyone**, sent as a line of the server to every player whose chat setting shows chat, in every world. Players with "commands only" or "hidden" chat get nothing.
 - **What players may write.** A message is text: tags a player writes show as written. Color codes, style codes and clickable links each need a permission. The characters servers draw rank badges with need the permission of styles, so nobody shows a badge that is not his.
+- **Links stand out.** A link in chat is white and underlined in the shipped file, whatever the color of the message; `link-style` in `chat.toml` changes it.
 - **Mentions.** `@` and the nick of a player online mentions him: he sees the mention highlighted, the others see the line as it is. No sound. After `@` the chat box offers the nicks of the players online.
 - **Next to PumboAuth, PumboFilter and PumboBans.** The message of a player who has not logged in, who is in the bot check or who is muted is left to the plugin that holds him, whichever plugin loads first.
 - **The chat handler waits for nothing.** It calls nothing that waits for a client and asks no permission: the permissions of a player are asked when he joins and again after he writes. Only the suggested nicks go through a call that waits for a client, from the tick task, one player at a time.
@@ -75,6 +76,20 @@ Off in the shipped file; `features.chat = true` turns it on.
 
 The player list, the name tags and the scoreboard of a Bedrock player stay as the server sends them. A Bedrock player gets the lines of chat, as the server turns them into text for his client. Nobody tested this with a Bedrock client yet.
 
-## Coming later
+## Images
 
-Images follow in a later release. The key of the image pack is in `config.toml` already and changes nothing in this release.
+- **Images in any text.** `<img:coin>` in a text of the files shows `images/coin.png`: in the header and footer, names, name tags, the scoreboard and the formats of chat.
+- **A pack built for you.** `/pt pack` builds the resource pack of `images/` and prints the three keys for `pumpkin.toml`. Pumpkin offers the pack to every player who joins.
+- **Or in your own pack.** `pack/files/` holds the same files, to copy into the resource pack of the server.
+- **The color of the picture.** An image keeps its own colors in any colored text.
+- **Only your texts.** A player cannot show an image in chat: images use a font of their own.
+- **Off without an address.** With `resource-pack.url` empty, an image shows nothing.
+
+## Export and import
+
+- **The whole configuration in one file.** `/pt export` writes every config file and its schema into one JSON file in `export/`, with the name and SHA-1 of each image.
+- **Checked before anything changes.** `/pt import` checks the whole file first, like a reload. A file with an error changes nothing and the reply names the file and the key.
+- **A backup of the old files.** The files an import replaces go to `backup/`, a folder per import.
+- **Comments at every key.** The imported files get the description of each key above it.
+- **Only the difference on the screen.** Players get only what the import changed, as after a reload.
+- **For the owner.** Both commands are for operators of level 4.

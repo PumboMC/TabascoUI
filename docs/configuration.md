@@ -74,7 +74,20 @@ Pumpkin reads the memory by looking at every process of the machine, which takes
 
 Each image is a character of the font `pumbotabasco:img`, given in the order of the names, so a new or removed image moves the others: after any change in `images/`, run `/pt pack`, put the new file at the address and set the new `sha1` before the next restart. A server with a resource pack of its own copies `pack/files/` into it instead. With `force = true` in `[resource_pack.java]` the server kicks a player who declines the pack; PumboTabasco cannot tell who declined it.
 
-An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address.
+An empty `resource-pack.url` turns images off: `<img:name>` shows nothing. A name that is not in `images/` is an error with its file and key, also without an address. `/pt parse` shows a text without its images.
+
+## Export and import
+
+`/pt export` writes the running configuration to one JSON file, `export/pumbotabasco-<date>-<time>.json` (the time in UTC). It holds every config file as a tree of its keys (`files`), the JSON schema of each file with the description and the default of every key (`schema`), and the name and SHA-1 of each image (`images`). The images themselves are not in it: copy `images/` along, and run `/pt pack` on the other server.
+
+To bring such a file in, put it into `import/` and run `/pt import <file>`; `.json` may be left out. PumboTabasco checks the whole file first, like a reload, against the images now in `images/`:
+
+- A file with an error changes nothing, and the reply names the file and the key.
+- Otherwise the config files go to `backup/<date>-<time>/` as they are, and the files of the document take their place: keys in alphabetical order, each under its description. Comments you wrote yourself are only in the backup.
+- A config file the document lacks gets its shipped template.
+- The new files are read like `/pt reload`: players get only what changed.
+
+A document of another plugin, of another format or with a file PumboTabasco does not know is refused.
 
 ## config.toml
 

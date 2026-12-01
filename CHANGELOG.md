@@ -4,7 +4,7 @@ All notable changes to PumboTabasco, one section per release. The format follows
 
 ## [Unreleased]
 
-First release: the player list, name tags, the scoreboard and chat.
+First release: the player list, name tags, the scoreboard, chat, images, and export and import of the configuration.
 
 ### Added
 
@@ -25,7 +25,7 @@ First release: the player list, name tags, the scoreboard and chat.
 - Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
-- Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3.
+- Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3, and `/pt export` and `/pt import` with operators of level 4.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
 - Chat, off in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
@@ -33,3 +33,5 @@ First release: the player list, name tags, the scoreboard and chat.
 - Links in chat have a look of their own, white and underlined in the shipped file, whatever the color of the message; `link-style` in `chat.toml` changes it.
 - Mentions with `@`: the mentioned player sees the mention highlighted, without a sound. After `@` the chat box offers the nicks of the players online.
 - The message of a player who has not logged in (PumboAuth), who is in the bot check (PumboFilter) or who is muted (PumboBans) is left to that plugin.
+- Images in texts: `<img:name>` shows `images/name.png` through a resource pack. `/pt pack` builds the pack, writes its files loose too and prints the three keys for `pumpkin.toml`.
+- `/pt export` writes the whole configuration, with the schema of every file, to one file in `export/`. `/pt import` checks such a file whole, keeps the old files in `backup/` and writes the new ones with a comment above every key.
