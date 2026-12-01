@@ -36,7 +36,7 @@ Off in the shipped file; `features.chat = true` turns it on.
 - **One line for everyone**, sent as a line of the server to every player whose chat setting shows chat, in every world. Players with "commands only" or "hidden" chat get nothing.
 - **What players may write.** A message is text: tags a player writes show as written. Color codes, style codes and clickable links each need a permission. The characters servers draw rank badges with need the permission of styles, so nobody shows a badge that is not his.
 - **Links stand out.** A link in chat is white and underlined in the shipped file, whatever the color of the message; `link-style` in `chat.toml` changes it.
-- **Mentions.** `@` and the nick of a player online mentions him: he sees the mention highlighted, the others see the line as it is. No sound. After `@` the chat box offers the nicks of the players online.
+- **Mentions.** `@` and the nick of a player online mentions him: he sees the mention highlighted, the others see it as written or in colors of their own. No sound. After `@` the chat box offers the nicks of the players online.
 - **Next to PumboAuth, PumboFilter and PumboBans.** The message of a player who has not logged in, who is in the bot check or who is muted is left to the plugin that holds him, whichever plugin loads first.
 - **The chat handler waits for nothing.** It calls nothing that waits for a client and asks no permission: the permissions of a player are asked when he joins and again after he writes. Only the suggested nicks go through a call that waits for a client, from the tick task, one player at a time.
 

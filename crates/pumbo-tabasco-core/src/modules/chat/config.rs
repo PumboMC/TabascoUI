@@ -15,17 +15,19 @@ pub struct ChatConfig {
     pub mentions: Mentions,
 }
 
-/// How a mentioned player sees a mention of himself.
+/// How a mentioned player sees a mention of himself, and how everyone else sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Mentions {
     /// The color codes the mentioned player sees the mention in: `&e`, `&e&l`, `&#f28c28`; empty: no highlight.
     pub highlight: String,
+    /// The color codes everyone else sees the mention in, the sender too: `&f`; empty: the color of the message.
+    pub others: String,
 }
 
 impl Default for Mentions {
     fn default() -> Self {
-        Mentions { highlight: "&e".into() }
+        Mentions { highlight: "&e".into(), others: String::new() }
     }
 }
 
