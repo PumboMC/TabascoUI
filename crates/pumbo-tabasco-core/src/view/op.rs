@@ -73,6 +73,10 @@ pub enum Op {
         objective: String,
         lines: u8,
     },
+    ActionBar {
+        viewer: PlayerId,
+        text: Text,
+    },
     Message {
         viewer: PlayerId,
         text: Text,
@@ -102,6 +106,7 @@ mod tests {
             | Op::ScoreboardOpen { .. }
             | Op::ScoreboardTitle { .. }
             | Op::ScoreboardLine { .. }
+            | Op::ActionBar { .. }
             | Op::Message { .. } => Vec::new(),
         }
     }
@@ -125,6 +130,7 @@ mod tests {
             Op::ScoreboardLine { viewer: id, objective: objective.clone(), line: 0, text: text.clone(), new: true },
             Op::ScoreboardResize { viewer: id, objective: objective.clone(), keep: 1, had: 2 },
             Op::ScoreboardClose { viewer: id, objective, lines: 1 },
+            Op::ActionBar { viewer: id, text: text.clone() },
             Op::Message { viewer: id, text },
         ];
         for op in &every {

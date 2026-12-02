@@ -37,6 +37,7 @@ pub enum Packet {
     InfoOrder { player: Uuid, order: i32 },
     InfoLatency { player: Uuid, ms: i32 },
     SystemChat { text: Component },
+    ActionBar { text: Component },
     Suggestions { entries: Vec<String> },
 }
 
@@ -61,6 +62,7 @@ pub struct ClientModel {
     pub footer: Component,
     pub entries: BTreeMap<Uuid, Entry>,
     pub chat: Vec<Component>,
+    pub action_bar: Option<Component>,
     /// What the chat box offers as the player types (`ClientboundCustomChatCompletionsPacket`, `SET`).
     pub suggestions: Vec<String>,
     /// Packets after which a vanilla client drops the connection, and why.
@@ -207,6 +209,7 @@ impl ClientModel {
                 }
             }
             Packet::SystemChat { text } => self.chat.push(text.clone()),
+            Packet::ActionBar { text } => self.action_bar = Some(text.clone()),
             Packet::Suggestions { entries } => self.suggestions = entries.clone(),
         }
     }
@@ -237,7 +240,7 @@ fn texts(packet: &Packet) -> Vec<&Component> {
         Packet::ObjectiveCreate { title, .. } | Packet::ObjectiveUpdate { title, .. } => vec![title],
         Packet::HeaderFooter { header, footer } => vec![header, footer],
         Packet::InfoName { name: Some(name), .. } => vec![name],
-        Packet::SystemChat { text } => vec![text],
+        Packet::SystemChat { text } | Packet::ActionBar { text } => vec![text],
         _ => vec![],
     }
 }

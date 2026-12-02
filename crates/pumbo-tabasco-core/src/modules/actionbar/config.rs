@@ -1,0 +1,32 @@
+//! `actionbar.toml`. The defaults are the shipped file.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct ActionbarConfig {
+    /// The lines: a player sees the first one whose `when` holds for him.
+    pub bars: Vec<Bar>,
+}
+
+/// One line above the hotbar.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Bar {
+    /// A condition of `conditions.toml`; empty: always.
+    pub when: String,
+    /// The text, sent exactly as written; an empty text shows no action bar.
+    pub text: String,
+}
+
+impl Default for ActionbarConfig {
+    fn default() -> Self {
+        ActionbarConfig {
+            bars: vec![Bar {
+                when: String::new(),
+                text: "&7Online: &f%pumbotabasco_online%  &7Ping: &f%pumbotabasco_ping% ms".into(),
+            }],
+        }
+    }
+}

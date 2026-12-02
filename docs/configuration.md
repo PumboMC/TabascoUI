@@ -99,6 +99,7 @@ A document of another plugin, of another format or with a file PumboTabasco does
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
 | `features.scoreboard` | `true` | The scoreboard on the right of the screen (`scoreboard.toml`). |
+| `features.actionbar` | `false` | A line above the hotbar that stays on the screen (`actionbar.toml`). |
 | `features.chat` | `false` | The format of chat lines (`chat.toml`). Off in the shipped file: with it on, PumboTabasco sends every chat line itself. |
 | `placeholders.refresh-ms` | `1000` | How often a value is asked again, in milliseconds; at least 50. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players, next to every `server_*`. |
@@ -190,6 +191,34 @@ lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%pumbotabasco_online%"]
 A board stands below the keys of the whole file, like a design in `tablist.toml`. `{prefix}` and `{suffix}` are the rank texts of the player who looks, from PumboPerms, empty without it. A line whose text changes stays where it is: the client gets the new text of that line and nothing else.
 
 Builds before the first release with it called the scoreboard the sidebar. A `sidebar.toml` left in the folder is not read, and the log names it at the start and at `/pt reload`; `features.sidebar` in `config.toml` gets a warning that names `features.scoreboard`.
+
+## actionbar.toml
+
+A line above the hotbar that stays on the screen, for a HUD of your own: placeholders, conditions, images, animations and gradients, like any text. Off in the shipped file; `features.actionbar = true` turns it on.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `bars` | one bar | The lines, as a list of `[[bars]]` tables. A player sees the first bar whose `when` holds for him; when none holds, he sees no action bar. |
+
+Each bar has two keys:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `when` | `""` | The name of a condition in `conditions.toml`; empty: always. |
+| `text` | `""` | The line. An empty text shows no action bar. |
+
+```toml
+[[bars]]
+when = "slow"
+text = "&cPing: %pumbotabasco_ping% ms"
+
+[[bars]]
+text = "<img:heart> <#fffffe>%pumbotabasco_online% online"
+```
+
+A client fades the action bar 2 seconds after it got it, so PumboTabasco sends the same line again every 1.5 seconds, and a changed line at once. When the line ends (the player hides it, no bar holds, the feature goes off), nothing is sent: the client lets it fade within a second.
+
+The text goes to the client exactly as written: no space, code or reset is added. A core shader of your resource pack can therefore find the line by a color of its own, such as `#fffffe` above, and move it anywhere on the screen. Images keep their own colors, as in every text. Players hide the line with `/pt toggle actionbar`.
 
 ## chat.toml
 

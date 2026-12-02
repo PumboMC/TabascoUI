@@ -182,6 +182,7 @@ mod tests {
         assert_eq!(
             schemas.keys().map(String::as_str).collect::<Vec<_>>(),
             [
+                "actionbar.toml",
                 "animations.toml",
                 "chat.toml",
                 "conditions.toml",

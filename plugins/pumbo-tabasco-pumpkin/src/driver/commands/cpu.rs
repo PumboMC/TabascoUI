@@ -36,6 +36,7 @@ fn object(lang: &Lang, roster: &Roster, item: &Item) -> String {
     match item {
         Item::Header(viewer) => lang.fmt("cpu-header", &[&nick(*viewer)]),
         Item::Scoreboard(viewer) => lang.fmt("cpu-scoreboard", &[&nick(*viewer)]),
+        Item::ActionBar(viewer) => lang.fmt("cpu-actionbar", &[&nick(*viewer)]),
         Item::TabName(target) => lang.fmt("cpu-tab-name", &[&nick(*target)]),
         Item::TabOrder(target) => lang.fmt("cpu-tab-order", &[&nick(*target)]),
         Item::Team(viewer, team) => lang.fmt("cpu-team", &[team, &nick(*viewer)]),

@@ -11,6 +11,7 @@ language = "en"               # en | pl  (files in lang/)
 tablist = true                # header, footer, names, order  (tablist.toml)
 nametags = true               # prefix and suffix above heads  (nametags.toml)
 scoreboard = true             # scoreboard.toml
+actionbar = false             # a line above the hotbar  (actionbar.toml)
 chat = false                  # chat format  (chat.toml)
 
 # ── Placeholders (from PumboPerms and PumpkinPIE) ─────────────

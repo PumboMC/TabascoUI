@@ -15,7 +15,7 @@ use crate::roster::Roster;
 
 /// The first image of a client, and what goes after a player left.
 pub const FIRST: u8 = 0;
-/// What one player sees: header and scoreboard.
+/// What one player sees: header, scoreboard, action bar.
 pub const OWN: u8 = 1;
 /// Entries of the player list.
 pub const ENTRIES: u8 = 2;
@@ -39,6 +39,7 @@ pub const TEAM_MS: u64 = 1_000;
 pub enum Item {
     Header(PlayerId),
     Scoreboard(PlayerId),
+    ActionBar(PlayerId),
     /// The entry of a player in the player list of its world.
     TabName(PlayerId),
     TabOrder(PlayerId),
@@ -50,7 +51,7 @@ impl Item {
     /// The player whose client or entry it is.
     pub fn player(&self) -> PlayerId {
         match self {
-            Item::Header(p) | Item::Scoreboard(p) => *p,
+            Item::Header(p) | Item::Scoreboard(p) | Item::ActionBar(p) => *p,
             Item::TabName(p) | Item::TabOrder(p) | Item::Team(p, _) => *p,
         }
     }
@@ -64,6 +65,7 @@ impl Item {
         Some(match key {
             ObjectKey::HeaderFooter => Item::Header(player),
             ObjectKey::Scoreboard => Item::Scoreboard(player),
+            ObjectKey::ActionBar => Item::ActionBar(player),
             ObjectKey::TabName => Item::TabName(player),
             ObjectKey::TabOrder => Item::TabOrder(player),
             ObjectKey::Nametag => return None,
@@ -255,7 +257,7 @@ impl View {
     /// The client of `id` shows or hides things of `kind` from now on
     /// (`/pt toggle`): they go again.
     pub fn again(&mut self, id: PlayerId, kind: Kind) {
-        for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard] {
+        for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard, ObjectKey::ActionBar] {
             if let Some(item) = Item::of(key, id).filter(|_| key.kind() == kind) {
                 self.mark(item, OWN);
             }
@@ -324,6 +326,17 @@ impl View {
         for id in players {
             self.name_again(id, TAGS);
         }
+        // An action bar goes again before the client fades it.
+        let again = diff::ACTION_BAR_AGAIN_MS;
+        let bars: Vec<PlayerId> = self
+            .clients
+            .iter()
+            .filter(|(_, c)| c.mirror.action_bar.is_some() && now_ms >= c.mirror.action_bar_ms.saturating_add(again))
+            .map(|(id, _)| *id)
+            .collect();
+        for id in bars {
+            self.mark(Item::ActionBar(id), OWN);
+        }
     }
 
     /// The name of `id` goes again, though the mirror says it went. Also
@@ -373,8 +386,8 @@ impl View {
 
     /// Marks an item. A mark already there keeps its age and takes the
     /// higher class. Everything a fresh client gets is its first image, and so
-    /// are the first header, scoreboard and own name tag of a client: they
-    /// wait for the values of its player and can come after the
+    /// are the first header, scoreboard, action bar and own name tag of a
+    /// client: they wait for the values of its player and can come after the
     /// rest of its first image went (`ARCHITEKTURA` §12).
     pub(super) fn mark(&mut self, item: Item, class: u8) {
         let first =
@@ -390,6 +403,7 @@ impl View {
         match item {
             Item::Header(_) => client.mirror.header.is_none(),
             Item::Scoreboard(_) => client.mirror.scoreboard.is_none(),
+            Item::ActionBar(_) => client.mirror.action_bar.is_none(),
             Item::Team(viewer, team) => !client.teams.holds(team) && self.names.owner(team) == Some(*viewer),
             Item::TabName(_) | Item::TabOrder(_) => false,
         }
@@ -430,6 +444,13 @@ impl View {
                     _ => None,
                 };
                 diff::scoreboard(*v, content, mirror, &mut out);
+            }
+            Item::ActionBar(v) => {
+                let content = match shown(ObjectKey::ActionBar, *v) {
+                    Some(Object::ActionBar(text)) => Some(text),
+                    _ => None,
+                };
+                diff::action_bar(*v, content, self.now_ms, mirror, &mut out);
             }
             Item::TabName(t) => {
                 let content = match wanted.get(&(ObjectKey::TabName, Scope::Target(*t))) {

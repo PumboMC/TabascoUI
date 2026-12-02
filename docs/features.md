@@ -28,6 +28,16 @@
 - **Built again after a rejoin**, and repaired with `/pt resync`.
 - **Players hide it** with `/pt toggle scoreboard`. The choice lasts across restarts.
 
+## The action bar
+
+Off in the shipped file; `features.actionbar = true` turns it on.
+
+- **A line above the hotbar that stays.** The client fades an action bar after 2 seconds; PumboTabasco sends the same line again every 1.5 seconds, so it never fades, and a changed line at once.
+- **Lines by condition.** A player sees the first bar whose condition holds for him, with his values, images, animations and gradients.
+- **Made for a HUD.** The text goes out exactly as written, so a core shader of the resource pack can find it by a color of its own and move it anywhere on the screen.
+- **No empty line at the end.** When the line ends, nothing is sent and the client lets it fade.
+- **Players hide it** with `/pt toggle actionbar`. The choice lasts across restarts.
+
 ## Chat
 
 Off in the shipped file; `features.chat = true` turns it on.
@@ -74,7 +84,7 @@ Off in the shipped file; `features.chat = true` turns it on.
 
 ## Players on Bedrock
 
-The player list, the name tags and the scoreboard of a Bedrock player stay as the server sends them. A Bedrock player gets the lines of chat, as the server turns them into text for his client. Nobody tested this with a Bedrock client yet.
+The player list, the name tags and the scoreboard of a Bedrock player stay as the server sends them. A Bedrock player gets the action bar and the lines of chat, as the server turns them into text for his client. Nobody tested this with a Bedrock client yet.
 
 ## Images
 

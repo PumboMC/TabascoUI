@@ -17,7 +17,7 @@ use crate::driver::host::{Host, Level};
 use crate::driver::state::{State, with};
 
 /// What a player may hide, by its name in the command.
-pub const NAMES: &[(&str, Kind)] = &[("scoreboard", Kind::Scoreboard)];
+pub const NAMES: &[(&str, Kind)] = &[("scoreboard", Kind::Scoreboard), ("actionbar", Kind::ActionBar)];
 
 /// The node for the choice of another player.
 const OTHERS: &str = "pumbotabasco:toggle.others";
