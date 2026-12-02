@@ -1,0 +1,141 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · animations.toml · texts shown in turn
+#  Apply changes:  /pt reload
+#  Use one in any text as %animation:<name>%. Every player sees
+#  the same frame at the same time.
+# ══════════════════════════════════════════════════════════════
+
+# ── Numbers for moving gradients ──────────────────────────────
+# A number after the colors of a gradient moves it along the text.
+
+# From 0 to 1: a gradient that ends in its first color goes round without a jump.
+[flow]
+interval-ms = 200
+frames = ["0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9"]
+
+# From 2.2 down to 0.6: the first color of a gradient runs from the first
+# letter to the last one and leaves the text. Ten frames of 90 ms are 900 ms.
+[sweep]
+interval-ms = 90
+frames = ["2.2", "2", "1.8", "1.6", "1.4", "1.2", "1", "0.8", "0.6", "0.6"]
+
+# ── The title ─────────────────────────────────────────────────
+# A light runs over both words, then the title rests for two frames. A frame
+# of title lasts as long as one run of sweep, so the light runs once.
+[title]
+interval-ms = 900
+frames = [
+  "<gradient:#FFF1D6:#F28C28:#F28C28:#F28C28:%animation:sweep%><bold>Pumbo</bold></gradient><gradient:#FFF1D6:#E8432E:#E8432E:#E8432E:%animation:sweep%><bold>Tabasco</bold></gradient>",
+  "&#F28C28&lPumbo&#E8432E&lTabasco",
+  "&#F28C28&lPumbo&#E8432E&lTabasco",
+]
+
+# A bar under the title: struck-through spaces in a gradient that flows.
+[bar]
+interval-ms = 200
+frames = ["<gradient:#FF6240:#FFD040:#FF6240:%animation:flow%><strikethrough>                        </strikethrough></gradient>"]
+
+# One tip at a time.
+[tips]
+interval-ms = 3500
+frames = [
+  "&7Ranks by &#F28C28Pumbo&#FFD54FPerms",
+  "&7Name tags, scoreboard and chat by &#F28C28Tabasco",
+]
+
+# ── The logo ──────────────────────────────────────────────────
+# The logo hops now and then: the same picture one and two pixels higher
+# (images/logo_hop1.png, logo_hop2.png). Seven frames of 100 ms are 700 ms,
+# one frame of logo.
+[logo_hop]
+interval-ms = 100
+frames = ["<img:logo_hop1>", "<img:logo_hop2>", "<img:logo_hop2>", "<img:logo_hop1>", "<img:logo>", "<img:logo_hop1>", "<img:logo>"]
+
+[logo]
+interval-ms = 700
+frames = ["<img:logo>", "<img:logo>", "<img:logo>", "<img:logo>", "<img:logo>", "%animation:logo_hop%"]
+
+# The small pepper of the scoreboard title, the same way.
+[pepper_hop]
+interval-ms = 100
+frames = ["<img:pepper_hop>", "<img:pepper_hop>", "<img:pepper>", "<img:pepper_hop>", "<img:pepper>"]
+
+[pepper]
+interval-ms = 500
+frames = ["<img:pepper>", "<img:pepper>", "<img:pepper>", "<img:pepper>", "<img:pepper>", "<img:pepper>", "<img:pepper>", "<img:pepper>", "%animation:pepper_hop%"]
+
+# ── Rank badges ───────────────────────────────────────────────
+# A light runs over the badge: nine images, shine1 to shine9. Nine frames of
+# 80 ms are 720 ms, one frame of badge_<rank>, which then rests on the plain
+# badge for three frames.
+[shine_owner]
+interval-ms = 80
+frames = ["<img:owner_shine1>", "<img:owner_shine2>", "<img:owner_shine3>", "<img:owner_shine4>", "<img:owner_shine5>", "<img:owner_shine6>", "<img:owner_shine7>", "<img:owner_shine8>", "<img:owner_shine9>"]
+
+[badge_owner]
+interval-ms = 720
+frames = ["%animation:shine_owner%", "<img:owner>", "<img:owner>", "<img:owner>"]
+
+[shine_admin]
+interval-ms = 80
+frames = ["<img:admin_shine1>", "<img:admin_shine2>", "<img:admin_shine3>", "<img:admin_shine4>", "<img:admin_shine5>", "<img:admin_shine6>", "<img:admin_shine7>", "<img:admin_shine8>", "<img:admin_shine9>"]
+
+[badge_admin]
+interval-ms = 720
+frames = ["%animation:shine_admin%", "<img:admin>", "<img:admin>", "<img:admin>"]
+
+[shine_mod]
+interval-ms = 80
+frames = ["<img:mod_shine1>", "<img:mod_shine2>", "<img:mod_shine3>", "<img:mod_shine4>", "<img:mod_shine5>", "<img:mod_shine6>", "<img:mod_shine7>", "<img:mod_shine8>", "<img:mod_shine9>"]
+
+[badge_mod]
+interval-ms = 720
+frames = ["%animation:shine_mod%", "<img:mod>", "<img:mod>", "<img:mod>"]
+
+[shine_vip]
+interval-ms = 80
+frames = ["<img:vip_shine1>", "<img:vip_shine2>", "<img:vip_shine3>", "<img:vip_shine4>", "<img:vip_shine5>", "<img:vip_shine6>", "<img:vip_shine7>", "<img:vip_shine8>", "<img:vip_shine9>"]
+
+[badge_vip]
+interval-ms = 720
+frames = ["%animation:shine_vip%", "<img:vip>", "<img:vip>", "<img:vip>"]
+
+[shine_player]
+interval-ms = 80
+frames = ["<img:player_shine1>", "<img:player_shine2>", "<img:player_shine3>", "<img:player_shine4>", "<img:player_shine5>", "<img:player_shine6>", "<img:player_shine7>", "<img:player_shine8>", "<img:player_shine9>"]
+
+[badge_player]
+interval-ms = 720
+frames = ["%animation:shine_player%", "<img:player>", "<img:player>", "<img:player>"]
+# Name tags change at most once a second: there the badge is brighter for a
+# second in five.
+[badge_tag_owner]
+interval-ms = 1000
+frames = ["<img:owner>", "<img:owner>", "<img:owner>", "<img:owner>", "<img:owner_bright>"]
+
+[badge_tag_admin]
+interval-ms = 1000
+frames = ["<img:admin>", "<img:admin>", "<img:admin>", "<img:admin>", "<img:admin_bright>"]
+
+[badge_tag_mod]
+interval-ms = 1000
+frames = ["<img:mod>", "<img:mod>", "<img:mod>", "<img:mod>", "<img:mod_bright>"]
+
+[badge_tag_vip]
+interval-ms = 1000
+frames = ["<img:vip>", "<img:vip>", "<img:vip>", "<img:vip>", "<img:vip_bright>"]
+
+[badge_tag_player]
+interval-ms = 1000
+frames = ["<img:player>", "<img:player>", "<img:player>", "<img:player>", "<img:player_bright>"]
+
+# ── The crown ─────────────────────────────────────────────────
+# Gold, orange, pink and back; a star twinkles on two frames.
+[crown]
+interval-ms = 200
+frames = ["<img:crown1>", "<img:crown2>", "<img:crown3>", "<img:crown4>", "<img:crown5>", "<img:crown6>", "<img:crown7>", "<img:crown8>", "<img:crown9>", "<img:crown10>", "<img:crown11>", "<img:crown12>"]
+
+# The same for name tags, one frame a second.
+[crown_slow]
+interval-ms = 1000
+frames = ["<img:crown1>", "<img:crown4>", "<img:crown7>", "<img:crown10>"]

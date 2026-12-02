@@ -1,0 +1,56 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · tablist.toml · the player list of the showcase
+#  Apply changes:  /pt reload
+# ══════════════════════════════════════════════════════════════
+
+# The logo is 34 pixels tall and stands on the fourth line: an image grows
+# upward from its line, so three empty lines go before it. &k is the
+# obfuscated style.
+header = [
+  "",
+  "",
+  "",
+  "%animation:logo%",
+  "&8&k||&r %animation:title% &8&k||",
+  "%animation:bar%",
+  "<font:minecraft:uniform>%animation:tips%</font>",
+  "",
+]
+footer = [
+  "",
+  "<font:minecraft:uniform>&7Online &f%pumbotabasco_online%&8/&7%server_max_players%  &8•  &7Ping %condition:ping% &7ms%condition:staff_stats%</font>",
+  "<font:minecraft:uniform>&8up %pumbotabasco_uptime%  •  you %pumbotabasco_time_online%</font>",
+]
+# The badge of the rank with its light, the nick in the look of the player and
+# the crown, all picked in conditions.toml.
+name = "%condition:badge% %condition:nick%%condition:crown%"
+sort-by = "%pumboperms_weight%"   # higher first, then by name
+disabled-worlds = []
+clean-stale-entries = false
+
+# Another look in the nether and in the end; the first design whose condition holds wins.
+[[designs]]
+when = "in_nether"
+header = [
+  "",
+  "",
+  "",
+  "%animation:logo%",
+  "<gradient:#FFB030:#E03020><bold>The Nether</bold></gradient>",
+  "&7Players down here: &f%pumbotabasco_world_online%",
+  "",
+]
+footer = ["", "&#FF5A1F&oCareful, it is hot.  &7Ping %condition:ping% &7ms"]
+
+[[designs]]
+when = "in_end"
+header = [
+  "",
+  "",
+  "",
+  "%animation:logo%",
+  "<gradient:#E0C0FF:#8A5CFF><bold>The End</bold></gradient>",
+  "<font:minecraft:alt>&5the end is near</font>",
+  "",
+]
+footer = ["", "&d&oMind the void.  &7Ping %condition:ping% &7ms"]

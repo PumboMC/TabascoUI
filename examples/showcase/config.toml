@@ -1,0 +1,40 @@
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · config.toml · the showcase
+#  Apply changes:  /pt reload
+#  Each feature has its own file next to this one.
+# ══════════════════════════════════════════════════════════════
+
+language = "en"               # en | pl
+
+# ── Features ──────────────────────────────────────────────────
+[features]
+tablist = true                # header, footer, names, order  (tablist.toml)
+nametags = true               # prefix and suffix above heads  (nametags.toml)
+scoreboard = true             # scoreboard.toml
+chat = true                   # chat format  (chat.toml)
+
+# ── Placeholders (from PumboPerms and PumpkinPIE) ─────────────
+[placeholders]
+refresh-ms = 1000             # how often a value is asked again
+global = []                   # placeholders with one value for all players
+unresolved = "hide"           # a placeholder nobody answers shows nothing
+
+[placeholders.refresh]        # per placeholder, in ms
+player_ping = 5000
+pumboperms_prefix = 5000
+pumboperms_suffix = 5000
+pumboperms_weight = 5000
+pumboperms_group = 5000       # ranks change rarely
+"pumboperms_meta:nickstyle" = 5000
+"pumboperms_meta:namecolor" = 5000
+"pumboperms_meta:crown" = 5000
+player_name = 60000           # nicks do not change
+pumbotabasco_ping = 5000      # PumboTabasco reads pings every 5 s
+
+# ── Images ────────────────────────────────────────────────────
+[resource-pack]
+url = ""                      # where you host pack/pumbotabasco.zip; empty = images off
+
+# ── Performance ───────────────────────────────────────────────
+[performance]
+max-ms-per-tick = 2           # work per tick; the rest waits for the next tick
