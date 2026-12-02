@@ -194,6 +194,12 @@ fn run(server: &Server, line: &str) -> String {
                 "ok".into()
             }
             "perm" => format!("{}", who(arg(0))?.has_permission(arg(1))),
+            // ipc <plugin> <json>: a message of another plugin, and the answer.
+            "ipc" => match ipc::send_ipc_message(arg(0), tail(1).as_bytes()) {
+                Err(()) => format!("no plugin {}", arg(0)),
+                Ok(Err(e)) => format!("handler error: {e}"),
+                Ok(Ok(r)) => String::from_utf8_lossy(&r).into_owned(),
+            },
             // perms <hello|fill player text|info player|bench n>: the native messages of PumboPerms.
             "perms" => {
                 let ask = |v: &Value| -> String {

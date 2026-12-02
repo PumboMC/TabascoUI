@@ -51,8 +51,20 @@ pub struct Player {
 pub enum PlayerEvent {
     Join(Player),
     Leave(Uuid),
-    World { uuid: Uuid, world: String },
-    GameMode { uuid: Uuid, game_mode: GameMode },
+    World {
+        uuid: Uuid,
+        world: String,
+    },
+    GameMode {
+        uuid: Uuid,
+        game_mode: GameMode,
+    },
+    /// Another plugin shows its own action bar to the player: his stays
+    /// unsent for `ms`, then goes at once.
+    ActionBarPause {
+        uuid: Uuid,
+        ms: u64,
+    },
 }
 
 #[cfg(test)]

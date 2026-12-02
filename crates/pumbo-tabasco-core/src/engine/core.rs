@@ -142,6 +142,11 @@ impl Core {
                 p.game_mode = game_mode;
                 self.tell(None, ModuleIn::Player(PlayerChange::GameMode { id, game_mode }));
             }
+            PlayerEvent::ActionBarPause { uuid, ms } => {
+                if let Some(id) = self.roster.id_of(uuid) {
+                    self.view.pause(id, now_ms.saturating_add(ms));
+                }
+            }
         }
     }
 
