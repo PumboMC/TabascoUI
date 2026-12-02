@@ -23,7 +23,8 @@ pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
     let begin = |s: &mut State| {
         *s = State::new(&version);
         s.own = Own::new(&version, loaded_ms, speed);
-        let mut log = files::start(dir, SHIPPED, &mut s.core);
+        let mut log = files::prepare_messages(dir);
+        log.extend(files::start(dir, SHIPPED, &mut s.core));
         // The choices of players come before anyone joins.
         let (hidden, more) = files::load_hidden(dir, toggle::NAMES);
         for (uuid, kind) in hidden {

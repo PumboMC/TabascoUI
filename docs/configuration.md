@@ -95,7 +95,7 @@ A document of another plugin, of another format or with a file PumboTabasco does
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `language` | `"en"` | The language of messages: `en` or `pl`. |
+| `language` | `"en"` | The language of messages: `en` or `pl`. Their texts are in `lang/en.toml` and `lang/pl.toml`, see [Messages](#messages). |
 | `features.tablist` | `true` | Header, footer, names and order in the player list (`tablist.toml`). |
 | `features.nametags` | `true` | Prefix, suffix and the color of the nick above heads (`nametags.toml`). |
 | `features.scoreboard` | `true` | The scoreboard on the right of the screen (`scoreboard.toml`). |
@@ -279,6 +279,19 @@ The private use areas are U+E000–U+F8FF and the planes 15 and 16. Servers draw
 The section sign and control characters never get through. PumboTabasco asks the server for these permissions when a player joins, and again after he writes when the last answer is older than 5 seconds. A player who does not write is not asked. A new permission works from the second message after it.
 
 The message of a player that PumboAuth or PumboFilter holds (not logged in, in the bot check) or that PumboBans has muted goes to that plugin, which keeps it from everyone; see `INTEGRATION.md`.
+
+## Messages
+
+Every message of the plugin is in `lang/en.toml` and `lang/pl.toml`; `language` in `config.toml` picks the file. The first start writes both, with every text in that language: the replies of the commands and the help, the messages every Pumbo plugin shares included. Change a text and run `/pt reload`. A message you leave out of the file, or delete, keeps its built-in text, and `""` turns a message off.
+
+`prefix` starts every reply: `"&#f28c28PumboTabasco &8» "` in the shipped file, and `prefix = ""` gives replies without it. Texts take `&` codes; `{0}`, `{1}`, … are the values of a message and `{nl}` starts a new line.
+
+```toml
+prefix = ""
+command-no-permission = "&cYou can't do that here."
+```
+
+When an update brings new messages, the next start adds them at the end of your file under a comment with the version, and leaves the texts you wrote as they are. A file you never changed follows the new version whole. A key the plugin no longer has, or one with a typo, is a warning in the log at the start and at `/pt reload`. A file with an error works like any other config file: `/pt reload` changes nothing, and a start uses the last file that worked.
 
 ## animations.toml
 

@@ -18,6 +18,9 @@ use crate::pack;
 use crate::template::Template;
 
 pub const CONFIG: &str = "config.toml";
+/// The folder of the message files of the platform (`lang/en.toml`): plain
+/// TOML the platform reads itself, checked here only for its syntax.
+pub const MESSAGES: &str = "lang/";
 
 /// A candidate that passed every check.
 #[derive(Debug)]
@@ -71,6 +74,9 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
             Settings::default()
         }
     };
+    for file in candidate.names().filter(|file| file.starts_with(MESSAGES)) {
+        tree(candidate, file, &mut problems);
+    }
     let animations = tree(candidate, animation::FILE, &mut problems);
     let conditions = tree(candidate, condition::FILE, &mut problems);
     let tables = |tree: &Value| tree.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();

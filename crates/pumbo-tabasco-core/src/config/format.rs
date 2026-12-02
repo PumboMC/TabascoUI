@@ -229,7 +229,8 @@ pub fn lang_text(text: &str) -> Result<String, FormatError> {
     Ok(out)
 }
 
-fn quoted(text: &str) -> String {
+/// `text` in double quotes, as TOML and YAML both read it.
+pub fn quoted(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     for c in serde_json::to_string(text).unwrap_or_default().chars() {
         if matches!(c, '\u{7f}'..='\u{84}' | '\u{86}'..='\u{9f}' | '\u{fffe}' | '\u{ffff}') {

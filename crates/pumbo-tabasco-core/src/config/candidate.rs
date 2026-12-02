@@ -39,6 +39,11 @@ impl Candidate {
         self.files.get(file).map(String::as_str)
     }
 
+    /// The names of the files with a text.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.files.keys().map(String::as_str)
+    }
+
     pub fn images(&self) -> &BTreeSet<String> {
         &self.images
     }

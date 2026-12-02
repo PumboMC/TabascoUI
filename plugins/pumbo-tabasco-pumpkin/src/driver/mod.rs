@@ -26,9 +26,10 @@ pub mod stats;
 pub mod suggestions;
 pub mod waiting;
 
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use pumbo_common::lang::{Bundle, COMMON, Lang};
+use pumbo_common::lang::{self, Bundle, COMMON, Lang};
 use pumbo_tabasco_core::config::format;
 
 /// Name of the plugin on Pumpkin: data folder, permission namespace, `ipc` name.
@@ -60,6 +61,58 @@ pub fn bundles() -> [Bundle; 2] {
 /// The built-in messages in `code` (English where a message has no translation).
 pub fn lang(code: &str) -> Lang {
     Lang::load(&bundles(), code, None).0
+}
+
+/// The messages in `code` with the file of the owner (`lang/<code>.toml` in
+/// the data folder) over the built-in ones, and what in it was not used.
+pub fn lang_with(code: &str, file: Option<&str>) -> (Lang, Vec<String>) {
+    let user = file.map(|text| format::lang_text(text).unwrap_or_default());
+    let (lang, warnings) = Lang::load(&bundles(), code, user.as_deref());
+    (lang, warnings.iter().map(ToString::to_string).collect())
+}
+
+/// The file of the messages in `code` in the data folder.
+pub fn lang_file(code: &str) -> String {
+    format!("lang/{code}.toml")
+}
+
+/// The built-in languages, each with the file of its messages in the data folder.
+pub fn lang_files() -> impl Iterator<Item = (&'static str, String)> {
+    LANG_FILES.iter().map(|(code, _)| (*code, lang_file(code)))
+}
+
+/// The file of the messages of every built-in language, as the first start
+/// writes it: the messages every Pumbo plugin shares, then the own ones, each
+/// in that language where it has one.
+pub fn lang_templates() -> Vec<(String, String)> {
+    LANG_FILES.iter().map(|(code, own)| (lang_file(code), lang_template(code, own))).collect()
+}
+
+/// The top of a file of messages; `{file}` is its name.
+const LANG_HEADER: &str = "\
+# ══════════════════════════════════════════════════════════════
+#  PumboTabasco · {file} · the messages of the plugin
+#  Apply changes:  /pt reload   (which file: language in config.toml)
+#  \"\" turns a message off; prefix = \"\" gives replies without a prefix.
+#  {0}, {1}, … are values and {nl} starts a new line. Messages of a
+#  new version are added at the end of this file.
+# ══════════════════════════════════════════════════════════════
+
+# ── Every Pumbo plugin ────────────────────────────────────────
+";
+
+fn lang_template(code: &str, own: &str) -> String {
+    let mut out = LANG_HEADER.replace("{file}", &lang_file(code));
+    let common = COMMON.file(code).or_else(|| COMMON.files.first().map(|(_, text)| *text)).unwrap_or_default();
+    let shared: BTreeMap<String, String> = lang::parse(common).unwrap_or_default().into_iter().collect();
+    for (key, text) in &shared {
+        out.push_str(&format!("{key} = {}\n", format::quoted(text)));
+    }
+    out.push_str("\n# ── PumboTabasco ─────────────────────────────────────────────\n");
+    let own: Vec<&str> = own.lines().skip_while(|line| line.starts_with('#')).collect();
+    out.push_str(&own.join("\n"));
+    out.push('\n');
+    out
 }
 
 #[cfg(test)]
