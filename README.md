@@ -22,6 +22,8 @@ PumboPerms behind the PumboProx proxy has not passed a live test with PumboTabas
 - [Features](docs/features.md)
 - [Installation](docs/installation.md)
 - [Configuration](docs/configuration.md)
+- [Guides](docs/guides/README.md)
+- [Showcase to copy](examples/showcase/README.md)
 - [Commands](docs/commands.md)
 - [How it works](docs/how-it-works.md)
 - [Test results](docs/test-results.md)

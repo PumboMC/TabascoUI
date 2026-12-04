@@ -2,6 +2,8 @@
 
 The files live in `plugins/data/pumbotabasco/` and are written in [TOML](https://toml.io). Change them and run `/pt reload`. A reload applies all files or none: an error names the file and the key, and the running configuration stays. A key PumboTabasco does not know is a warning in the log.
 
+This page lists every key. The [guides](guides/README.md) show how to build a look with them, and the [showcase](../examples/showcase/README.md) is a whole set of files to copy.
+
 Three rules of TOML matter here:
 
 - Every text stands in quotes. `&` codes, `#`, `%` and `{` need no escaping. A text with a backslash goes in single quotes (`'…'`).
