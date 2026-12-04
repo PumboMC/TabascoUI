@@ -92,7 +92,7 @@ pub fn lang_templates() -> Vec<(String, String)> {
 const LANG_HEADER: &str = "\
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · {file} · the messages of the plugin
-#  Apply changes:  /pt reload   (which file: language in config.toml)
+#  Apply changes:  /ui reload   (which file: language in config.toml)
 #  \"\" turns a message off; prefix = \"\" gives replies without a prefix.
 #  {0}, {1}, … are values and {nl} starts a new line. Messages of a
 #  new version are added at the end of this file.

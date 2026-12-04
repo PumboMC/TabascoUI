@@ -9,7 +9,7 @@ use crate::view::audience::{FIRST, Item, TAGS};
 use crate::view::mirror::line;
 use crate::view::{Op, diff};
 
-/// What waits in one class of the view (`/pt cpu`).
+/// What waits in one class of the view (`/ui cpu`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Backlog {
     pub class: u8,
@@ -83,7 +83,7 @@ impl Core {
     }
 
     /// The player of `uuid`, online or not, hides (`true`) things of `kind`
-    /// or shows them again (`/pt toggle`); the choice is kept by UUID. `false`
+    /// or shows them again (`/ui toggle`); the choice is kept by UUID. `false`
     /// when it was so already. For a player online the change goes out with
     /// the next step: his renders of the modules of that kind and the values
     /// they ask go, or come back.

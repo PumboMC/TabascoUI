@@ -1,4 +1,4 @@
-//! `/pt dump`: what the view sent to a player, next to what the server has on
+//! `/ui dump`: what the view sent to a player, next to what the server has on
 //! the scoreboard of that player.
 
 use std::collections::BTreeSet;

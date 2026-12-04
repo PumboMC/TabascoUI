@@ -54,7 +54,7 @@ pub struct Commands {
 
 impl Default for Commands {
     fn default() -> Self {
-        Commands { aliases: vec!["pt".into()] }
+        Commands { aliases: vec!["ui".into()] }
     }
 }
 
@@ -294,7 +294,7 @@ mod tests {
                 "commands.aliases[6]: 'pf' belongs to PumboFilter, left out; /pumbotabasco works",
             ]
         );
-        assert_eq!(Commands::default().registered(), (vec!["pt".to_string()], Vec::new()));
+        assert_eq!(Commands::default().registered(), (vec!["ui".to_string()], Vec::new()));
         assert_eq!(Commands { aliases: Vec::new() }.registered(), (Vec::new(), Vec::new()));
         // A name left out is a warning: the rest of config.toml applies.
         let candidate = crate::config::candidate::Candidate::from_texts([(

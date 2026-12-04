@@ -97,7 +97,7 @@ A click does something when the player clicks a part of the line:
 | Tag | What a click does |
 | --- | --- |
 | `<click:suggest_command:'/msg {name} '>` | puts the text into the chat box of the player, ready to finish |
-| `<click:run_command:'/pt toggle scoreboard'>` | runs the command as the player who clicks |
+| `<click:run_command:'/ui toggle scoreboard'>` | runs the command as the player who clicks |
 | `<click:copy_to_clipboard:'{name}'>` | copies the text |
 | `<click:open_url:'https://example.com'>` | opens the address, after the game asks; `http` and `https` only |
 | `<insert:{name}>` | on a shift-click, puts the text into the chat box |
@@ -111,7 +111,7 @@ Close them with `</click>` and `</insert>`. A hover and a click go together: say
 A sign that hides and shows the scoreboard of whoever clicks it:
 
 ```
-<hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/pt toggle scoreboard'>&8»</click></hover>
+<hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/ui toggle scoreboard'>&8»</click></hover>
 ```
 
 `run_command` runs with the rights of the player who clicks. A click never gives him a command he may not use.
@@ -124,7 +124,7 @@ Four parts, each with its own hover and click, then the message:
 # chat.toml
 [[formats]]
 when = ""
-format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pumboperms_weight%<br><gray>Groups <white>%pumboperms_groups%<br><br><dark_gray>Click to copy the nick'><click:copy_to_clipboard:'{name}'>%condition:badge_still%</click></hover> <hover:show_text:'<white>{name}<br><gray>Ping <white>%pumbotabasco_ping% ms<br><gray>Online for <white>%pumbotabasco_time_online%<br><gray>World <white>%pumbotabasco_world%<br><br><dark_gray>Click: /msg   Shift-click: insert'><click:suggest_command:'/msg {name} '><insert:{name}>%condition:nick%%condition:crown%</insert></click></hover> <hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/pt toggle scoreboard'>%condition:arrow%</click></hover> &7{message}"
+format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pumboperms_weight%<br><gray>Groups <white>%pumboperms_groups%<br><br><dark_gray>Click to copy the nick'><click:copy_to_clipboard:'{name}'>%condition:badge_still%</click></hover> <hover:show_text:'<white>{name}<br><gray>Ping <white>%pumbotabasco_ping% ms<br><gray>Online for <white>%pumbotabasco_time_online%<br><gray>World <white>%pumbotabasco_world%<br><br><dark_gray>Click: /msg   Shift-click: insert'><click:suggest_command:'/msg {name} '><insert:{name}>%condition:nick%%condition:crown%</insert></click></hover> <hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/ui toggle scoreboard'>%condition:arrow%</click></hover> &7{message}"
 ```
 
 | Part | Shows | Hover | Click |
@@ -134,7 +134,7 @@ format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pum
 | `%condition:arrow%` | `»`, in the color of the world | what the click does | hides or shows the scoreboard |
 | `&7{message}` | the message in gray | | |
 
-A format is one line of the file. To keep it readable, build it part by part: write one part, reload, try it, then add the next. `/pt parse Steve <text>` in the game shows a part with its hover and click before you save it.
+A format is one line of the file. To keep it readable, build it part by part: write one part, reload, try it, then add the next. `/ui parse Steve <text>` in the game shows a part with its hover and click before you save it.
 
 ## Mentions
 

@@ -16,7 +16,7 @@ Without both, texts still work and every placeholder stays as written (`placehol
 
 ### PumboPerms
 
-PumboTabasco sends `{"op":"hello"}` to `pumboperms` one second after it starts, every 10 seconds while PumboPerms is missing, and before its first `fill`. It uses PumboPerms when the answer has `"protocol": 1` and `fill` in `ops`; anything else is one warning in the log, and the keys go through PumpkinPIE until `/pt reload`.
+PumboTabasco sends `{"op":"hello"}` to `pumboperms` one second after it starts, every 10 seconds while PumboPerms is missing, and before its first `fill`. It uses PumboPerms when the answer has `"protocol": 1` and `fill` in `ops`; anything else is one warning in the log, and the keys go through PumpkinPIE until `/ui reload`.
 
 All keys of one player whose time has come go in one message, joined by U+0001:
 
@@ -83,7 +83,7 @@ Any other `op` gets `{"ok":false,"error":"unsupported op"}`.
 ## What PumboTabasco holds on a client
 
 - The player list: header, footer, the name and the order of each entry, and the ping bars, while `features.tablist` is on. A world in `disabled-worlds` of `tablist.toml` keeps what the server sends.
-- On the scoreboard of each player: teams whose names start with `tb_` and objectives `tb_sb`, `tb_sb2`, … They belong to PumboTabasco. The name tag of a player is the team `tb_n` with his nick in lower case (`_2`, `_3` for nicks that differ only by case), on the scoreboard of every Java player. Another plugin should not reset that scoreboard; after such a reset `/pt resync <player>` sends everything again.
+- On the scoreboard of each player: teams whose names start with `tb_` and objectives `tb_sb`, `tb_sb2`, … They belong to PumboTabasco. The name tag of a player is the team `tb_n` with his nick in lower case (`_2`, `_3` for nicks that differ only by case), on the scoreboard of every Java player. Another plugin should not reset that scoreboard; after such a reset `/ui resync <player>` sends everything again.
 
 ### Teams of other plugins and of admins
 
@@ -93,5 +93,5 @@ A client holds a player in one team at a time and drops the connection when a te
 - Every 5 seconds it looks again: a player the other team let go joins his name tag team again.
 - In the player list such a player stands by the name of the other team, not by his nick, among players with the same order.
 - A few microseconds pass between the look and the add. A team that takes the player in at that moment is not seen, and its next `team leave` of him drops the clients that got the add.
-- A team that takes in a player while he is in his name tag team is seen at the next change of that name tag. If it lets him go before that, his name tag stays plain until his texts change or `/pt resync <viewer>`.
+- A team that takes in a player while he is in his name tag team is seen at the next change of that name tag. If it lets him go before that, his name tag stays plain until his texts change or `/ui resync <viewer>`.
 - The entries of scoreboard lines go the same way. Each line is the team `tb_l0` … `tb_l14` with the one entry `§0` … `§e`, on the own scoreboard of the player who sees it. An entry another team holds stays there, its line shows as that team draws it, and it joins its line again within 5 seconds after that team lets it go.

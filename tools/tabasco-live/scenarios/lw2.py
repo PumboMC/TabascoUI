@@ -2,7 +2,7 @@
 # and the shipped files, except that the name tag suffix of every player shows
 # the time he has been online: each name tag changes every second, about 900
 # team updates a second. With `debug.max-us-per-tick = 100` the tick task gets
-# a tenth of a millisecond, so name tags fall behind on purpose. `/pt cpu`
+# a tenth of a millisecond, so name tags fall behind on purpose. `/ui cpu`
 # shows the backlog of class 3 growing while nothing waits in classes 0-2
 # longer than 2 ticks, and a bot that joins meanwhile gets its whole first
 # picture within 2 ticks of its first packet: the name tag teams of all
@@ -10,7 +10,7 @@
 # scoreboard with its lines. A tick is as long as the longest gap between two
 # runs of the tick task that the plugin logged. The own name of the bot in the
 # player list is an entry for the whole world (class 2) and is only reported.
-# Without the key the backlog drains and `/pt dump` finds no difference for
+# Without the key the backlog drains and `/ui dump` finds no difference for
 # three players.
 #
 # The suffix is the own placeholder `%pumbotabasco_time_online%` rather than a
@@ -51,9 +51,9 @@ async def connect(port, name):
 
 
 async def cpu(s):
-    """`/pt cpu` from the console: per class the objects waiting and how long the oldest waits, in s (0 for none)."""
+    """`/ui cpu` from the console: per class the objects waiting and how long the oldest waits, in s (0 for none)."""
     pos = s.mark()
-    await s.cmd('pt cpu')
+    await s.cmd('ui cpu')
     await s.found('Class 3, ', 5, pos)
     text = s.text()[pos:]
     classes = {}
@@ -64,7 +64,7 @@ async def cpu(s):
 
 
 def seconds(age):
-    """`724.0 ms` of `/pt cpu` in seconds; -1 for none."""
+    """`724.0 ms` of `/ui cpu` in seconds; -1 for none."""
     m = re.match(r'([\d.]+) (µs|ms|s)$', age)
     return round(float(m.group(1)) / {'µs': 1e6, 'ms': 1e3, 's': 1}[m.group(2)], 3) if m else -1
 
@@ -135,7 +135,7 @@ async def main():
         # Every name tag changes every second from now on.
         open(os.path.join(data, 'nametags.toml'), 'w').write(NAMETAGS)
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('the name tags of the check are read', await s.found('Configuration reloaded', 10, pos))
         await asyncio.sleep(5)
         calm, _ = await cpu(s)
@@ -143,14 +143,14 @@ async def main():
         # A tenth of a millisecond per tick.
         open(os.path.join(data, 'config.toml'), 'w').write(shipped + DEBUG)
         pos = s.mark()
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         checks.add('debug.max-us-per-tick = 100 is read', await s.found('Configuration reloaded', 10, pos))
         samples = []
         for _ in range(8):
             await asyncio.sleep(1)
             classes, work = await cpu(s)
             samples.append(classes)
-            print(f'  /pt cpu, per class (waiting, the oldest in s): {classes}; work {work}')
+            print(f'  /ui cpu, per class (waiting, the oldest in s): {classes}; work {work}')
         # The count stops near one team per viewer and player; the oldest waits longer every second.
         threes = [c.get(3, (0, 0)) for c in samples]
         counts, ages = [n for n, _ in threes], [a for _, a in threes]
@@ -176,7 +176,7 @@ async def main():
         print(f'  after the join: {classes}')
         # The shipped tick budget again: the backlog drains.
         open(os.path.join(data, 'config.toml'), 'w').write(shipped)
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await asyncio.sleep(6)
         classes, work = await cpu(s)
         print(f'  without the key: {classes}; work {work}')
@@ -185,9 +185,9 @@ async def main():
         same = []
         for name in (NAMES[0], NAMES[15], LATE):
             pos = s.mark()
-            await s.cmd(f'pt dump {name}')
+            await s.cmd(f'ui dump {name}')
             same.append(await s.found('The server has the same.', 5, pos))
-        checks.add(f'/pt dump for three players finds no difference {same}', same == [True, True, True])
+        checks.add(f'/ui dump for three players finds no difference {same}', same == [True, True, True])
         gaps = [int(g) for g in re.findall(r'tick gap max=(\d+) ms', s.text())]
         print(f'  tick gap max over the run: {gaps}')
         flagged = [(b.name, b.violations[:1]) for b in bots if b.violations]

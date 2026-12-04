@@ -73,7 +73,7 @@ impl PermsLink {
             }
             Hello::Other(why) => {
                 let line = format!(
-                    "PumboTabasco: PumboPerms answers in another way ({why}); its placeholders go through PumpkinPIE until /pt reload"
+                    "PumboTabasco: PumboPerms answers in another way ({why}); its placeholders go through PumpkinPIE until /ui reload"
                 );
                 host.log(Level::Warn, &line);
                 Seen::Other(why)
@@ -81,7 +81,7 @@ impl PermsLink {
         };
     }
 
-    /// `/pt reload`: another try with a PumboPerms of another protocol.
+    /// `/ui reload`: another try with a PumboPerms of another protocol.
     pub fn reset(&mut self) {
         if matches!(self.seen, Seen::Other(_)) {
             self.seen = Seen::NotYet;

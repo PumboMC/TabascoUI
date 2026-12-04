@@ -82,7 +82,7 @@ lines = [
   "",
   " &#FFC27A▸ &7Players &f%pumbotabasco_online%&8/&7%server_max_players%",
   "&8&m                            ",
-  "<font:minecraft:uniform>&8/pt toggle scoreboard</font>",
+  "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]
 ```
 
@@ -117,7 +117,7 @@ A line that changes is updated alone; the board never flickers.
 
 ### Let players hide it
 
-`/pt toggle scoreboard` hides the board for the player who types it, and shows it again. The choice lasts across restarts. Tell players about it on the board itself, as the last line above does, or make it a click in chat: see [Chat](chat.md#clicks).
+`/ui toggle scoreboard` hides the board for the player who types it, and shows it again. The choice lasts across restarts. Tell players about it on the board itself, as the last line above does, or make it a click in chat: see [Chat](chat.md#clicks).
 
 ## The player list goes with them
 

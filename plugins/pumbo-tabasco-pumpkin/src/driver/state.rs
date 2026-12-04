@@ -38,7 +38,7 @@ pub struct State {
     pub suggestions: Suggestions,
     /// Members left in a team of another plugin, named in the log once.
     pub left_out: BTreeSet<String>,
-    /// Where the time goes, for `/pt cpu`.
+    /// Where the time goes, for `/ui cpu`.
     pub stats: Stats,
     /// The short names of the command, registered at the start (`commands.aliases`).
     pub aliases: Vec<String>,

@@ -38,7 +38,7 @@ async def main():
         alfa, beta, gamma = bots
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'config.last-good'), recursive=True)[0])
         open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.format(clean='true'))
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         await s.settle()
         # TbBeta travels; TbAlfa leaves the server a second later.
         t0 = now()
@@ -78,7 +78,7 @@ async def main():
         await asyncio.sleep(2)
         # The shipped file: the same stall costs nothing.
         open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.format(clean='false'))
-        await s.cmd('pt reload')
+        await s.cmd('ui reload')
         stall = StallBot('TbStall2', port)
         stall.task = asyncio.ensure_future(stall.run())
         await asyncio.wait_for(stall.in_game.wait(), 60)

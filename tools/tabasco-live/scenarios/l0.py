@@ -1,4 +1,4 @@
-# L0: the plugin loads and `pt version` names the plugin version and the Pumpkin version.
+# L0: the plugin loads and `ui version` names the plugin version and the Pumpkin version.
 import asyncio, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -15,9 +15,9 @@ async def main():
     try:
         checks.add(f'plugin loaded ({plugin})', await s.found(f'Loaded pumbotabasco ({plugin})', 5))
         pos = s.mark()
-        await s.cmd('pt version')
-        checks.add(f'pt version names PumboTabasco {plugin}', await s.found(f'PumboTabasco {plugin}', 10, pos))
-        checks.add(f'pt version names Pumpkin {live.VERSIONS[version]}',
+        await s.cmd('ui version')
+        checks.add(f'ui version names PumboTabasco {plugin}', await s.found(f'PumboTabasco {plugin}', 10, pos))
+        checks.add(f'ui version names Pumpkin {live.VERSIONS[version]}',
                    await s.found(f'Pumpkin {live.VERSIONS[version]}', 10, pos))
     finally:
         checks.add('stop ends the server within 30 s', await s.stop())

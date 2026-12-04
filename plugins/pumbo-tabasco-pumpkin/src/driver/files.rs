@@ -1,8 +1,8 @@
 //! The files of the plugin in its data folder: templates with comments written
 //! on the first start, with an example in `images/` and in `pack/`, a copy of
 //! the last set that worked, the candidate made
-//! of the files and the images, the pack of `/pt pack`, and the documents of
-//! `/pt export` and `/pt import` with the backup an import leaves. A file is
+//! of the files and the images, the pack of `/ui pack`, and the documents of
+//! `/ui export` and `/ui import` with the backup an import leaves. A file is
 //! compared with the copy in `.generated/` byte for byte: one nobody changed
 //! follows a new template, a changed one is kept and the keys it lacks are
 //! named, except in a file of messages (`lang/en.toml`): the messages it
@@ -40,7 +40,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
 type Files = &'static [(&'static str, &'static [u8])];
 
 /// The examples of a new data folder, by folder: what goes into `images/`,
-/// and what `/pt pack` writes to `pack/`.
+/// and what `/ui pack` writes to `pack/`.
 const EXAMPLES: &[(&str, Files)] = &[
     (
         IMAGES,
@@ -57,16 +57,16 @@ const RENAMED: &[(&str, &str)] = &[("sidebar.toml", "scoreboard.toml")];
 
 /// Copies of what the plugin wrote.
 const GENERATED: &str = ".generated";
-/// What players hid (`/pt toggle`): the names of the parts by UUID.
+/// What players hid (`/ui toggle`): the names of the parts by UUID.
 pub const PLAYERS: &str = "data/players.json";
 /// The whole set that worked last.
 const LAST_GOOD: &str = "config.last-good";
 /// The images of the owner: `images/coin.png` is `<img:coin>`.
 const IMAGES: &str = "images";
-/// The pack of `/pt pack`, and the same files loose for a pack of the server's own.
+/// The pack of `/ui pack`, and the same files loose for a pack of the server's own.
 pub const PACK: &str = "pack/pumbotabasco.zip";
 const PACK_FILES: &str = "pack/files";
-/// The documents of `/pt export`, and the ones `/pt import` reads.
+/// The documents of `/ui export`, and the ones `/ui import` reads.
 const EXPORT: &str = "export";
 const IMPORT: &str = "import";
 /// The files an import replaced, a folder per import.
@@ -276,7 +276,7 @@ pub fn image_names(dir: &Path) -> Vec<String> {
     pngs(dir).map(|images| images.into_keys().collect()).unwrap_or_default()
 }
 
-/// The images with their bytes, for `/pt pack`.
+/// The images with their bytes, for `/ui pack`.
 pub fn images(dir: &Path) -> io::Result<BTreeMap<String, Vec<u8>>> {
     pngs(dir)?.into_iter().map(|(name, path)| Ok((name, fs::read(path)?))).collect()
 }
@@ -323,7 +323,7 @@ fn free(folder: &Path, name: &str, ext: &str) -> String {
         .unwrap_or_else(|| format!("{name}{ext}"))
 }
 
-/// Writes a document of `/pt export` as `export/pumbotabasco-<time>.json`
+/// Writes a document of `/ui export` as `export/pumbotabasco-<time>.json`
 /// and gives that path; a half written file never takes the name.
 pub fn write_export(dir: &Path, document: &Value, now_ms: u64) -> io::Result<String> {
     let folder = dir.join(EXPORT);
@@ -431,7 +431,7 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         && core.commit(good).is_ok()
     {
         let line = format!(
-            "PumboTabasco started with the last files that worked, from {LAST_GOOD}/; fix the files and use /pt reload"
+            "PumboTabasco started with the last files that worked, from {LAST_GOOD}/; fix the files and use /ui reload"
         );
         log.push((Level::Warn, line));
         return log;
@@ -456,12 +456,12 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         }
     }
     for file in broken {
-        log.push((Level::Warn, format!("PumboTabasco: {file} has an error, its feature is off until /pt reload")));
+        log.push((Level::Warn, format!("PumboTabasco: {file} has an error, its feature is off until /ui reload")));
     }
     log
 }
 
-/// The kept choices to hide (`/pt toggle`), by the names of `names`. A file
+/// The kept choices to hide (`/ui toggle`), by the names of `names`. A file
 /// that is no JSON object is moved to `players.json.broken` and named in the
 /// log, so the next choice does not lose it in silence.
 pub fn load_hidden(dir: &Path, names: &[(&str, Kind)]) -> (Vec<(Uuid, Kind)>, Log) {
@@ -505,7 +505,7 @@ pub fn save_hidden(dir: &Path, hidden: &[(Uuid, Kind)], names: &[(&str, Kind)]) 
     fs::rename(&new, &path)
 }
 
-/// `/pt reload`: the files as they are now; a set with an error changes nothing.
+/// `/ui reload`: the files as they are now; a set with an error changes nothing.
 pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(Summary, Log), Vec<Problem>> {
     let (files, unreadable) = candidate(dir, shipped);
     if !unreadable.is_empty() {
@@ -715,11 +715,11 @@ mod tests {
         start(&dir, SHIPPED, &mut core);
         let heart = fs::read(dir.join("images/heart.png")).unwrap_or_default();
         let pack = pumbo_tabasco_core::pack::build(&[("heart".to_string(), heart)].into());
-        assert_eq!(pack.map(|p| p.warnings), Ok(Vec::new()), "an image /pt pack takes as it is");
+        assert_eq!(pack.map(|p| p.warnings), Ok(Vec::new()), "an image /ui pack takes as it is");
         assert_eq!(image_names(&dir), ["heart"]);
         for readme in ["images/README.txt", "pack/README.txt"] {
             let text = fs::read_to_string(dir.join(readme)).unwrap_or_default();
-            assert!(text.contains("/pt pack") && text.contains("resource-pack.url"), "{readme}: {text}");
+            assert!(text.contains("/ui pack") && text.contains("resource-pack.url"), "{readme}: {text}");
         }
         fs::remove_file(dir.join("images/heart.png")).expect("removed");
         fs::remove_dir_all(dir.join("pack")).expect("removed");
@@ -796,7 +796,7 @@ mod tests {
         let (summary, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");
         assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 1, "{log:?}");
         assert_eq!(named(&log, "features.sidebar", "features.scoreboard"), 1, "{log:?}");
-        assert_eq!(summary.warnings.len(), 2, "both count in the reply of /pt reload: {:?}", summary.warnings);
+        assert_eq!(summary.warnings.len(), 2, "both count in the reply of /ui reload: {:?}", summary.warnings);
         // Without the old file nothing is said about it.
         fs::remove_file(dir.join("sidebar.toml")).expect("removed");
         let (_, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");

@@ -1,7 +1,7 @@
 # L-W1: 30 bots for 5 minutes with joins, leaves and world changes on a server
 # with PumboPerms and PumpkinPIE and the shipped files. No packet a vanilla
 # client rejects, the tick task never stalls, and at the end every bot sees
-# the right name with its rank for every player of its world; `/pt dump` for
+# the right name with its rank for every player of its world; `/ui dump` for
 # three players finds no difference to the server.
 #
 # Pumpkin 0.2.1 sometimes never finishes a teleport into the nether while it
@@ -127,9 +127,9 @@ async def main():
         same = []
         for name in list(ok)[:3]:
             pos = s.mark()
-            await s.cmd(f'pt dump {name}')
+            await s.cmd(f'ui dump {name}')
             same.append(await s.found('The server has the same.', 5, pos))
-        checks.add(f'/pt dump for three players finds no difference {same}', same == [True, True, True])
+        checks.add(f'/ui dump for three players finds no difference {same}', same == [True, True, True])
         flagged = [(b.name, b.violations[:1]) for b in EVERY if b.violations]
         checks.add(f'no packet a vanilla client rejects {flagged[:3]}', not flagged)
         dropped = [(b.name, b.closed) for b in ok.values() if b.closed]

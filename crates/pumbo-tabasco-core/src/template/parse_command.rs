@@ -1,4 +1,4 @@
-//! `/pt parse <player> <text>`: a text the way a player would see it, and the
+//! `/ui parse <player> <text>`: a text the way a player would see it, and the
 //! placeholders nobody answered. The driver asks the sources once, outside the
 //! table of values, so the command changes nothing the players see.
 

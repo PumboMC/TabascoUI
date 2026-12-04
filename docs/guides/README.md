@@ -17,13 +17,13 @@ The examples come from one working set of files, the [showcase](../../examples/s
 ## How you work
 
 1. Change a text in a file in `plugins/data/pumbotabasco/`.
-2. Run `/pt reload`. The new texts show at once, without a restart.
+2. Run `/ui reload`. The new texts show at once, without a restart.
 3. If the reload names an error, nothing changed: fix the file and key it names and reload again.
 
-`/pt parse <player> <text>` shows a text the way that player sees it, before you put it into a file:
+`/ui parse <player> <text>` shows a text the way that player sees it, before you put it into a file:
 
 ```
-/pt parse Steve &7Ping: %condition:ping% &7ms
+/ui parse Steve &7Ping: %condition:ping% &7ms
 ```
 
 It fills in placeholders, shows the frame of an animation at that moment and the outcome of a condition for that player, and lists the placeholders nobody answered. It shows a text without its images.
@@ -55,7 +55,7 @@ Three rules save time:
 
 The header, the footer and the scoreboard are drawn for one player. An animation there costs one small update for each player who sees it.
 
-The name of a player in the list and his name tag are the same for everyone who sees him. Each change goes to all of them, so with 100 players one new frame in every name is 100 times 100 updates. The reload warns when such a text changes more often than every 5 seconds, and a name tag changes at most once a second on a client whatever you write. PumboTabasco never lets this slow the server: it works for at most `performance.max-ms-per-tick` in a tick and lets name tags fall behind first. `/pt cpu` shows what waits.
+The name of a player in the list and his name tag are the same for everyone who sees him. Each change goes to all of them, so with 100 players one new frame in every name is 100 times 100 updates. The reload warns when such a text changes more often than every 5 seconds, and a name tag changes at most once a second on a client whatever you write. PumboTabasco never lets this slow the server: it works for at most `performance.max-ms-per-tick` in a tick and lets name tags fall behind first. `/ui cpu` shows what waits.
 
 So put the fast animations into the header, the footer and the scoreboard, and keep names and name tags calm on a big server.
 
@@ -65,10 +65,10 @@ So put the fast animations into the header, the footer and the scoreboard, and k
 | --- | --- | --- |
 | An empty box where an image should be | the player has no pack, or an old one | check the three keys in `pumpkin.toml`, the file at the address and its `sha1`; the player has to accept the pack |
 | Nothing where an image should be | `resource-pack.url` in `config.toml` is empty | put the address there and reload |
-| The wrong image | `images/` changed after the last `/pt pack` | run `/pt pack`, host the new file, set the new `sha1`, restart |
-| `%something%` as written | nobody answers this placeholder | check the spelling with `/pt parse`; a placeholder of PumpkinPIE needs PumpkinPIE |
+| The wrong image | `images/` changed after the last `/ui pack` | run `/ui pack`, host the new file, set the new `sha1`, restart |
+| `%something%` as written | nobody answers this placeholder | check the spelling with `/ui parse`; a placeholder of PumpkinPIE needs PumpkinPIE |
 | `<red>` or `<img:coin>` as written | the tag came from a value, or the client would refuse it | write tags in your files; read the warning of the reload |
 | `&7` as written inside a hover | a code inside a tag | write `<gray>` there |
 | `{name}` as written | this text has no such slot | the scoreboard, the header and the footer have no `{name}`; use `%player_name%` of PumpkinPIE |
 | An animation that does not move in a name tag | name tags change at most once a second | use an interval of 1000 ms or more there |
-| A text that does not show at all | a value in it has no answer yet | wait a second; then check with `/pt parse` |
+| A text that does not show at all | a value in it has no answer yet | wait a second; then check with `/ui parse` |

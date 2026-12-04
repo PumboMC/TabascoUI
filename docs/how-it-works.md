@@ -27,7 +27,7 @@ Pumpkin keeps one player list per world. The name and the order of an entry are 
 - **Ping.** The server sends the ping of a player only with its entry. PumboTabasco checks it every 5 seconds.
 - **Old entries.** A player who changes world keeps the entries of the old world until he reconnects; a player of the old world who leaves stays in his list. PumboTabasco leaves them unless `clean-stale-entries` is on: the only call that removes an entry waits for the client and could hold up every plugin. A fix in Pumpkin is on its way.
 
-`/pt version` lists the workarounds the running Pumpkin needs. A Pumpkin version no live test saw gets the workarounds of the newest version that one did, with one line in the log.
+`/ui version` lists the workarounds the running Pumpkin needs. A Pumpkin version no live test saw gets the workarounds of the newest version that one did, with one line in the log.
 
 The client shows at most 80 entries; in a bigger world the order decides who you see.
 
@@ -37,11 +37,11 @@ Pumpkin gives every player a scoreboard of his own. PumboTabasco keeps its name 
 
 ## Work under load
 
-Work waits in four classes, the first one first: what a player gets when he joins, the screen of each player, names in the list, and name tags. When there is more work than time, name tags fall behind first. A joining player gets what is there at once, in the run of the join itself, and his own header, scoreboard and name tag, which wait for his values, as soon as they come. `/pt cpu` shows the classes.
+Work waits in four classes, the first one first: what a player gets when he joins, the screen of each player, names in the list, and name tags. When there is more work than time, name tags fall behind first. A joining player gets what is there at once, in the run of the join itself, and his own header, scoreboard and name tag, which wait for his values, as soon as they come. `/ui cpu` shows the classes.
 
 ## Reloads
 
-`/pt reload` builds the new state next to the old one. Each player keeps what he sees until every text of the new state has its values, at most 2 seconds, and then gets only the difference. Reloading the same files sends nothing. `/pt import` checks the document the same way before it writes a file, then reads the written files like a reload.
+`/ui reload` builds the new state next to the old one. Each player keeps what he sees until every text of the new state has its values, at most 2 seconds, and then gets only the difference. Reloading the same files sends nothing. `/ui import` checks the document the same way before it writes a file, then reads the written files like a reload.
 
 ## Loading and unloading
 

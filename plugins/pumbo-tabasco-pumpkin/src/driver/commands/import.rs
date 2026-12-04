@@ -1,7 +1,7 @@
-//! `/pt import <file>`: a document of `/pt export` from `import/`
+//! `/ui import <file>`: a document of `/ui export` from `import/`
 //! (`ARCHITEKTURA` §8.5). It is checked whole first; then the files it
 //! replaces go to `backup/<time>/`, the new ones are written with the comments
-//! of their schema, and they are read like `/pt reload` reads them.
+//! of their schema, and they are read like `/ui reload` reads them.
 
 use std::cell::RefCell;
 use std::io;
@@ -98,7 +98,7 @@ mod tests {
         reply.plain().lines().map(String::from).collect()
     }
 
-    /// `/pt export`: the document it wrote.
+    /// `/ui export`: the document it wrote.
     fn export(stack: &mut Stack, dir: &Path) -> Value {
         let reply = run(stack, dir, "export");
         let path = reply.iter().find_map(|l| l.split_whitespace().find(|w| w.starts_with("export/"))).expect("a path");

@@ -53,10 +53,17 @@ impl Plugin for PumboTabasco {
             STATE.with(|state| pump::tick(state, &mut WitHost::new(&server)));
         });
         let pumpkin = server.get_sys_info().pumpkin_version;
+        // The short names the start registered, which an older config.toml may still give as /pt.
+        let aliases = STATE.with(|state| {
+            state
+                .try_borrow()
+                .map(|s| s.aliases.iter().map(|a| format!(", /{a}")).collect::<String>())
+                .unwrap_or_default()
+        });
         log(
             LogLevel::Info,
             &format!(
-                "PumboTabasco {} loaded on Pumpkin {pumpkin} (commands /pumbotabasco, /pt)",
+                "PumboTabasco {} loaded on Pumpkin {pumpkin} (commands /pumbotabasco{aliases})",
                 env!("CARGO_PKG_VERSION")
             ),
         );

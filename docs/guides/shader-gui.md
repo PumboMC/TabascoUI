@@ -1,11 +1,11 @@
 # A GUI of your own with a shader
 
 > [!WARNING]
-> Advanced, and for players on Minecraft 26.3 only. The pack on this page replaces a shader of the game. That shader is not a stable part of the game: a new version can change it, and then the pack has to be written again. A shader with a mistake can make the game refuse the whole pack, images included. Try it on a test server first, and keep the plain pack of `/pt pack` at hand.
+> Advanced, and for players on Minecraft 26.3 only. The pack on this page replaces a shader of the game. That shader is not a stable part of the game: a new version can change it, and then the pack has to be written again. A shader with a mistake can make the game refuse the whole pack, images included. Try it on a test server first, and keep the plain pack of `/ui pack` at hand.
 
 The dark boxes behind the player list, the scoreboard and the chat lines are drawn by the game. No plugin can change them. A resource pack can: the game paints every plain rectangle of its GUI with one small program, the shader `core/gui`, and a pack may bring its own.
 
-PumboTabasco does not build this pack. You build it by hand, from the images of `/pt pack` and two shader files. The texts stay as they are: the shader only changes what is behind them, and the game still decides how big each box is, so a panel grows with the number of players by itself.
+PumboTabasco does not build this pack. You build it by hand, from the images of `/ui pack` and two shader files. The texts stay as they are: the shader only changes what is behind them, and the game still decides how big each box is, so a panel grows with the number of players by itself.
 
 [`examples/shader-gui/`](../../examples/shader-gui/) holds the shaders of the showcase, in two styles:
 
@@ -19,7 +19,7 @@ The lava style ran in the game on 26.3 (macOS, OpenGL). The transparent style is
 
 ## Build the pack
 
-You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-and-host-it) up to `/pt pack`. Next to `pack/pumbotabasco.zip` it writes the same files loose, into `pack/files/`.
+You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-and-host-it) up to `/ui pack`. Next to `pack/pumbotabasco.zip` it writes the same files loose, into `pack/files/`.
 
 1. Make a folder for your pack, outside the data folder of the plugin, and copy the content of `pack/files/` into it:
 
@@ -77,7 +77,7 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-
 
 `resource-pack.url` in `config.toml` of PumboTabasco must not be empty, or images are off. Put the same address there.
 
-After every change in `images/`: run `/pt pack`, copy `assets/pumbotabasco/` from `pack/files/` into `my-pack` again (keep your own `pack.mcmeta`), then repeat steps 4 to 6.
+After every change in `images/`: run `/ui pack`, copy `assets/pumbotabasco/` from `pack/files/` into `my-pack` again (keep your own `pack.mcmeta`), then repeat steps 4 to 6.
 
 ## Take it out again
 

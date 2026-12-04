@@ -17,7 +17,7 @@ use super::host_wit::WitHost;
 use super::plugin::STATE;
 use crate::driver::commands;
 
-/// The node of both commands, and the node of `/pt toggle`: every player
+/// The node of both commands, and the node of `/ui toggle`: every player
 /// has them, since every player may hide a part of his own screen.
 const NODE: &str = "pumbotabasco:command";
 const TOGGLE: &str = "pumbotabasco:toggle";

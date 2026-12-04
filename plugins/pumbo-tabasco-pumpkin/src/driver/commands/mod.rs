@@ -161,7 +161,7 @@ mod tests {
         stack
     }
 
-    /// `/pt <words>` of the console, or of the player `nick` with every node; the reply as text.
+    /// `/ui <words>` of the console, or of the player `nick` with every node; the reply as text.
     fn pt(stack: &mut Stack, dir: &Path, nick: Option<&str>, words: &str) -> String {
         let lang = language(&stack.state);
         let sender = Sender {
@@ -218,10 +218,10 @@ mod tests {
         let stack = started(&dir);
         let now = std::fs::read_to_string(dir.join("lang/en.toml")).expect("there");
         assert!(now.starts_with(old.trim_end()), "{now}");
-        assert!(now.ends_with("toggle-console = \"Name the player: /pt toggle <what> <player>\"\n"), "{now}");
+        assert!(now.ends_with("toggle-console = \"Name the player: /ui toggle <what> <player>\"\n"), "{now}");
         let lang = language(&stack.state);
         assert_eq!(lang.get("command-reloaded"), "Done, boss.");
-        assert_eq!(lang.get("toggle-console"), "Name the player: /pt toggle <what> <player>");
+        assert_eq!(lang.get("toggle-console"), "Name the player: /ui toggle <what> <player>");
         let log: Vec<&str> = stack.host.log.iter().map(|(_, line)| line.as_str()).collect();
         assert!(log.contains(&"PumboTabasco added the new messages toggle-console to lang/en.toml"), "{log:?}");
         assert!(
@@ -240,22 +240,22 @@ mod tests {
         let mut stack = started(&dir);
         let header =
             |stack: &mut Stack| pt(stack, &dir, Some("Alfa"), "").lines().next().unwrap_or_default().to_string();
-        assert_eq!(stack.state.borrow().aliases, ["pt"]);
-        assert!(header(&mut stack).ends_with("/pumbotabasco /pt"), "{}", header(&mut stack));
+        assert_eq!(stack.state.borrow().aliases, ["ui"]);
+        assert!(header(&mut stack).ends_with("/pumbotabasco /ui"), "{}", header(&mut stack));
         let config = dir.join("config.toml");
         let shipped = std::fs::read_to_string(&config).expect("written on the first start");
-        let edited = shipped.replace("aliases = [\"pt\"]", "aliases = [\"tab\", \"Tab\", \"tab\"]");
+        let edited = shipped.replace("aliases = [\"ui\"]", "aliases = [\"tab\", \"Tab\", \"tab\"]");
         assert_ne!(edited, shipped);
         std::fs::write(&config, edited).expect("written");
         // Every reload until the restart says so, and the commands stay.
-        let later = "commands.aliases: the new list applies after a server restart; until then: /pumbotabasco /pt";
+        let later = "commands.aliases: the new list applies after a server restart; until then: /pumbotabasco /ui";
         let said = |stack: &Stack| stack.host.log.iter().filter(|(_, line)| line.ends_with(later)).count();
         for times in 1..=2 {
             assert!(pt(&mut stack, &dir, None, "reload").contains("reloaded"));
             assert_eq!(said(&stack), times, "{:?}", stack.host.log);
         }
-        assert_eq!(stack.state.borrow().aliases, ["pt"]);
-        assert!(header(&mut stack).ends_with("/pumbotabasco /pt"));
+        assert_eq!(stack.state.borrow().aliases, ["ui"]);
+        assert!(header(&mut stack).ends_with("/pumbotabasco /ui"));
         // The next start registers the new list, without the names left out.
         let mut again = started(&dir);
         assert_eq!(again.state.borrow().aliases, ["tab"]);

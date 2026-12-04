@@ -39,7 +39,7 @@ pub struct Core {
     /// Lines for the log, and the placeholders they named.
     pub(super) notes: Vec<String>,
     pub(super) logged: std::collections::BTreeSet<String>,
-    /// Renders of watched templates since the start, for `/pt cpu`.
+    /// Renders of watched templates since the start, for `/ui cpu`.
     pub(super) renders: std::cell::Cell<u64>,
     /// The section of each module file in the running configuration.
     pub(super) sections: BTreeMap<&'static str, serde_json::Value>,
@@ -47,7 +47,7 @@ pub struct Core {
     pub(super) delivered: Option<Lines>,
     /// The rights the modules need for every player (`Module::rights`).
     pub(super) rights: Vec<String>,
-    /// The candidate of the running configuration, for `/pt export`.
+    /// The candidate of the running configuration, for `/ui export`.
     pub(super) running: crate::api::config::Candidate,
 }
 
@@ -90,7 +90,7 @@ impl Core {
         self.sections.get(file)
     }
 
-    /// The animations and conditions of the running configuration, for `/pt parse`.
+    /// The animations and conditions of the running configuration, for `/ui parse`.
     pub fn derived(&self) -> &Derived {
         &self.derived
     }

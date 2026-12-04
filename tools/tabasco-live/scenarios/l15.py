@@ -91,8 +91,8 @@ async def run(checks, version, port, work, tabasco_first):
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
         open(os.path.join(data, 'config.toml'), 'w').write(SHIPPED.replace('chat = false', 'chat = true '))
         pos = s.mark()
-        await s.cmd('pt reload')
-        checks.add(f'{tag}: chat turned on with /pt reload', await s.found('Configuration reloaded', 5, pos))
+        await s.cmd('ui reload')
+        checks.add(f'{tag}: chat turned on with /ui reload', await s.found('Configuration reloaded', 5, pos))
 
         bots = await join(port, *FREE, 'TbGamma')
         alfa, beta, delta, echo, gamma = bots

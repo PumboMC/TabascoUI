@@ -105,9 +105,9 @@ async def main():
         await returns(checks, s, bots, ['TbBeta', 'TbGamma'], 'team empty red')
         await s.cmd('team remove red')
         pos = s.mark()
-        await s.cmd('pt dump TbBeta')
+        await s.cmd('ui dump TbBeta')
         same = await s.found('The server has the same.', 5, pos)
-        checks.add(f'/pt dump finds no difference {s.lines_since(pos, "holds|server")[-2:]}', same)
+        checks.add(f'/ui dump finds no difference {s.lines_since(pos, "holds|server")[-2:]}', same)
         checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
         for b in bots:
             for v in b.violations:

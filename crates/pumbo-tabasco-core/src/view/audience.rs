@@ -258,7 +258,7 @@ impl View {
     }
 
     /// The client of `id` shows or hides things of `kind` from now on
-    /// (`/pt toggle`): they go again.
+    /// (`/ui toggle`): they go again.
     pub fn again(&mut self, id: PlayerId, kind: Kind) {
         for key in [ObjectKey::HeaderFooter, ObjectKey::Scoreboard, ObjectKey::ActionBar] {
             if let Some(item) = Item::of(key, id).filter(|_| key.kind() == kind) {
@@ -449,7 +449,7 @@ impl View {
             client.fresh = false;
         }
         let mirror = &mut client.mirror;
-        // What a player hid (`/pt toggle`) his client does not show.
+        // What a player hid (`/ui toggle`) his client does not show.
         let shown = |key: ObjectKey, v: PlayerId| find(wanted, key, v).filter(|_| !roster.hides(v, key.kind()));
         match item {
             Item::Header(v) => {

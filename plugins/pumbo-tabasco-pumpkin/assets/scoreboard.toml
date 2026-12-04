@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · scoreboard.toml · the board on the right of the screen
-#  Apply changes:  /pt reload
+#  Apply changes:  /ui reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
 

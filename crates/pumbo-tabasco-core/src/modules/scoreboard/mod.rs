@@ -73,7 +73,7 @@ impl Module for Scoreboard {
         config.boards.iter().enumerate().map(|(b, board)| (format!("boards[{b}].when"), board.when.clone())).collect()
     }
 
-    /// A player may hide it (`/pt toggle scoreboard`).
+    /// A player may hide it (`/ui toggle scoreboard`).
     fn toggle(&self) -> Option<Kind> {
         Some(Kind::Scoreboard)
     }

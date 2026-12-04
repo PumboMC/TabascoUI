@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · tablist.toml · the player list
-#  Apply changes:  /pt reload
+#  Apply changes:  /ui reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
 

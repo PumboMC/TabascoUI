@@ -33,7 +33,7 @@ Alfa: §2 joins tb_l2
 ## a new rank for Alfa
 Alfa: update tb_l0 "Rank: [Mod] "
 Alfa: §0 joins tb_l0
-## /pt reload with a new title and two lines
+## /ui reload with a new title and two lines
 Alfa: title of tb_sb "Lobby"
 Alfa: update tb_l1 "See you"
 Alfa: §1 joins tb_l1

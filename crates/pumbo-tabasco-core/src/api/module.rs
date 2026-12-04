@@ -47,7 +47,7 @@ pub trait Module: Debug {
         Vec::new()
     }
 
-    /// The kind of object a player may hide with `/pt toggle`. While he hides
+    /// The kind of object a player may hide with `/ui toggle`. While he hides
     /// it, the core renders no watch of the module for him, asks none of its
     /// values for him, and his client shows none of it.
     fn toggle(&self) -> Option<Kind> {

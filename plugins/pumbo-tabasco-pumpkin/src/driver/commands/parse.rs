@@ -1,4 +1,4 @@
-//! `/pt parse <player> <text>`: the text the way the player sees it, with the
+//! `/ui parse <player> <text>`: the text the way the player sees it, with the
 //! values of PumboPerms and PumpkinPIE asked once, and what nobody answered.
 //! A player who asks gets the text as its own system message, so its colors,
 //! font, clicks and hovers are the ones a player would get.

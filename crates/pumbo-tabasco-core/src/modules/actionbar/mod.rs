@@ -61,7 +61,7 @@ impl Module for Actionbar {
         config.bars.iter().enumerate().map(|(b, bar)| (format!("bars[{b}].when"), bar.when.clone())).collect()
     }
 
-    /// A player may hide it (`/pt toggle actionbar`).
+    /// A player may hide it (`/ui toggle actionbar`).
     fn toggle(&self) -> Option<Kind> {
         Some(Kind::ActionBar)
     }
