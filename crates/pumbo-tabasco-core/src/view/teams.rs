@@ -29,7 +29,7 @@ struct Held {
 
 fn digest(tag: &Tag) -> u64 {
     let mut hasher = DefaultHasher::new();
-    (tag.prefix.markup(), tag.suffix.markup(), tag.color).hash(&mut hasher);
+    (tag.prefix.digest(), tag.suffix.digest(), tag.color).hash(&mut hasher);
     hasher.finish()
 }
 

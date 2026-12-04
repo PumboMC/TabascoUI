@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
+use std::hash::Hasher;
 
 use crate::api::Text;
 
@@ -56,11 +56,12 @@ impl Mirror {
     }
 }
 
-/// The digest of texts; equal markup is an equal text.
+/// The digest of texts, from the digest each text has; equal markup is an
+/// equal text.
 pub fn digest(texts: &[&Text]) -> u64 {
     let mut hasher = DefaultHasher::new();
     for text in texts {
-        text.markup().hash(&mut hasher);
+        hasher.write_u64(text.digest());
     }
     hasher.finish()
 }
