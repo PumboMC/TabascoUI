@@ -23,7 +23,7 @@ impl Tablist {
     pub(super) fn show_name(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
         let scope = Scope::Target(id);
         let disabled = self.players.get(&id).is_some_and(|p| self.config.disabled(&p.world));
-        match self.lines.get(&(NAME, scope)) {
+        match self.lines.get(&(scope, NAME)) {
             Some(text) if !disabled => out.push(ModuleOut::Put { object: Object::TabName(text.clone()), scope }),
             _ => out.push(ModuleOut::Drop { key: ObjectKey::TabName, scope }),
         }
