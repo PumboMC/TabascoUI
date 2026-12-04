@@ -33,3 +33,8 @@ url = ""                      # where you host pack/pumbotabasco.zip; empty = im
 # ── Performance ───────────────────────────────────────────────
 [performance]
 max-ms-per-tick = 2           # work per tick; the rest waits for the next tick
+
+# ── Commands ──────────────────────────────────────────────────
+[commands]
+aliases = ["pt"]              # short names of /pumbotabasco, which always works; [] = none
+                              # a change applies after a server restart

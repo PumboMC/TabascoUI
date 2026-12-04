@@ -109,6 +109,7 @@ A document of another plugin, of another format or with a file PumboTabasco does
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | How often single placeholders are asked again, in milliseconds. |
 | `resource-pack.url` | `""` | Where you host `pack/pumbotabasco.zip`, the pack of the images. Empty: images show nothing. See [Images](#images). |
 | `performance.max-ms-per-tick` | `2` | Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick. `/pt cpu` shows where the time goes. |
+| `commands.aliases` | `["pt"]` | Short names of `/pumbotabasco`. Change the list or clear it; `/pumbotabasco` always works. A name is lowercase letters and digits; one with other characters, `pumbotabasco` itself, a name given twice and a name of a command of Pumpkin or of another Pumbo plugin are left out with a warning. Pumpkin does not tell which commands other plugins registered, so do not use their names here. A change applies after a server restart: until then `/pt reload` keeps the commands of the start and says so in a warning. |
 
 Switching `features.tablist` off and reloading gives every player the list the server sends.
 

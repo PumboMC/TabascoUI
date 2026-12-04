@@ -25,6 +25,8 @@ pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
         s.own = Own::new(&version, loaded_ms, speed);
         let mut log = files::prepare_messages(dir);
         log.extend(files::start(dir, SHIPPED, &mut s.core));
+        // Registered once (`wit::commands`): a change waits for the next start.
+        s.aliases = s.core.settings().commands.registered().0;
         // The choices of players come before anyone joins.
         let (hidden, more) = files::load_hidden(dir, toggle::NAMES);
         for (uuid, kind) in hidden {

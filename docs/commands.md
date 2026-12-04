@@ -1,6 +1,6 @@
 # Commands
 
-`/pt` is short for `/pumbotabasco`. `/pt` alone lists the commands you may use.
+`/pt` is short for `/pumbotabasco`. `/pt` alone lists the commands you may use. The short names come from `commands.aliases` in `config.toml`: change the list or clear it, `/pumbotabasco` always works. A change applies after a server restart; see [config.toml](configuration.md#configtoml).
 
 | Command | What it does | Permission |
 | --- | --- | --- |

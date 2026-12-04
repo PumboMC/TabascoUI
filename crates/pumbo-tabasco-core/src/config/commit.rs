@@ -58,6 +58,10 @@ pub fn settings(candidate: &Candidate) -> Result<(Settings, Vec<Problem>), Vec<P
     let (settings, mut problems) = read::<Settings>(CONFIG, text)?;
     let errors = settings.problems().into_iter().map(|(key, message)| error(CONFIG, key, message, None));
     problems.extend(errors);
+    let (_, left_out) = settings.commands.registered();
+    problems.extend(
+        left_out.into_iter().map(|(key, message)| Problem { warning: true, ..error(CONFIG, key, message, None) }),
+    );
     if problems.iter().any(|p| !p.warning) { Err(problems) } else { Ok((settings, problems)) }
 }
 

@@ -40,6 +40,8 @@ pub struct State {
     pub left_out: BTreeSet<String>,
     /// Where the time goes, for `/pt cpu`.
     pub stats: Stats,
+    /// The short names of the command, registered at the start (`commands.aliases`).
+    pub aliases: Vec<String>,
 }
 
 impl State {
@@ -58,6 +60,7 @@ impl State {
             suggestions: Suggestions::default(),
             left_out: BTreeSet::new(),
             stats: Stats::default(),
+            aliases: Vec::new(),
         }
     }
 }

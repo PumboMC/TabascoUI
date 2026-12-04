@@ -1,8 +1,9 @@
-//! `/pumbotabasco` and `/pt`: registration with Pumpkin and the reply. What a
-//! command does is decided in `driver::commands`.
+//! `/pumbotabasco` and its short names: registration with Pumpkin and the
+//! reply. What a command does is decided in `driver::commands`.
 
 use pumbo_common::rich::{Click, Segment, Text};
 use pumbo_common::text::{Color, Named};
+use pumbo_tabasco_core::config::types::COMMAND;
 use pumpkin_plugin_api::command::{
     Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, ConsumedArgs, StringType,
 };
@@ -44,14 +45,15 @@ const CHAT: [(&str, &str, bool); 4] = [
     ("pumbotabasco:chat.link", "clickable links in chat", false),
 ];
 
-/// Two commands rather than a name and an alias: each root has its own
-/// executor, so Pumpkin checks the node for both names. `dir` is the data
-/// folder of the plugin.
+/// A command per name rather than a name and aliases: each root has its own
+/// executor, so Pumpkin checks the node for every name. The short names are
+/// the ones the start read (`commands.aliases`). `dir` is the data folder of
+/// the plugin.
 pub fn register(context: &Context, dir: &str) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
-    let everyone =
-        [(NODE, "/pumbotabasco and /pt"), (TOGGLE, "/pt toggle")].map(|(n, d)| (n, d, PermissionDefault::Allow));
+    let everyone = [(NODE, "/pumbotabasco and its short names"), (TOGGLE, "/pumbotabasco toggle")]
+        .map(|(n, d)| (n, d, PermissionDefault::Allow));
     let admins = ADMIN.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Three)));
     let owners = OWNER.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Four)));
     let chat = CHAT.map(|(n, d, on)| (n, d, if on { PermissionDefault::Allow } else { PermissionDefault::Deny }));
@@ -63,8 +65,9 @@ pub fn register(context: &Context, dir: &str) {
             children: vec![],
         });
     }
-    for name in ["pumbotabasco", "pt"] {
-        let command = Command::new(&[name.to_string()], "PumboTabasco")
+    let aliases = STATE.with(|state| state.try_borrow().map(|s| s.aliases.clone()).unwrap_or_default());
+    for name in std::iter::once(COMMAND.to_string()).chain(aliases) {
+        let command = Command::new(&[name], "PumboTabasco")
             .then(
                 CommandNode::argument("args", &ArgumentType::String(StringType::Greedy))
                     .execute(Pt { args: true, dir: dir.into() }),
