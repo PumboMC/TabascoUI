@@ -80,12 +80,12 @@ impl View {
             }
         }
         if to(Kind::Nametag) == Delivery::EveryViewer {
-            let held = self.clients.get(&viewer).map(|c| c.teams.list()).unwrap_or_default();
+            let held = self.clients.get(&viewer).map(|c| c.teams.numbers()).unwrap_or_default();
             let wanted = self.wanted.keys().filter_map(|(key, scope)| match (key, scope) {
-                (ObjectKey::Nametag, Scope::Target(t)) => roster.get(*t).map(|p| self.names.name(*t, &p.name)),
+                (ObjectKey::Nametag, Scope::Target(t)) => roster.get(*t).map(|p| self.records.of(*t, &p.name)),
                 _ => None,
             });
-            let teams: BTreeSet<String> = held.into_iter().map(|(team, _)| team).chain(wanted).collect();
+            let teams: BTreeSet<u32> = held.into_iter().chain(wanted).collect();
             items.extend(teams.into_iter().map(|team| (Item::Team(viewer, team), TAGS)));
         }
         for (item, class) in items {

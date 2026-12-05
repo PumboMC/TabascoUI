@@ -9,7 +9,7 @@ use super::diff;
 use super::mirror::{Mirror, line, line_of};
 use super::op::Op;
 use super::switch::Switch;
-use super::teams::{TeamNames, Teams};
+use super::teams::{TeamRecords, Teams};
 use crate::api::{Caps, Delivery, Edition, Kind, Object, ObjectKey, PlayerId, Scope};
 use crate::roster::Roster;
 
@@ -43,8 +43,8 @@ pub enum Item {
     /// The entry of a player in the player list of its world.
     TabName(PlayerId),
     TabOrder(PlayerId),
-    /// A name tag team on the scoreboard of a viewer.
-    Team(PlayerId, String),
+    /// A name tag team on the scoreboard of a viewer, by its number.
+    Team(PlayerId, u32),
 }
 
 impl Item {
@@ -96,7 +96,8 @@ pub struct View {
     pub(super) caps: Caps,
     pub(super) wanted: BTreeMap<(ObjectKey, Scope), Object>,
     pub(crate) clients: BTreeMap<PlayerId, Client>,
-    pub(super) names: TeamNames,
+    /// One record per name tag team, for every client.
+    pub(crate) records: TeamRecords,
     pub(crate) marks: BTreeMap<Item, Mark>,
     next: u64,
     /// Portions served, for the turn of the lower classes.
@@ -113,6 +114,8 @@ pub struct View {
     /// [`TEAM_MS`] after it, with the time they go.
     changed: BTreeMap<Item, u64>,
     later: BTreeMap<Item, u64>,
+    /// When changes older than [`TEAM_MS`] were let go last.
+    pruned_ms: u64,
     /// Players whose action bar another plugin holds, until when.
     paused: BTreeMap<PlayerId, u64>,
 }
@@ -128,7 +131,7 @@ impl View {
             caps,
             wanted: BTreeMap::new(),
             clients: BTreeMap::new(),
-            names: TeamNames::default(),
+            records: TeamRecords::default(),
             marks: BTreeMap::new(),
             next: 0,
             portions: 0,
@@ -138,6 +141,7 @@ impl View {
             now_ms: 0,
             changed: BTreeMap::new(),
             later: BTreeMap::new(),
+            pruned_ms: 0,
             paused: BTreeMap::new(),
         }
     }
@@ -181,16 +185,18 @@ impl View {
         let Some(client) = self.clients.get_mut(&id) else { return out };
         diff::scoreboard(id, None, &mut client.mirror, &mut out);
         let repairs = client.mirror.repairs.wrapping_add(1);
-        *client = Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() };
-        for team in teams {
-            client.teams.adopt(team);
-        }
+        let old = std::mem::replace(
+            client,
+            Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() },
+        );
+        old.teams.let_go(&mut self.records);
+        let adopted: Vec<u32> = teams.iter().map(|team| client.teams.adopt(&mut self.records, team)).collect();
         // A repair waits for nothing.
         self.changed.retain(|item, _| item.player() != id);
         self.later.retain(|item, _| item.player() != id);
         self.first_image(roster, id);
-        for team in teams {
-            self.mark(Item::Team(id, team.clone()), FIRST);
+        for team in adopted {
+            self.mark(Item::Team(id, team), FIRST);
         }
         out
     }
@@ -203,7 +209,13 @@ impl View {
             (Some(n), Some(open)) => {
                 open.skipped.insert(n);
             }
-            _ => client.teams.skip(team, member),
+            _ => {
+                if let Some(team) =
+                    self.records.number(team).filter(|t| self.records.get(*t).is_some_and(|r| r.nick == member))
+                {
+                    client.teams.skip(team);
+                }
+            }
         }
     }
 
@@ -214,7 +226,11 @@ impl View {
             (Some(n), Some(open)) => {
                 open.skipped.remove(&n);
             }
-            _ => client.teams.rejoin(team, member),
+            _ => {
+                if let Some(team) = self.records.number(team) {
+                    client.teams.rejoin(team);
+                }
+            }
         }
     }
 
@@ -222,7 +238,8 @@ impl View {
     pub fn skipped(&self) -> Vec<(PlayerId, String, String)> {
         let mut out = Vec::new();
         for (viewer, client) in &self.clients {
-            out.extend(client.teams.left_out().map(|(team, member)| (*viewer, team.to_string(), member.to_string())));
+            let left_out = client.teams.left_out(&self.records);
+            out.extend(left_out.map(|(team, member)| (*viewer, team.to_string(), member.to_string())));
             let lines = client.mirror.scoreboard.iter().flat_map(|open| open.skipped.iter().copied());
             out.extend(lines.map(|n| {
                 let (team, entry) = line(n);
@@ -242,7 +259,7 @@ impl View {
                 (Scope::Global, Delivery::Viewer) => Item::of(key, id),
                 (Scope::Viewer(v), Delivery::Viewer) if v == id => Item::of(key, id),
                 (Scope::Target(t), Delivery::EveryViewer) => {
-                    roster.get(t).map(|p| Item::Team(id, self.names.name(t, &p.name)))
+                    roster.get(t).map(|p| Item::Team(id, self.records.of(t, &p.name)))
                 }
                 (Scope::Target(t), _)
                     if t == id && self.caps.delivery(Edition::Java, kind) == Delivery::TargetWorld =>
@@ -280,17 +297,19 @@ impl View {
     /// A player left: its client is gone, content about it goes, and its name
     /// tag leaves the scoreboards of the others first of all.
     pub fn left(&mut self, roster: &Roster, id: PlayerId) {
-        self.clients.remove(&id);
+        if let Some(client) = self.clients.remove(&id) {
+            client.teams.let_go(&mut self.records);
+        }
         self.paused.remove(&id);
         self.switch.waiting.remove(&id);
         self.marks.retain(|item, _| item.player() != id);
         self.changed.retain(|item, _| item.player() != id);
         self.later.retain(|item, _| item.player() != id);
         self.wanted.retain(|(_, scope), _| !matches!(scope, Scope::Viewer(p) | Scope::Target(p) if *p == id));
-        let Some(team) = self.names.free(id) else { return };
+        let Some(team) = self.records.free(id) else { return };
         for (viewer, player) in roster.iter() {
             if self.caps.delivery(player.edition, ObjectKey::Nametag.kind()) == Delivery::EveryViewer {
-                self.mark(Item::Team(viewer, team.clone()), FIRST);
+                self.mark(Item::Team(viewer, team), FIRST);
             }
         }
     }
@@ -318,6 +337,11 @@ impl View {
     pub fn tick(&mut self, roster: &Roster, now_ms: u64) {
         self.now_ms = now_ms;
         self.switch_due(roster, now_ms);
+        // A change older than the distance of teams holds nothing back any more.
+        if now_ms >= self.pruned_ms.saturating_add(TEAM_MS) {
+            self.changed.retain(|_, at| now_ms < at.saturating_add(TEAM_MS));
+            self.pruned_ms = now_ms;
+        }
         let waited: Vec<Item> = self.later.iter().filter(|(_, at)| **at <= now_ms).map(|(i, _)| i.clone()).collect();
         for item in waited {
             self.later.remove(&item);
@@ -385,10 +409,10 @@ impl View {
                     }
                     Delivery::EveryViewer => {
                         let Some(player) = roster.get(target) else { return };
-                        let team = self.names.name(target, &player.name);
+                        let team = self.records.of(target, &player.name);
                         for (viewer, p) in roster.iter() {
                             if self.caps.delivery(p.edition, kind) == Delivery::EveryViewer {
-                                self.mark(Item::Team(viewer, team.clone()), TAGS);
+                                self.mark(Item::Team(viewer, team), TAGS);
                             }
                         }
                     }
@@ -425,7 +449,9 @@ impl View {
             Item::Header(_) => client.mirror.header.is_none(),
             Item::Scoreboard(_) => client.mirror.scoreboard.is_none(),
             Item::ActionBar(_) => client.mirror.action_bar.is_none(),
-            Item::Team(viewer, team) => !client.teams.holds(team) && self.names.owner(team) == Some(*viewer),
+            Item::Team(viewer, team) => {
+                !client.teams.holds(*team) && self.records.get(*team).is_some_and(|r| r.owner == Some(*viewer))
+            }
             Item::TabName(_) | Item::TabOrder(_) => false,
         }
     }
@@ -443,7 +469,7 @@ impl View {
         let mut out = Vec::new();
         // A client waiting for a switch keeps the state before the commit.
         let waiting = self.switch.waiting.contains(&item.player());
-        let (wanted, names) = (if waiting { &self.switch.old } else { &self.wanted }, &self.names);
+        let wanted = if waiting { &self.switch.old } else { &self.wanted };
         let Some(client) = self.clients.get_mut(&item.player()) else { return out };
         if !item.is_entry() {
             client.fresh = false;
@@ -489,21 +515,18 @@ impl View {
                 diff::tab_order(*t, content, mirror, &mut out);
             }
             Item::Team(v, team) => {
-                let content = names.owner(team).and_then(|target| {
-                    let nick = roster.get(target)?.name.clone();
-                    match wanted.get(&(ObjectKey::Nametag, Scope::Target(target))) {
-                        Some(Object::Nametag(tag)) => Some((tag, vec![nick])),
-                        _ => None,
-                    }
+                let owner = self.records.get(*team).and_then(|r| r.owner).filter(|t| roster.get(*t).is_some());
+                let content = owner.and_then(|target| match wanted.get(&(ObjectKey::Nametag, Scope::Target(target))) {
+                    Some(Object::Nametag(tag)) => Some(tag),
+                    _ => None,
                 });
-                let content = content.as_ref().map(|(tag, members)| (*tag, members.as_slice()));
                 // A change of a team the client holds keeps its distance to the last one.
-                let last = self.changed.get(item).filter(|_| content.is_some() && client.teams.holds(team));
+                let last = self.changed.get(item).filter(|_| content.is_some() && client.teams.holds(*team));
                 if let Some(due) = last.map(|at| at + TEAM_MS).filter(|due| self.now_ms < *due) {
                     self.later.entry(item.clone()).or_insert(due);
                     return out;
                 }
-                client.teams.diff(*v, team, content, &mut out);
+                client.teams.diff(*v, *team, &mut self.records, content, &mut out);
                 if content.is_none() {
                     self.changed.remove(item);
                 } else if !out.is_empty() {
@@ -606,6 +629,32 @@ mod tests {
             ops,
             [Op::TabName { target: ids[0], name: Some(t("<red>Alfa")) }, Op::TabOrder { target: ids[0], order: 10 }]
         );
+    }
+
+    #[test]
+    fn name_tag_teams_are_one_record_each() {
+        let nicks: Vec<String> = (0..50).map(|i| format!("P{i}")).collect();
+        let players: Vec<(&str, Edition)> = nicks.iter().map(|n| (n.as_str(), Edition::Java)).collect();
+        let (mut roster, ids) = roster(&players);
+        let mut view = view(&roster, &ids);
+        for id in &ids {
+            view.put(&roster, nametag("[A] "), Scope::Target(*id));
+        }
+        let ops = flush(&mut view, &roster);
+        assert_eq!(ops.iter().filter(|op| matches!(op, Op::TeamCreate { .. })).count(), 50 * 50);
+        // One record per team; a client holds a digest per team and nothing else.
+        assert_eq!(view.records.len(), 50);
+        assert!(view.clients.values().all(|c| c.teams.numbers().len() == 50));
+        // A second later no change holds anything back, and none is kept.
+        view.tick(&roster, TEAM_MS);
+        assert!(view.changed.is_empty(), "{} kept", view.changed.len());
+        // The first player leaves: his team goes from every client, then its record.
+        roster.leave(Uuid(1));
+        view.left(&roster, ids[0]);
+        let ops = flush(&mut view, &roster);
+        assert_eq!(ops.iter().filter(|op| matches!(op, Op::TeamDrop { team, .. } if team == "tb_np0")).count(), 49);
+        assert_eq!(view.records.len(), 49);
+        assert_eq!(view.records.number("tb_np0"), None);
     }
 
     const NETHER: &str = "minecraft:the_nether";

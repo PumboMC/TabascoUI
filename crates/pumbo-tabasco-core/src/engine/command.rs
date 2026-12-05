@@ -40,7 +40,12 @@ impl Core {
                 lines.push((team, if open.skipped.contains(&n) { Vec::new() } else { vec![entry] }));
             }
         }
-        Some(Held { teams: client.teams.list(), scoreboard, lines })
+        Some(Held { teams: client.teams.list(&self.view.records), scoreboard, lines })
+    }
+
+    /// The name of name tag team `team` (`Item::Team`).
+    pub fn team(&self, team: u32) -> Option<&str> {
+        self.view.records.get(team).map(|r| r.name.as_str())
     }
 
     /// The objects that wait to be sent, class by class from the first
