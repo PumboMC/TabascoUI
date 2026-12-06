@@ -17,6 +17,9 @@ use crate::values::{self, Key, Known, portion};
 
 /// A question without an answer this long is lost and its values may go out again.
 pub const LOST_MS: u64 = 5_000;
+/// Rows due that one portion picks from at most, the longest due first: a
+/// backlog of questions costs a step no more than this many.
+const DUE_AT_MOST: usize = 4 * portion::MAX;
 
 /// A watch: the module, its slot and the scope it asked for.
 pub(super) type WatchKey = (usize, SlotId, Scope);
@@ -79,7 +82,8 @@ impl Core {
     /// Takes the rows of one render into use.
     fn take(&mut self, watch: &mut Watched, player: Option<PlayerId>) {
         for (key, placeholder, quiet) in self.rows(watch, player) {
-            self.values.take(key.clone(), &placeholder, quiet);
+            let interval = values::interval_ms(&self.settings, &placeholder);
+            self.values.take(key.clone(), &placeholder, quiet, interval);
             watch.taken.push((key, quiet));
         }
     }
@@ -179,6 +183,9 @@ impl Core {
             out.extend(self.give(&watch, at.1, scope));
         }
         self.unwatch(at);
+        for (placeholder, _) in &watch.needs.values {
+            self.shown_by.entry(placeholder.written()).or_default().insert(at);
+        }
         self.watches.insert(at, watch);
         out
     }
@@ -188,6 +195,37 @@ impl Core {
         for (key, quiet) in &watch.taken {
             self.values.give_back(key, *quiet);
         }
+        for (placeholder, _) in &watch.needs.values {
+            let written = placeholder.written();
+            if let Some(watches) = self.shown_by.get_mut(&written) {
+                watches.remove(&at);
+                if watches.is_empty() {
+                    self.shown_by.remove(&written);
+                }
+            }
+        }
+    }
+
+    /// The renders that show the value of `key`: every render of a watch for
+    /// a value of everyone, else the render for its player.
+    fn showing(&self, key: &Key) -> Vec<(WatchKey, Scope)> {
+        let mut out = Vec::new();
+        for at in self.shown_by.get(&key.written).into_iter().flatten() {
+            let Some(watch) = self.watches.get(at) else { continue };
+            match key.player {
+                None => out.extend(self.renders(*at, watch).into_iter().map(|scope| (*at, scope))),
+                Some(player) if watch.per_viewer => {
+                    if self.roster.get(player).is_some() && !self.skips(at.0, player) {
+                        out.push((*at, Scope::Viewer(player)));
+                    }
+                }
+                Some(player) => {
+                    let his = self.renders(*at, watch).into_iter().filter(|scope| owner(*scope) == Some(player));
+                    out.extend(his.map(|scope| (*at, scope)));
+                }
+            }
+        }
+        out
     }
 
     /// A player joined: the watches for everyone with values of a player get
@@ -284,8 +322,7 @@ impl Core {
             self.values.lost(keys);
             self.asked = None;
         }
-        let settings = &self.settings;
-        let mut due = self.values.due(now_ms, |p| values::interval_ms(settings, p));
+        let mut due = self.values.due(now_ms, DUE_AT_MOST);
         due.retain(|(_, p, _)| ask_extensions || portion::built_in(portion::namespace(p)));
         let budget = if self.view.marks.is_empty() { budget_us } else { budget_us / 2 };
         let picked = portion::pick(due, budget, &self.costs);
@@ -341,13 +378,14 @@ impl Core {
         if changed.is_empty() {
             return;
         }
+        // Each render once, in the order of the watches and their players.
+        let renders: BTreeSet<(WatchKey, Scope)> = changed.iter().flat_map(|key| self.showing(key)).collect();
         let mut out = VecDeque::new();
-        for (at, watch) in &self.watches {
-            for scope in self.renders(*at, watch) {
-                let shows = self.rows(watch, owner(scope)).iter().any(|(key, _, _)| changed.contains(key));
-                if shows && let Some(given) = self.give(watch, at.1, scope) {
-                    out.push_back((Some(at.0), given));
-                }
+        for (at, scope) in renders {
+            if let Some(watch) = self.watches.get(&at)
+                && let Some(given) = self.give(watch, at.1, scope)
+            {
+                out.push_back((Some(at.0), given));
             }
         }
         self.deliver(out);

@@ -53,7 +53,8 @@ impl Core {
     /// A player joined: the rights the modules need are asked for him.
     pub(super) fn take_rights(&mut self, id: PlayerId) {
         for node in self.rights.clone() {
-            self.values.take(self.right(&node, id), &values::right(&node), true);
+            let interval = values::interval_ms(&self.settings, &values::right(&node));
+            self.values.take(self.right(&node, id), &values::right(&node), true, interval);
         }
     }
 
