@@ -187,7 +187,13 @@ impl Tablist {
             }
             PlayerChange::Left(id) => {
                 self.players.remove(id);
-                self.lines.retain(|(scope, _), _| *scope != Scope::Viewer(*id) && *scope != Scope::Target(*id));
+                for scope in [Scope::Viewer(*id), Scope::Target(*id)] {
+                    let his: Vec<(Scope, SlotId)> =
+                        self.lines.range((scope, 0)..=(scope, SlotId::MAX)).map(|(key, _)| *key).collect();
+                    for key in his {
+                        self.lines.remove(&key);
+                    }
+                }
                 self.chosen.remove(&Scope::Viewer(*id));
                 if self.on {
                     out.push(ModuleOut::Unwatch { slot: NAME, scope: Scope::Target(*id) });

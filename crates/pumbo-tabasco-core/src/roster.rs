@@ -1,6 +1,6 @@
 //! The players online and their facts.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
 
@@ -10,6 +10,8 @@ use crate::api::{Kind, Player, PlayerId};
 pub struct Roster {
     slots: Vec<Slot>,
     free: Vec<u32>,
+    /// The slot of every player online, by UUID.
+    by_uuid: BTreeMap<Uuid, u32>,
     /// What players hid (`/ui toggle`), by UUID: kept while they are away.
     hidden: BTreeSet<(Uuid, Kind)>,
 }
@@ -33,6 +35,7 @@ impl Roster {
         };
         let Some(place) = self.slots.get_mut(slot as usize) else { return PlayerId::new(u32::MAX, 0) };
         place.generation = place.generation.wrapping_add(1);
+        self.by_uuid.insert(player.uuid, slot);
         place.player = Some(player);
         PlayerId::new(slot, place.generation)
     }
@@ -40,6 +43,7 @@ impl Roster {
     /// A player leaves; the id it had is no longer valid.
     pub fn leave(&mut self, uuid: Uuid) -> Option<PlayerId> {
         let id = self.id_of(uuid)?;
+        self.by_uuid.remove(&uuid);
         if let Some(place) = self.slots.get_mut(id.slot() as usize) {
             place.player = None;
             self.free.push(id.slot());
@@ -53,11 +57,14 @@ impl Roster {
     }
 
     pub fn get_mut(&mut self, uuid: Uuid) -> Option<&mut Player> {
-        self.slots.iter_mut().filter_map(|s| s.player.as_mut()).find(|p| p.uuid == uuid)
+        let slot = *self.by_uuid.get(&uuid)?;
+        self.slots.get_mut(slot as usize)?.player.as_mut()
     }
 
     pub fn id_of(&self, uuid: Uuid) -> Option<PlayerId> {
-        self.iter().find(|(_, p)| p.uuid == uuid).map(|(id, _)| id)
+        let slot = *self.by_uuid.get(&uuid)?;
+        let place = self.slots.get(slot as usize)?;
+        place.player.as_ref().map(|_| PlayerId::new(slot, place.generation))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (PlayerId, &Player)> {
@@ -84,7 +91,7 @@ impl Roster {
     }
 
     pub fn len(&self) -> usize {
-        self.slots.iter().filter(|s| s.player.is_some()).count()
+        self.by_uuid.len()
     }
 
     pub fn is_empty(&self) -> bool {
