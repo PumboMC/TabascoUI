@@ -4,7 +4,7 @@
 //! client would draw other bars.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::PlayerEvent;
@@ -47,7 +47,8 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     let pings: BTreeMap<Uuid, u32> = players.iter().map(|p| (p.uuid, host.ping(p.uuid))).collect();
     if let Some(sent) = sent.as_mut() {
         let java: Vec<Uuid> = players.iter().filter(|p| p.edition == Edition::Java).map(|p| p.uuid).collect();
-        sent.retain(|uuid, _| java.contains(uuid));
+        let online: BTreeSet<&Uuid> = java.iter().collect();
+        sent.retain(|uuid, _| online.contains(uuid));
         for uuid in java {
             let ms = i32::try_from(pings.get(&uuid).copied().unwrap_or(0)).unwrap_or(i32::MAX);
             if sent.insert(uuid, bars(ms)) != Some(bars(ms)) {

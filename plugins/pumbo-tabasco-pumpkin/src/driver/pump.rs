@@ -4,6 +4,7 @@
 //! while another runs only leaves its event in the queue.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 
 use pumbo_common::id::Uuid;
 use pumbo_tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
@@ -174,12 +175,14 @@ fn check_roster(state: &RefCell<State>, host: &mut impl Host) {
             return Vec::new();
         }
         let known: Vec<_> = s.core.roster().iter().map(|(_, p)| (p.uuid, p.name.clone())).collect();
+        let (on_server, in_roster): (BTreeSet<Uuid>, BTreeSet<Uuid>) =
+            (online.iter().map(|f| f.uuid).collect(), known.iter().map(|(u, _)| *u).collect());
         let mut found = Vec::new();
-        for (uuid, name) in known.iter().filter(|(u, _)| !online.iter().any(|f| f.uuid == *u)) {
+        for (uuid, name) in known.iter().filter(|(u, _)| !on_server.contains(u)) {
             s.queue.push_back(PlayerEvent::Leave(*uuid));
             found.push(format!("{name} left"));
         }
-        for facts in online.iter().filter(|f| !known.iter().any(|(u, _)| *u == f.uuid)) {
+        for facts in online.iter().filter(|f| !in_roster.contains(&f.uuid)) {
             s.queue.push_back(PlayerEvent::Join(player(facts)));
             found.push(format!("{} joined", facts.name));
         }
@@ -330,6 +333,30 @@ mod tests {
         }
         let names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
         assert_eq!(names, ["Beta"]);
+    }
+
+    #[test]
+    fn roster_check_touches_only_the_players_it_misses() {
+        let state = RefCell::new(State::default());
+        let mut host = FakeHost::new();
+        for name in ["Alfa", "Beta", "Gamma"] {
+            host.join(name);
+            let e = join(&host, name);
+            event(&state, &mut host, e);
+        }
+        // Delta comes and Beta goes without an event.
+        host.join("Delta");
+        host.leave(FakeHost::uuid_of("Beta"));
+        while host.now_us < 5_100_000 {
+            host.now_us += 50_000;
+            tick(&state, &mut host);
+        }
+        let mut names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
+        names.sort();
+        assert_eq!(names, ["Alfa", "Delta", "Gamma"]);
+        let check = "PumboTabasco: roster check, without an event: ";
+        let found: Vec<&str> = host.log.iter().filter_map(|(_, line)| line.strip_prefix(check)).collect();
+        assert_eq!(found, ["Beta left, Delta joined"]);
     }
 
     #[test]
