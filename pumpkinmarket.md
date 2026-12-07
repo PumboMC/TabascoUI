@@ -4,11 +4,12 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 
 ## Features
 
+- **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
 - **Player list**: a header and a footer, names with the rank prefix, the order by the weight of the rank, ping bars that follow the real ping.
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/ui toggle scoreboard`.
 - **Action bar** (off until you turn it on): a line above the hotbar that never fades, for a HUD that a core shader of your resource pack can move anywhere on the screen.
-- **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
+- **Works with the other Pumbo plugins**: ranks, prefixes and the weight of the rank come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), and every other placeholder through [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE).
 - **Animations, conditions and gradients** in any text, and own placeholders for the world, TPS, uptime and the time online.
 - **Images** in any text: PNG files of your own, through a resource pack that `/ui pack` builds.
 - **Export and import** of the whole configuration in one file, with a backup of the old files.
