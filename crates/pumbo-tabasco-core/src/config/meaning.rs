@@ -16,6 +16,11 @@ use crate::values;
 /// often without a warning (`ARCHITEKTURA` §3.5).
 pub const CALM_MS: u64 = 5_000;
 
+/// An animation in a text that each player gets on his own shows a new frame
+/// at most this often without a warning: the server builds the text for
+/// every player, so with many players frames drop.
+pub const FRAME_MS: u64 = 250;
+
 /// What templates may refer to: the tables of `animations.toml` and
 /// `conditions.toml`, and the images.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -79,15 +84,11 @@ pub fn fast(
 ) {
     let mut needs = Needs::default();
     derived.needs(template, false, &mut needs);
-    let animations = needs.animations.iter().filter_map(|name| {
-        let every = derived.animation(name)?.interval_ms();
-        (every < CALM_MS).then(|| format!("%animation:{name}% every {every} ms"))
-    });
     let values = needs.values.iter().filter_map(|(p, _)| {
         let every = values::interval_ms(settings, p);
         (every < CALM_MS).then(|| format!("{} every {every} ms", p.written()))
     });
-    let fast: BTreeSet<String> = animations.chain(values).collect();
+    let fast: BTreeSet<String> = quicker(&needs, derived, CALM_MS).chain(values).collect();
     if !fast.is_empty() {
         let fast: Vec<String> = fast.into_iter().collect();
         let message = format!(
@@ -96,6 +97,29 @@ pub fn fast(
         );
         problems.push(Problem { file: file.into(), key: key.into(), message, line: None, warning: true });
     }
+}
+
+/// A warning for a text at `key` that each player gets on his own when an
+/// animation in it shows a new frame more often than every 250 ms.
+pub fn frames(file: &str, key: &str, template: &Template, derived: &Derived, problems: &mut Vec<Problem>) {
+    let mut needs = Needs::default();
+    derived.needs(template, false, &mut needs);
+    let quick: Vec<String> = quicker(&needs, derived, FRAME_MS).collect();
+    if !quick.is_empty() {
+        let message = format!(
+            "{} change this text more often than every 250 ms; each player gets every frame on his own, so with many players frames drop",
+            quick.join(", ")
+        );
+        problems.push(Problem { file: file.into(), key: key.into(), message, line: None, warning: true });
+    }
+}
+
+/// The animations of `needs` that show a new frame more often than every `ms`.
+fn quicker<'a>(needs: &'a Needs, derived: &'a Derived, ms: u64) -> impl Iterator<Item = String> + 'a {
+    needs.animations.iter().filter_map(move |name| {
+        let every = derived.animation(name)?.interval_ms();
+        (every < ms).then(|| format!("%animation:{name}% every {every} ms"))
+    })
 }
 
 #[cfg(test)]
@@ -175,7 +199,7 @@ mod tests {
     /// The warnings of a commit with `name` and `header` in `tablist.toml`.
     fn warnings(name: &str, header: &str, config: &str) -> Vec<String> {
         let tablist = format!("header = [\"{header}\"]\nfooter = []\nname = \"{name}\"\nsort-by = \"\"\n");
-        let animations = "[wave]\ninterval-ms = 300\nframes = [\"a\", \"b\"]\n";
+        let animations = "[wave]\ninterval-ms = 300\nframes = [\"a\", \"b\"]\n[blink]\ninterval-ms = 100\nframes = [\"a\", \"%animation:wave%\"]\n";
         let files = [("tablist.toml", tablist.as_str()), ("animations.toml", animations), ("config.toml", config)];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         let candidate = Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())));
@@ -202,5 +226,15 @@ mod tests {
             warnings("%clan_tag% {name}", "", "[placeholders.refresh]\nclan_tag = 10000\n"),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn quick_frames_in_a_text_for_each_player_warn() {
+        let quick = warnings("{name}", "%animation:blink% %server_online%", "");
+        let only = "header[0]: %animation:blink% every 100 ms change this text more often than every 250 ms";
+        assert!(matches!(quick.as_slice(), [one] if one.starts_with(only)), "{quick:?}");
+        // A name has the warning of 5 s, which says it already.
+        let name = warnings("%animation:blink%{name}", "", "");
+        assert!(matches!(name.as_slice(), [one] if one.contains("every 5 s")), "{name:?}");
     }
 }

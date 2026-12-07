@@ -76,15 +76,18 @@ The showcase does not use the prefix of a group: the badge is an image, and a pr
 
 ## The warnings at the reload
 
-`/ui reload` prints three warnings with these files:
+`/ui reload` prints fifteen warnings with these files:
 
 | Key | Why |
 | --- | --- |
 | `tablist.toml: name` | the badge, the flowing nick and the crown are animations |
 | `nametags.toml: prefix` | the badge is brighter for a second in five |
 | `nametags.toml: suffix` | the crown turns once a second, and the health is asked once a second |
+| `tablist.toml: header[3]`, `header[4]`, `header[5]`, and `header[3]` of both designs | the logo hops every 100 ms, a light runs over the title every 90 ms, the bar flows every 200 ms |
+| `scoreboard.toml: title` of all four boards | the pepper hops every 100 ms, and on two boards a light runs over the title |
+| `scoreboard.toml: lines[1]` of three boards | a light runs over the badge every 80 ms |
 
-A name in the list and a name tag are the same for everyone who sees them, so each new frame goes to every player for every player. With 20 players that is fine. With 200 it is a lot of traffic, and PumboTabasco lets name tags and names fall behind to keep the server smooth (`/ui cpu` shows it). For a big server take the motion out of these three texts:
+A name in the list and a name tag are the same for everyone who sees them, so each new frame goes to every player for every player. With 20 players that is fine. With 200 it is a lot of traffic, and PumboTabasco lets name tags and names fall behind to keep the server smooth (`/ui cpu` shows it). For a big server take the motion out of the name and the name tag:
 
 ```toml
 # tablist.toml
@@ -108,7 +111,7 @@ yes = "<gradient:#FF5740:#FFB540:#FF5740>{name}</gradient>"
 no = "%condition:nick_ice%"
 ```
 
-The reload is then free of warnings. The header, the footer and the scoreboard go to one player each, so their animations cost little and can stay.
+The header, the footer and the scoreboard are another matter: the server builds them for each player on his own, so one frame is one text for each player. Frames faster than 250 ms are fine for a few dozen players. With more, PumboTabasco shows fewer of them to keep the tick on time, and `/ui cpu` says how many were shown; `performance.max-ms-per-tick` in `config.toml` gives them more time. For a big server give the animations of these texts an `interval-ms` of 250 or more; with the changes above, the reload is then free of warnings.
 
 ## Make it yours
 

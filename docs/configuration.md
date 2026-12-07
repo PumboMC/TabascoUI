@@ -311,7 +311,7 @@ interval-ms = 400
 frames = ["&6Welcome", "&eWelcome", "&fWelcome"]
 ```
 
-Every player sees the same frame at the same time, whenever he joined. A text with a placeholder in a frame waits for its value like any other, also in the frames not shown yet, so a new frame never shows a raw placeholder. Each new frame goes to every player who sees the text: an animation in a header with an interval of 400 ms is two and a half updates per second for each player. An animation that shows itself, also through another one, is an error of the reload.
+Every player sees the same frame at the same time, whenever he joined. A text with a placeholder in a frame waits for its value like any other, also in the frames not shown yet, so a new frame never shows a raw placeholder. Each new frame goes to every player who sees the text: an animation in a header with an interval of 400 ms is two and a half updates per second for each player. The server builds a header, a footer, a scoreboard and an action bar for each player on his own, so the reload warns when an animation in one of them, also through another animation or a condition, is faster than 250 ms: with many players such frames drop to keep the tick on time, and `/ui cpu` says how many were shown. An animation that shows itself, also through another one, is an error of the reload.
 
 ## conditions.toml
 

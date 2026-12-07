@@ -56,6 +56,11 @@ impl Module for Actionbar {
         config.bars.iter().enumerate().map(|(b, bar)| (format!("bars[{b}].text"), bar.text.clone())).collect()
     }
 
+    /// Each viewer gets his own bar.
+    fn each_viewer(&self, _key: &str) -> bool {
+        true
+    }
+
     fn when(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         config.bars.iter().enumerate().map(|(b, bar)| (format!("bars[{b}].when"), bar.when.clone())).collect()
