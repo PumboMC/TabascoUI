@@ -56,6 +56,13 @@ Runs of PumboTabasco on a real Pumpkin, newest first within each section. The li
 
 Before the work on load of 2026-11-13 the same loads measured 560 MB, 16 ms a second and 71 ms for one more join with the shipped files, and 1,060 ms a second with 19,200 renders a second for the showcase.
 
+At each release the live checks L-P1 and L-P2 put the plugin under the load of bots on a real Pumpkin. Their bots come from `loadgen` of PumboProx, so they run by hand and not in CI ([live checks](../tools/tabasco-live/README.md)); a run while the load average of the machine is above its number of cores is repeated.
+
+| Check | Load | Limits |
+| --- | --- | --- |
+| L-P1 | 300 bots join a server with the shipped files, 20 a second, and the same bots a server without the plugin | every bot joins and none leaves; nothing waits within 60 s of the last join; the work of the plugin until then at most 3.5 s and its longest run at most 25 ms; `tick gap max` at most 200 ms; the plugin adds at most 300 MB to the server |
+| L-P2 | 100 bots on a server with the showcase, without PumboPerms and PumpkinPIE; a window of 20 s from 10 s after the last join | every bot joins and none leaves; the work of the plugin at most 75 ms a second; its tick task runs at least 18 times a second; its longest run since the start at most 50 ms; `tick gap max` in the window at most 100 ms |
+
 ## PumpkinPIE: the cost of a batch
 
 Measured before the build with the measurement plugin (`tools/tabasco-live/probe/`, test T6), 10 players online, microseconds for the IPC call alone; building the JSON adds about 0.4 ms and reading the answer about 0.25 ms per 1000 lines.
