@@ -33,13 +33,13 @@ Each player sees a board with their own values. A changed line updates that line
 
 A format per rank or condition, with a hover and a click on the nick. A mentioned player sees the mention highlighted.
 
-![Chat lines with rank badges, colors and a mention](assets/market/chat.jpg)
+![Chat lines with rank badges, colors, a mention and a hover](assets/market/chat.jpg)
 
 ### A HUD and name tags
 
 The action bar stays on the screen, so a shader can turn it into a HUD. Above heads the nick gets a prefix and a suffix, here the rank and the health.
 
-![Two HUD pieces and a name tag](assets/market/hud.jpg)
+![Two HUD pieces and name tags](assets/market/hud.jpg)
 
 ### Images and animations
 
@@ -47,9 +47,13 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
 
 ![The frames of the animated logo and three sets of rank badges](assets/market/images.jpg)
 
+![The header of the player list in motion](assets/market/animation.webp)
+
 ## Commands
 
-`/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md) has every argument and permission.
+`/ui` lists the commands you may use: hover one for its details, click it to type it. `/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md) has every argument and permission.
+
+![/ui: the commands of the plugin, with the tooltip of one](assets/market/ui.jpg)
 
 ## Installation
 
@@ -83,3 +87,5 @@ One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3).
 ## License
 
 TabascoUI is licensed under the GNU General Public License v3.0. It is not affiliated with Mojang, Microsoft or the Pumpkin project.
+
+![TabascoUI in the game: name tags, the /ui menu, the player list and chat](assets/market/demo.webp)
