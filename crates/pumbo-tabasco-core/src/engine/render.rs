@@ -12,6 +12,18 @@ use crate::api::{ModuleIn, PlayerId, Scope};
 /// What a render costs before anything was measured, in microseconds.
 pub const RENDER_US: u32 = 20;
 
+/// The frames of animations since the start, for `/ui cpu`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Frames {
+    /// Renders a new frame asked for.
+    pub asked: u64,
+    /// Of those, the ones a render still waiting took in: frames nobody saw.
+    pub dropped: u64,
+    /// Renders that wait now, and how long the oldest one has waited.
+    pub waiting: usize,
+    pub oldest_ms: u64,
+}
+
 impl Core {
     /// Asks for the render of watch `at` in `scope`; one that waits already
     /// keeps its place.
@@ -77,5 +89,25 @@ impl Core {
     /// Renders that wait.
     pub fn renders_waiting(&self) -> usize {
         self.to_render.len()
+    }
+
+    /// A new frame asks for the render of watch `at` in `scope`; when that
+    /// render waits already, the frame before it is never shown.
+    pub(super) fn ask_frame(&mut self, at: WatchKey, scope: Scope) {
+        self.frames.asked += 1;
+        if self.render_at.contains_key(&(at, scope)) {
+            self.frames.dropped += 1;
+        }
+        self.ask_render(at, scope);
+    }
+
+    /// The frames of animations since the start and the renders waiting at `now_ms`.
+    pub fn frames(&self, now_ms: u64) -> Frames {
+        let oldest = self.to_render.first_key_value().map(|(_, (_, _, asked_ms))| *asked_ms);
+        Frames {
+            waiting: self.to_render.len(),
+            oldest_ms: oldest.map_or(0, |asked_ms| now_ms.saturating_sub(asked_ms)),
+            ..self.frames
+        }
     }
 }

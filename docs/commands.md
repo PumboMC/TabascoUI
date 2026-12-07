@@ -26,7 +26,7 @@ The second line keeps `/ui`, and with it `/ui toggle`, from the players of `defa
 
 `/ui parse` asks the sources once and changes nothing that players see. `/ui dump` lists the teams of PumboTabasco on the scoreboard of the player, and says which ones the server lost or holds without PumboTabasco knowing.
 
-`/ui cpu` shows the work of the tick task and of the event handlers since the start: the whole time, the number of runs and the longest one, then the time by part (the core, questions to PumboPerms and PumpkinPIE, calls to the server, the checks of the tick task), the renders of texts and the operations sent. Below that, for each class of work, what waits to be sent and the object that has waited longest. A class goes first while it has work:
+`/ui cpu` shows the work of the tick task and of the event handlers since the start: the whole time, the number of runs and the longest one, then the time by part (the core, questions to PumboPerms and PumpkinPIE, calls to the server, the checks of the tick task), the renders of texts and the operations sent. With animations, how many of their frames were shown; when renders wait longer than a quarter of a second, the line says that the animations do not keep up: under load frames drop instead of the tick running late. Below that, for each class of work, what waits to be sent and the object that has waited longest. A class goes first while it has work:
 
 | Class | What |
 | --- | --- |
