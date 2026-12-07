@@ -1,44 +1,60 @@
-# PumboTabasco
+Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin servers. Each of these texts takes animations, gradients, conditions and images of your own.
 
-The player list, name tags and the scoreboard for Pumpkin servers: a header and a footer, names with the rank of each player, the order by rank, ping bars that follow the real ping, a prefix and a suffix above heads, a scoreboard of up to 15 lines, chat lines in formats of your own, and images in any of these texts.
+> **Beta.** Try TabascoUI on a test server before you put players on it.
 
 ## Features
 
-- **Header and footer**, each line a text with colors, fonts, clicks and hovers.
-- **Names with the rank**: `{prefix}{name}` shows the rank prefix from PumboPerms before the nick, and the bare nick without it; a meta of PumboPerms can give each nick a color of its own.
-- **Order by rank**: a higher weight stands higher, equal weights by nick.
-- **Ping bars** that follow the real ping, and names that come back within a second after a world change.
+- **Player list**: a header and a footer, names with the rank prefix, the order by the weight of the rank, ping bars that follow the real ping.
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/ui toggle scoreboard`.
-- **Action bar** (off until you turn it on): a line above the hotbar that never fades, chosen by condition, for a HUD that a core shader of your resource pack can move anywhere on the screen.
-- **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links. The messages of players held by PumboAuth, PumboFilter or PumboBans are left to them.
+- **Action bar** (off until you turn it on): a line above the hotbar that never fades, for a HUD that a core shader of your resource pack can move anywhere on the screen.
+- **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
 - **Animations, conditions and gradients** in any text, and own placeholders for the world, TPS, uptime and the time online.
 - **Images** in any text: PNG files of your own, through a resource pack that `/ui pack` builds.
 - **Export and import** of the whole configuration in one file, with a backup of the old files.
-- **Placeholders** from PumboPerms (directly, one message per player) and PumpkinPIE. A text waits for its values, so nobody sees a raw placeholder at the join; without either plugin a placeholder stays as written, or shows the fallback you give it.
 - **`/ui reload` without flicker**: a player gets only what changed. A broken file never replaces the running configuration.
+
+## How it looks
+
+The pictures show the [showcase](https://github.com/PumboMC/PumboTabasco/blob/main/examples/showcase/README.md), a whole configuration you can copy. The backgrounds are [shaders](https://github.com/PumboMC/PumboTabasco/blob/main/examples/shader-gui/README.md) of a resource pack for Minecraft 26.3; the plugin works without them.
+
+### The player list
+
+A logo, a title and tips in the header, rank badges before the nicks, the ping in the footer. A design gives its own header and footer to the players for whom its condition holds.
+
+![Three designs of the player list](assets/market/tablist.jpg)
+
+### The scoreboard
+
+Each player sees a board with their own values. A changed line updates that line alone.
+
+![Three designs of the scoreboard](assets/market/scoreboard.jpg)
+
+### Chat
+
+A format per rank or condition, with a hover and a click on the nick. A mentioned player sees the mention highlighted.
+
+![Chat lines with rank badges, colors and a mention](assets/market/chat.jpg)
+
+### A HUD and name tags
+
+The action bar stays on the screen, so a shader can turn it into a HUD. Above heads the nick gets a prefix and a suffix, here the rank and the health.
+
+![Two HUD pieces and a name tag](assets/market/hud.jpg)
+
+### Images and animations
+
+`/ui pack` turns your PNG files into a resource pack, and an animation shows them in turn. Here the logo drinks hot sauce and breathes fire, and the rank badges come in three looks.
+
+![The frames of the animated logo and three sets of rank badges](assets/market/images.jpg)
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `/ui reload` | Read the files again |
-| `/ui parse <player> <text>` | A text the way the player sees it |
-| `/ui dump <player>` | What the player holds, next to the server |
-| `/ui resync <player>` | Send the player everything again |
-| `/ui version` | Versions and workarounds |
-| `/ui toggle scoreboard` | Hide or show your scoreboard |
-| `/ui toggle actionbar` | Hide or show your action bar |
-| `/ui cpu` | Where the time goes and what waits |
-| `/ui pack` | Build the image pack and show the keys for `pumpkin.toml` |
-| `/ui export` | Write the whole configuration to one file |
-| `/ui import <file>` | Replace the config files with such a file, keeping a backup |
-
-`/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators (`/ui export` and `/ui import` to level 4).
+`/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md) has every argument and permission.
 
 ## Installation
 
-1. Put the file into `plugins/` as `PumboTabasco-26.3.wasm`. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
+1. Put the file into `plugins/` as `PumboTabasco-26.3.wasm`.
 2. Add to `pumpkin.toml`:
 
    ```toml
@@ -48,6 +64,25 @@ The player list, name tags and the scoreboard for Pumpkin servers: a header and 
 
 3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
 
-Ranks need PumboPerms 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
+Ranks need [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
 
-[Documentation](https://github.com/PumboMC/PumboTabasco#project-pages) · [Changelog](https://github.com/PumboMC/PumboTabasco/blob/main/CHANGELOG.md)
+## Pumpkin versions
+
+One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3).
+
+## Project Pages
+
+- [Features](https://github.com/PumboMC/PumboTabasco/blob/main/docs/features.md)
+- [Installation](https://github.com/PumboMC/PumboTabasco/blob/main/docs/installation.md)
+- [Configuration](https://github.com/PumboMC/PumboTabasco/blob/main/docs/configuration.md)
+- [Guides](https://github.com/PumboMC/PumboTabasco/blob/main/docs/guides/README.md)
+- [Showcase to copy](https://github.com/PumboMC/PumboTabasco/blob/main/examples/showcase/README.md)
+- [Commands](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md)
+- [Changelog](https://github.com/PumboMC/PumboTabasco/blob/main/CHANGELOG.md)
+- [Bug reports](https://github.com/PumboMC/PumboTabasco/issues)
+
+## License
+
+TabascoUI is licensed under the GNU General Public License v3.0. It is not affiliated with Mojang, Microsoft or the Pumpkin project.
+
+[![PumboProx: everything you need to run a network on Pumpkin](assets/pumboprox.webp)](https://github.com/PumboMC/PumboProx)
