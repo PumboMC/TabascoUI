@@ -1,7 +1,5 @@
 Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin servers. Each of these texts takes animations, gradients, conditions and images of your own.
 
-> **Beta.** Try TabascoUI on a test server before you put players on it.
-
 ## Features
 
 - **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
