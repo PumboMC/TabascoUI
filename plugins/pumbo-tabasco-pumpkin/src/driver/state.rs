@@ -23,6 +23,8 @@ pub struct State {
     pub queue: VecDeque<PlayerEvent>,
     /// A pump runs further up the stack: a second one only queues.
     pub running: bool,
+    /// Operations a run had no time for: the next run carries them out first.
+    pub waiting_ops: VecDeque<(pumbo_common::id::Uuid, pumbo_tabasco_core::view::Op)>,
     pub clock: Clock,
     /// The workarounds the version of Pumpkin needs.
     pub workarounds: Workarounds,
@@ -51,6 +53,7 @@ impl State {
             core: Core::new(quirks::caps(version), modules::all()),
             queue: VecDeque::new(),
             running: false,
+            waiting_ops: VecDeque::new(),
             clock: Clock::default(),
             workarounds: Workarounds::new(version),
             pings: ping::Sent::new(),

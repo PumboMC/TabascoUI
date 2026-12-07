@@ -46,6 +46,14 @@ impl Core {
         }
     }
 
+    /// The server took `us` for `count` operations of each kind
+    /// ([`crate::view::Op::kind`]) in a run: what portions plan with follows.
+    pub fn learn_ops(&mut self, measured: &[(usize, u32, u64)]) {
+        for (kind, count, us) in measured {
+            self.view.learn(*kind, *count, *us);
+        }
+    }
+
     /// The renders that wait, then the operations of one portion of the view
     /// that fit `budget_us`.
     pub fn serve(&mut self, budget_us: u32) -> Vec<Op> {
