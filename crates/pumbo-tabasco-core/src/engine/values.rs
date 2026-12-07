@@ -73,6 +73,18 @@ impl Core {
         }
     }
 
+    /// `scope` is one of the renders of `watch` now.
+    pub(super) fn renders_in(&self, (module, _, own): WatchKey, watch: &Watched, scope: Scope) -> bool {
+        match scope {
+            Scope::Viewer(player) if watch.per_viewer => {
+                self.roster.get(player).is_some() && !self.skips(module, player)
+            }
+            _ if watch.per_viewer => false,
+            Scope::Viewer(player) => scope == own && !self.skips(module, player),
+            Scope::Global | Scope::Target(_) => scope == own,
+        }
+    }
+
     /// The rows a render for `player` uses.
     fn rows(&self, watch: &Watched, player: Option<PlayerId>) -> Vec<(Key, Placeholder, bool)> {
         let row = |(p, quiet): &(Placeholder, bool)| (values::key(&self.settings, p, player), p.clone(), *quiet);
@@ -91,7 +103,7 @@ impl Core {
     /// What a watch gives for `scope` with the values the table has: a
     /// render or a choice; `None` while one of them has no answer yet, so
     /// nothing flips from a raw placeholder to its value.
-    fn give(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
+    pub(super) fn give(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
         let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, owner(scope))) {
             Some(Known::Value(value)) => Fill::Value(value.clone()),
@@ -244,22 +256,21 @@ impl Core {
     }
 
     /// Texts that show an animation whose frame changed since `before_ms`
-    /// render again, for every player at once.
+    /// ask for a render, for every player.
     pub(super) fn animate(&mut self, before_ms: u64) {
         let moved = self.derived.moved(before_ms, self.clock_ms);
         if moved.is_empty() {
             return;
         }
-        let mut out = VecDeque::new();
+        let mut asked = Vec::new();
         for (at, watch) in &self.watches {
-            if !watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
-                continue;
-            }
-            for scope in self.renders(*at, watch) {
-                out.extend(self.give(watch, at.1, scope).map(|given| (Some(at.0), given)));
+            if watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
+                asked.extend(self.renders(*at, watch).into_iter().map(|scope| (*at, scope)));
             }
         }
-        self.deliver(out);
+        for (at, scope) in asked {
+            self.ask_render(at, scope);
+        }
     }
 
     /// `id` hid (`hidden`) what the modules of `kind` show, or shows it
@@ -380,16 +391,12 @@ impl Core {
         }
         // Each render once, in the order of the watches and their players.
         let renders: BTreeSet<(WatchKey, Scope)> = changed.iter().flat_map(|key| self.showing(key)).collect();
-        let mut out = VecDeque::new();
         for (at, scope) in renders {
-            if let Some(watch) = self.watches.get(&at)
-                && let Some(given) = self.give(watch, at.1, scope)
-            {
-                out.push_back((Some(at.0), given));
-            }
+            self.ask_render(at, scope);
         }
-        self.deliver(out);
-        self.switch_ready();
+        if self.to_render.is_empty() {
+            self.switch_ready();
+        }
     }
 }
 

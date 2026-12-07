@@ -39,6 +39,18 @@ pub struct Core {
     pub(super) costs: Costs,
     /// The last step gave questions: operations that wait go next.
     pub(super) fetched: bool,
+    /// Renders asked for and not made yet, by their number: the watch, the
+    /// scope and when it was asked.
+    pub(super) to_render: BTreeMap<u64, (WatchKey, crate::api::Scope, u64)>,
+    /// The number each waiting render has.
+    pub(super) render_at: BTreeMap<(WatchKey, crate::api::Scope), u64>,
+    pub(super) render_seq: u64,
+    /// What one render costs, learnt from the steps that rendered (µs).
+    pub(super) render_us: u32,
+    /// Renders of the last step, for [`Core::spent`].
+    pub(super) last_renders: u32,
+    /// The last step made renders: the rest of the work goes next.
+    pub(super) rendered: bool,
     /// Lines for the log, and the placeholders they named.
     pub(super) notes: Vec<String>,
     pub(super) logged: std::collections::BTreeSet<String>,
@@ -78,6 +90,12 @@ impl Core {
             tickets: 0,
             costs: Costs::default(),
             fetched: false,
+            to_render: BTreeMap::new(),
+            render_at: BTreeMap::new(),
+            render_seq: 0,
+            render_us: super::render::RENDER_US,
+            last_renders: 0,
+            rendered: false,
             notes: Vec::new(),
             logged: std::collections::BTreeSet::new(),
             renders: std::cell::Cell::new(0),
@@ -255,6 +273,7 @@ mod tests {
         // The value of the placeholder comes first; nobody knows it.
         let (ticket, requests) = core.fetch(0, u32::MAX, true).expect("a question for %server_online%");
         core.values(ticket, vec![crate::api::ValueReply::Unresolved; requests.len()], 0);
+        core.render_waiting(u32::MAX);
         assert_eq!(format!("{:?}", core.modules), "[Header { watching: true, rendered: 1 }]");
         let mut ops = Vec::new();
         for item in core.view.marked() {

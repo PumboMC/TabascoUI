@@ -351,6 +351,7 @@ fn one_changed_value_renders_one_text() {
     while core.fetch(0, u32::MAX, true).is_some() {
         answer_all(&mut core, "17");
     }
+    core.render_waiting(u32::MAX);
     // 6 s later every ping is asked again; only the ping of P7 changed.
     let (ticket, requests) = core.fetch(6_000, u32::MAX, true).expect("the pings are due");
     let p7 = core.roster().iter().find(|(_, p)| p.name == "P7").map(|(id, _)| id);
@@ -362,6 +363,7 @@ fn one_changed_value_renders_one_text() {
         .collect();
     let before = core.render_count();
     core.values(ticket, replies, 0);
+    core.render_waiting(u32::MAX);
     assert_eq!(core.render_count() - before, 1, "the footer of P7 alone");
 }
 
@@ -425,4 +427,36 @@ fn watches_are_found_by_the_values_they_show() {
         core.shown_by.iter().flat_map(|(written, ats)| ats.iter().map(move |at| (written.clone(), *at))).collect();
     assert_eq!(held, wanted);
     assert_eq!(core.watches.len(), 4);
+}
+
+#[test]
+fn frames_drop_under_load_instead_of_the_tick() {
+    // A header line with an animation and a value of each player: a render per player per frame.
+    let tablist = "header = [\"%animation:wave% %player_ping%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+    let wave = "[wave]\ninterval-ms = 100\nframes = [\"A\", \"B\", \"C\", \"D\"]\n";
+    let files = [("tablist.toml", tablist), ("animations.toml", wave)].map(|(f, t)| (f.to_string(), t.to_string()));
+    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+    core.commit(Candidate::from_texts(files)).expect("good files");
+    for i in 0..300 {
+        join(&mut core, &format!("P{i}"), i + 1);
+    }
+    while let Some((ticket, requests)) = core.fetch(0, u32::MAX, true) {
+        core.values(ticket, vec![ValueReply::Value("17".into()); requests.len()], 0);
+    }
+    core.serve(u32::MAX);
+    // One step of 2 ms a tick while the frame moves every tick: the renders keep to the time.
+    let most = u64::from(2_000 / super::super::render::RENDER_US);
+    for tick in 1..=12_u64 {
+        let before = core.render_count();
+        core.step(tick * 100, 2_000, true);
+        assert!(core.render_count() - before <= most, "{} renders in one step", core.render_count() - before);
+        assert!(core.renders_waiting() <= 300, "{} wait", core.renders_waiting());
+    }
+    // The renders that waited show the frame of the time they are made: none that passed.
+    let headers: Vec<String> = core
+        .serve(u32::MAX)
+        .into_iter()
+        .filter_map(|op| if let Op::HeaderFooter { header, .. } = op { Some(header.plain()) } else { None })
+        .collect();
+    assert!(!headers.is_empty() && headers.iter().all(|h| h == "A 17"), "{headers:?}");
 }

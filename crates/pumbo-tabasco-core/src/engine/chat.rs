@@ -24,6 +24,7 @@ impl Core {
     /// server. His rights are asked again when their answer is old.
     pub fn chat(&mut self, from: PlayerId, message: &str, now_ms: u64) -> Option<Lines> {
         self.roster.get(from)?;
+        self.render_for(from);
         let held = |node: &&String| self.values.known(&self.right(node, from)) == Some(&Known::Value("true".into()));
         let rights: Vec<String> = self.rights.iter().filter(held).cloned().collect();
         for node in &self.rights {
