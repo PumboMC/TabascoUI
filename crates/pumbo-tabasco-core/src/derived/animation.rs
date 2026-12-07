@@ -17,6 +17,9 @@ pub const FILE: &str = "animations.toml";
 pub struct Animation {
     interval_ms: u64,
     frames: Vec<Template>,
+    /// Its bit in the animations a render showed; the 64th bit stands for
+    /// every animation from the 64th on.
+    bit: u64,
 }
 
 impl Animation {
@@ -26,6 +29,10 @@ impl Animation {
 
     pub fn interval_ms(&self) -> u64 {
         self.interval_ms
+    }
+
+    pub fn bit(&self) -> u64 {
+        self.bit
     }
 
     /// The number of the frame shown at `now_ms`.
@@ -65,7 +72,10 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
         let frames = frames
             .filter_map(|(i, frame)| meaning::template(FILE, &format!("{name}.frames[{i}]"), frame, names, problems))
             .collect();
-        out.insert(name, Animation { interval_ms: u64::from(config.interval_ms), frames });
+        out.insert(name, Animation { interval_ms: u64::from(config.interval_ms), frames, bit: 0 });
+    }
+    for (i, animation) in out.values_mut().enumerate() {
+        animation.bit = 1 << i.min(63);
     }
     out
 }

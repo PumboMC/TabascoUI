@@ -26,6 +26,9 @@ use crate::values;
 pub struct Derived {
     animations: BTreeMap<String, Animation>,
     conditions: BTreeMap<String, Condition>,
+    /// The animations whose frame the fills since [`Derived::take_shown`]
+    /// showed, as bits.
+    shown: std::cell::Cell<u64>,
 }
 
 /// What the renders of a template need, its references followed.
@@ -86,9 +89,13 @@ impl Derived {
         let shown = |text: &Template| self.fill(text, slots, keep, now_ms, value).map_or(Fill::Pending, Fill::Value);
         template.fill(slots, keep, |ask| match ask {
             Ask::Value(placeholder) => value(placeholder),
-            Ask::Animation(name) => {
-                self.animations.get(name).and_then(|a| a.frame(now_ms)).map_or(Fill::Unresolved, shown)
-            }
+            Ask::Animation(name) => match self.animations.get(name) {
+                Some(animation) => {
+                    self.shown.set(self.shown.get() | animation.bit());
+                    animation.frame(now_ms).map_or(Fill::Unresolved, shown)
+                }
+                None => Fill::Unresolved,
+            },
             Ask::Condition(name) => match (self.conditions.get(name), self.holds(name, slots, keep, now_ms, value)) {
                 (Some(condition), Some(Some(holds))) => shown(condition.text(holds)),
                 (Some(_), Some(None)) => Fill::Pending,
@@ -122,6 +129,18 @@ impl Derived {
 
     pub fn animation(&self, name: &str) -> Option<&Animation> {
         self.animations.get(name)
+    }
+
+    /// The animations the fills since the last call showed, as bits
+    /// ([`Animation::bit`]); none from now on.
+    pub fn take_shown(&self) -> u64 {
+        self.shown.replace(0)
+    }
+
+    /// [`Derived::moved`] as bits.
+    pub fn moved_bits(&self, before_ms: u64, now_ms: u64) -> u64 {
+        let moved = self.animations.values().filter(|a| a.index(before_ms) != a.index(now_ms));
+        moved.fold(0, |bits, a| bits | a.bit())
     }
 
     /// The animations whose frame at `now_ms` is another one than at `before_ms`.
@@ -173,7 +192,8 @@ fn written(reference: Reference<'_>) -> String {
 /// never end.
 pub fn read(animations: &Value, conditions: &Value, names: &Names, problems: &mut Vec<Problem>) -> Derived {
     let animations = animation::read(animations, names, problems);
-    let derived = Derived { animations, conditions: condition::read(conditions, names, problems) };
+    let conditions = condition::read(conditions, names, problems);
+    let derived = Derived { animations, conditions, shown: std::cell::Cell::new(0) };
     let animations = derived.animations.keys().map(|name| (animation::FILE, name, Reference::Animation(name)));
     let conditions = derived.conditions.keys().map(|name| (condition::FILE, name, Reference::Condition(name)));
     for (file, name, start) in animations.chain(conditions) {
