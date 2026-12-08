@@ -7,7 +7,7 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/ui toggle scoreboard`.
 - **Action bar** (off until you turn it on): a line above the hotbar that never fades, for a HUD that a core shader of your resource pack can move anywhere on the screen.
-- **Works with the other Pumbo plugins**: ranks, prefixes and the weight of the rank come straight from [PumboPerms](https://github.com/PumboMC/PumboPerms), and every other placeholder through [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE).
+- **Works with the other Pumbo plugins**: ranks, prefixes and the weight of the rank come straight from [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable), and every other placeholder through [PumpkinPIE](https://market.pumpkinmc.org/plugin/TV3Ord4H-pumpkinpie-placeholders-for-all).
 - **Animations, conditions and gradients** in any text, and own placeholders for the world, TPS, uptime and the time online.
 - **Images** in any text: PNG files of your own, through a resource pack that `/ui pack` builds.
 - **Export and import** of the whole configuration in one file, with a backup of the old files.
@@ -67,7 +67,7 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
 
 3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
 
-Ranks need [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
+Ranks need [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable) 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
 
 ## Pumpkin versions
 
