@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <img src="assets/screens/showcase.jpg" alt="The showcase: the player list, the scoreboard, name tags, chat and a HUD">
+  <img src="assets/screens/showcase.jpg" alt="The showcase: the player list, the scoreboard, name tags, chat and a HUD" width="800">
 </p>
 
 <p align="center">
-  <img src="assets/screens/ui.png" alt="/ui: the commands of the plugin">
+  <img src="assets/screens/ui.png" alt="/ui: the commands of the plugin" width="800">
 </p>
 
 ## Pumpkin versions
@@ -56,7 +56,7 @@ Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) 
 ## In the game
 
 <p align="center">
-  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat">
+  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat" width="800">
 </p>
 
 ## License
