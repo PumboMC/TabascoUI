@@ -1,44 +1,34 @@
-# A GUI of your own with a shader
+# A GUI with a shader
 
 > [!WARNING]
-> Advanced, and for players on Minecraft 26.3 only. The pack on this page replaces a shader of the game. That shader is not a stable part of the game: a new version can change it, and then the pack has to be written again. A shader with a mistake can make the game refuse the whole pack, images included. Try it on a test server first, and keep the plain pack of `/ui pack` at hand.
+> Advanced, and for players on Minecraft 26.3 only. The pack replaces a shader of the game, and a new version of the game can break it. A shader with a mistake can make the game refuse the whole pack, images included.
 
-The dark boxes behind the player list, the scoreboard and the chat lines are drawn by the game. No plugin can change them. A resource pack can: the game paints every plain rectangle of its GUI with one small program, the shader `core/gui`, and a pack may bring its own.
+The dark boxes behind the player list, the scoreboard and chat are drawn by the game. A resource pack can repaint them with its own `core/gui` shader. TabascoUI does not build this pack: you build it by hand.
 
-PumboTabasco does not build this pack. You build it by hand, from the images of `/ui pack` and two shader files. The texts stay as they are: the shader only changes what is behind them, and the game still decides how big each box is, so a panel grows with the number of players by itself.
-
-[`examples/shader-gui/`](../../examples/shader-gui/) holds the shaders of the showcase, in two styles:
+The shaders of the showcase are in [`examples/shader-gui/`](../../examples/shader-gui/):
 
 | File | Style |
 | --- | --- |
 | `gui.vsh` | needed by both styles |
-| `gui.fsh` | lava: a dark panel with sparks, rails of running lava at its sides, flames and a plate with a word above the player list, a glowing title bar on the scoreboard, chat lines with a strip of lava |
-| `gui-transparent.fsh` | transparent: no background behind the player list and the scoreboard; chat lines stay the game's own |
-
-The lava style ran in the game on 26.3 (macOS, OpenGL). The transparent style is the same file with the backgrounds taken out, and compiles on the same driver. Other graphics drivers are stricter or looser about shaders: test with the players you have.
+| `gui.fsh` | lava: dark panels, rails of lava, flames above the player list |
+| `gui-transparent.fsh` | no background behind the player list and the scoreboard |
 
 ## Build the pack
 
-You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-and-host-it) up to `/ui pack`. Next to `pack/pumbotabasco.zip` it writes the same files loose, into `pack/files/`.
+You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack) up to `/ui pack`.
 
-1. Make a folder for your pack, outside the data folder of the plugin, and copy the content of `pack/files/` into it:
+1. Copy the content of `pack/files/` into a new folder, `my-pack`.
+2. Add the two shaders in a folder for 26.3. For the transparent style, save `gui-transparent.fsh` as `gui.fsh`.
 
    ```
    my-pack/
      pack.mcmeta
-     assets/pumbotabasco/font/img.json
-     assets/pumbotabasco/textures/img/…
-   ```
-
-2. Add a folder for 26.3 and put the two shaders into it. For the transparent style, copy `gui-transparent.fsh` and name the copy `gui.fsh`.
-
-   ```
-   my-pack/
+     assets/pumbotabasco/…
      shader_26_3/assets/minecraft/shaders/core/gui.vsh
      shader_26_3/assets/minecraft/shaders/core/gui.fsh
    ```
 
-3. Tell the game that this folder is for 26.3 only. Open `pack.mcmeta` and add `overlays`:
+3. Add `overlays` to `pack.mcmeta`, so only 26.3 loads the shaders:
 
    ```json
    {
@@ -51,22 +41,14 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-
    }
    ```
 
-   The resource format of 26.3 is 97.1. A game of another version skips the folder and keeps its own backgrounds, with your images still working. Do not put the shaders into `assets/` of the pack itself: every version would load them.
-
-4. Zip the content of `my-pack`, so that `pack.mcmeta` is at the top of the archive, not inside a folder:
+4. Zip the content of `my-pack`, with `pack.mcmeta` at the top of the archive:
 
    ```sh
    cd my-pack && zip -r ../my-pack.zip .
    ```
 
-5. Take the SHA-1 of the archive:
-
-   ```sh
-   shasum my-pack.zip                      # macOS, Linux (or sha1sum)
-   certutil -hashfile my-pack.zip SHA1     # Windows
-   ```
-
-6. Put `my-pack.zip` at your address and set the keys in `pumpkin.toml`, then restart the server:
+5. Take the SHA-1: `shasum my-pack.zip` (on Windows `certutil -hashfile my-pack.zip SHA1`).
+6. Upload `my-pack.zip`, set the keys in `pumpkin.toml` and restart the server:
 
    ```toml
    [resource_pack.java]
@@ -75,53 +57,29 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack-
    sha1 = "…"
    ```
 
-`resource-pack.url` in `config.toml` of PumboTabasco must not be empty, or images are off. Put the same address there.
+- Put the same address into `resource-pack.url` in `config.toml`, or images are off.
+- After a change in `images/`: run `/ui pack`, copy `assets/pumbotabasco/` from `pack/files/` again and repeat steps 4 to 6.
 
-After every change in `images/`: run `/ui pack`, copy `assets/pumbotabasco/` from `pack/files/` into `my-pack` again (keep your own `pack.mcmeta`), then repeat steps 4 to 6.
+## Take it out
 
-## Take it out again
+Remove `shader_26_3` and the `overlays` part, zip, set the new `sha1`, restart. Do it at once when players report empty boxes in place of images: the shader did not compile on their machine.
 
-Remove `shader_26_3` and the `overlays` part of `pack.mcmeta`, zip, set the new `sha1`, restart. Do that at once when players report empty boxes in place of images, or a message about resources that failed to load, right after they join: the shader did not compile on their machine.
+## Limits
 
-## How the shader finds its rectangles
-
-The game uses the same shader for every plain rectangle: menus, the chat box, the debug screen, the inventory. The shader has to pick out the few it wants and leave the rest exactly as the game draws it. It knows a rectangle by its color and its place:
-
-| Rectangle | Color | Place |
-| --- | --- | --- |
-| Player list: header, list, footer | black, half transparent | in the middle of the screen; the first one starts 9 pixels from the top |
-| A row of the player list | white, nearly transparent | |
-| Scoreboard title and lines | black, two strengths | the right edge is one pixel from the right edge of the screen |
-| A chat line | black, fading | starts at the left edge and is 9 pixels tall |
-
-`gui.vsh` runs once for each corner. It moves the corners of the chosen rectangles outward, to make room for the rails and the flames, and hands the place and size of the original rectangle to `gui.fsh`. `gui.fsh` runs once for each pixel and decides its color. Everything is counted in pixels of the GUI, so the drawing has the same pixel size as the game's font.
-
-What follows from this:
-
-- The player list can grow to the sides and upward, the scoreboard to the left. Nothing can grow downward.
-- The game option "Text Background: Everywhere" changes these colors. With it the scoreboard and the rows of the list keep the game's look.
-- Chat with another scale or line spacing keeps the game's look.
-- The glow of a rail or a flame can cover something the game draws right beside the box.
-- The motion uses the game's clock, which starts again every 20 minutes: once in that time the motion jumps.
+- The player list can grow to the sides and upward, the scoreboard to the left. Nothing grows downward.
+- With the game option "Text Background: Everywhere" the scoreboard and the list keep the look of the game.
+- Chat with another scale or line spacing keeps the look of the game.
+- The motion jumps once every 20 minutes, when the clock of the game starts again.
 
 ## Change the look
 
-The end of `gui.fsh`, the function `main`, says which rectangle gets which drawing. The functions above it do the drawing:
+The function `main` at the end of `gui.fsh` says which box gets which drawing.
 
-| Function | What it draws |
+| Change | How |
 | --- | --- |
-| `body` | the panel: its dark color, the glow at the top, the sparks, the bright last row. Its last argument is how solid the panel is, from 0 to 1 |
-| `rail` and `lava` | the rails beside a panel and the lava in them |
-| `crown`, `fire`, `letter` | the flames above the player list and the plate; `GLYPH` and `WORD` hold the letters of the plate, in a font of 6 by 7 pixels |
-| `title` | the title bar of the scoreboard |
+| Another color | change the numbers in `DARK`, `GLOW`, `lava` and `body` (red, green, blue from 0 to 1) |
+| A plain panel | in `main`, replace a call of `body(…)` with a color: `vec4(0.05, 0.07, 0.12, 0.85)` |
+| No background | write `discard;` in place of the color |
+| No rails and no flames | in `gui.vsh`, set `RAIL` and `CROWN` to `0.0` |
 
-Small changes to start with:
-
-- **Another color.** Change the numbers in `DARK`, `GLOW`, `lava` and `body`. A color is three numbers from 0 to 1: red, green, blue.
-- **A plain panel.** In `main`, replace a call of `body(…)` with one color, for example `vec4(0.05, 0.07, 0.12, 0.85)`: dark blue, 85 percent solid.
-- **No background.** Write `discard;` in place of the color. `gui-transparent.fsh` does that for the player list and the scoreboard.
-- **No rails and no flames.** In `gui.vsh`, set `RAIL` and `CROWN` to `0.0`: the boxes keep the size the game gives them.
-
-The first lines of both files, the blocks named `DynamicTransforms`, `Projection` and `Globals`, are the link to the game and have to stay as they are for 26.3.
-
-A shader is a program in GLSL. To go further than colors you need to know the language; the comments in the two files say what each part does.
+Leave the first blocks of both files (`DynamicTransforms`, `Projection`, `Globals`) as they are. The comments in the files explain the rest.
