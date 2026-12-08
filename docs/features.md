@@ -8,7 +8,7 @@
 - **Order by rank.** Players with a higher weight stand higher; players with the same weight stand by nick. Without PumboPerms the whole list goes by nick.
 - **Ping bars.** Pumpkin sends the ping of a player only when the player joins. PumboTabasco reads it every 5 seconds and sends it again when the client would draw other bars.
 - **Names after a world change.** Pumpkin loses the names in the list when a player changes world or respawns in another world. PumboTabasco sends them again within a second.
-- **Players of the old world, on request.** Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world. With `clean-stale-entries = true` PumboTabasco removes them 3 seconds after the change. It is off: read the note in the README first.
+- **Players of the old world, on request.** Pumpkin 0.2.1 and 0.2.2 leave the players of the old world in the list of a player who changed world. With `clean-stale-entries = true` PumboTabasco removes them 3 seconds after the change. It is off: read [what it costs](configuration.md#tablisttoml) first.
 - **Worlds of their own.** A world in `disabled-worlds` keeps the list the server sends: no header, no footer, plain names.
 
 ## Name tags
