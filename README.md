@@ -56,7 +56,7 @@ Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) 
 ## In the game
 
 <p align="center">
-  <img src="assets/market/demo.webp" alt="TabascoUI in the game: players join, the /ui menu with tooltips, the player list, chat and name tags">
+  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat">
 </p>
 
 ## License
