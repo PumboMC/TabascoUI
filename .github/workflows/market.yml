@@ -66,22 +66,23 @@ jobs:
         if: env.MARKET_API_TOKEN != '' && steps.release.outputs.version != ''
         uses: filiphsps/pumpkin-plugins/actions/publish-to-pumpkin-market@7ffc9694ba8e658df0540604691de268a1c30b64 # publish-to-pumpkin-market-v0.0.4
         with:
-          plugin-name: PumboTabasco
+          plugin-id: 225
           version: ${{ steps.release.outputs.version }}
           wasm-file: ${{ steps.release.outputs.file }}
           api-token: ${{ secrets.MARKET_API_TOKEN }}
           release-notes: ${{ steps.release.outputs.notes }}
 
-      # Images can be linked by their path in the repository
-      # (`![List](assets/market/list.png)`); the market gets their public address.
+      # Images are linked by their path in the repository (`![List](assets/market/list.png)`).
+      # This repository is private, so the market gets them from the public market-assets
+      # repository, where assets/market/ is copied to tabascoui/.
       - name: Description from pumpkinmarket.md
         id: listing
         if: env.MARKET_API_TOKEN != ''
         run: |
-          raw="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA"
+          raw="https://raw.githubusercontent.com/qhashofficial/market-assets/main/tabascoui"
           {
             echo "text<<PUMBO_MD_END"
-            sed -E "s#\]\((\./)?assets/#]($raw/assets/#g; s#src=\"(\./)?assets/#src=\"$raw/assets/#g" pumpkinmarket.md
+            sed -E "s#\]\((\./)?assets/market/#]($raw/#g; s#src=\"(\./)?assets/market/#src=\"$raw/#g" pumpkinmarket.md
             echo "PUMBO_MD_END"
           } >> "$GITHUB_OUTPUT"
 
@@ -89,6 +90,6 @@ jobs:
         if: env.MARKET_API_TOKEN != ''
         uses: filiphsps/pumpkin-plugins/actions/update-pumpkin-market-listing@59e85d260977a2dd7d07da2f9a75a4e799a6e6bd # update-pumpkin-market-listing-v0.0.2
         with:
-          plugin-name: PumboTabasco
+          plugin-id: 225
           description: ${{ steps.listing.outputs.text }}
           api-token: ${{ secrets.MARKET_API_TOKEN }}
