@@ -55,5 +55,5 @@ TabascoUI at work: the [showcase](../examples/showcase/README.md) on a Pumpkin 0
 ## In the game
 
 <p align="center">
-  <img src="../assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat">
+  <img src="../assets/market/demo.webp" alt="TabascoUI in the game: the player list fills as players join, then name tags, chat and /ui toggle scoreboard">
 </p>

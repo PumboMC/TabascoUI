@@ -73,6 +73,10 @@ Ranks need [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer; o
 
 One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3).
 
+## Running a network?
+
+TabascoUI also works behind [PumboProx](https://github.com/PumboMC/PumboProx): the same player list, name tags and chat on every server of the network.
+
 ## Project Pages
 
 - [Features](https://github.com/PumboMC/PumboTabasco/blob/main/docs/features.md)
@@ -88,4 +92,4 @@ One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3).
 
 TabascoUI is licensed under the GNU General Public License v3.0. It is not affiliated with Mojang, Microsoft or the Pumpkin project.
 
-![TabascoUI in the game: name tags, the /ui menu, the player list and chat](assets/market/demo.webp)
+![TabascoUI in the game: the player list fills as players join, then name tags, chat and /ui toggle scoreboard](assets/market/demo.webp)

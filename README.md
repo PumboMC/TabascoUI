@@ -51,12 +51,12 @@ Installation: [the steps](docs/installation.md), with the lines for `pumpkin.tom
 
 ## Networks
 
-Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) is the proxy for Pumpkin networks, with plugins in WebAssembly. TabascoUI runs on each Pumpkin server behind it. PumboPerms on the proxy has not passed a live test with TabascoUI yet.
+Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) is the proxy for Pumpkin networks, with plugins in WebAssembly. TabascoUI works behind it: the same player list, name tags and chat on every server of the network.
 
 ## In the game
 
 <p align="center">
-  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat">
+  <img src="assets/market/demo.webp" alt="TabascoUI in the game: the player list fills as players join, then name tags, chat and /ui toggle scoreboard">
 </p>
 
 ## License
