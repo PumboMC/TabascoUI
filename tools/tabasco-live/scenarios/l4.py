@@ -12,7 +12,7 @@ BROKEN = '[performance]\nmax-ms-per-tick = "fast"\n'
 
 async def main():
     version, port, work = live.args()
-    s = live.Server(f'l4-{version}', version, port, [live.PLUGIN], work)
+    s = live.Server(f'l4-{version}', version, port, [live.PLUGIN], work, telemetry=True)
     checks = live.Checks()
     errors = []
     try:
@@ -28,7 +28,7 @@ async def main():
         bots = [await join(port, 'TbAlfa')]
         pos = s.mark()
         await s.cmd('ui dump TbAlfa')
-        checks.add('ui dump names what TbAlfa holds', await s.found('TbAlfa holds', 10, pos))
+        checks.add('ui dump names what TbAlfa holds', await s.found('Player TbAlfa', 10, pos))
         pos = s.mark()
         await s.cmd('ui resync TbAlfa')
         checks.add('ui resync answers', await s.found('TbAlfa gets everything again', 10, pos))

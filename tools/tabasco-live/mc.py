@@ -265,6 +265,16 @@ def d_disguised(r):
     return out
 
 
+def d_command_suggestions(r):
+    out = {'id': r.vi(), 'start': r.vi(), 'length': r.vi(), 'matches': []}
+    for _ in range(r.vi()):
+        m = {'match': r.str()}
+        if r.bool():
+            m['tooltip'] = r.nbt()
+        out['matches'].append(m)
+    return out
+
+
 DECODE = {
     'player_info_update': d_player_info_update,
     'player_info_remove': lambda r: {'uuids': [r.uuid() for _ in range(r.vi())]},
@@ -276,6 +286,7 @@ DECODE = {
     'boss_event': d_boss,
     'system_chat': lambda r: {'content': r.nbt(), 'overlay': r.bool()},
     'disguised_chat': d_disguised,
+    'command_suggestions': d_command_suggestions,
     'player_chat': d_player_chat,
     'set_action_bar_text': lambda r: {'text': r.nbt()},
     'set_title_text': lambda r: {'text': r.nbt()},
@@ -309,6 +320,7 @@ class Bot:
         self.in_game = asyncio.Event()
         self.uuid = None
         self.chat_count = 0
+        self.txn = 0
         # What a vanilla client would hold, to flag packets it disconnects on
         # (Scoreboard.addObjective, Scoreboard.removePlayerFromTeam, BossHealthOverlay.update).
         self.teams, self.team_of, self.objectives, self.bars, self.violations = {}, {}, set(), set(), []
@@ -372,6 +384,20 @@ class Bot:
 
     def command(self, text):
         self.send('chat_command', st(text))
+
+    async def suggest(self, text, timeout=5):
+        """Asks the server for the completions of `text`, as a client does while
+        typing; the list of matches, or None when none comes in time."""
+        self.txn += 1
+        txn = self.txn
+        self.send('command_suggestion', vi(txn) + st(text))
+        end = time.time() + timeout
+        while time.time() < end:
+            for _, n, f in reversed(self.log):
+                if n == 'command_suggestions' and f.get('id') == txn:
+                    return [m['match'] for m in f['matches']]
+            await asyncio.sleep(0.05)
+        return None
 
     def respawn(self):
         self.send('client_command', vi(0))
