@@ -1,0 +1,201 @@
+PumboTabasco on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRITE=1).
+
+== T1 staff (en): /ui help
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type it in chat"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco version"},"extra":[{"color":"#ffc27a","text":"version"},{"text":"   "},{"color":"gray","text":"Version and platform"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco version"},{"text":"\n"},{"color":"white","text":"Version and platform"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.command"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco dump "},"extra":[{"color":"#ffc27a","text":"dump "},{"color":"white","text":"<player>"},{"text":"   "},{"color":"gray","text":"What a player holds, next to the server"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco dump "},{"color":"white","text":"<player>"},{"text":"\n"},{"color":"white","text":"What a player holds, next to the server"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.dump"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco resync "},"extra":[{"color":"#ffc27a","text":"resync "},{"color":"white","text":"<player>"},{"text":"   "},{"color":"gray","text":"Send a player everything again"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco resync "},{"color":"white","text":"<player>"},{"text":"\n"},{"color":"white","text":"Send a player everything again"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.resync"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco reload"},"extra":[{"color":"#ffc27a","text":"reload"},{"text":"   "},{"color":"gray","text":"Read the config files again"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco reload"},{"text":"\n"},{"color":"white","text":"Read the config files again"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.reload"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco parse "},"extra":[{"color":"#ffc27a","text":"parse "},{"color":"white","text":"<player> <text>"},{"text":"   "},{"color":"gray","text":"Show a text the way a player sees it"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco parse "},{"color":"white","text":"<player> <text>"},{"text":"\n"},{"color":"white","text":"Show a text the way a player sees it"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.parse"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco toggle "},"extra":[{"color":"#ffc27a","text":"toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"   "},{"color":"gray","text":"Hide or show a part of the screen, f..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"\n"},{"color":"white","text":"Hide or show a part of the screen, for you or another player"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.toggle"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco cpu"},"extra":[{"color":"#ffc27a","text":"cpu"},{"text":"   "},{"bold":true,"text":" "},{"color":"gray","text":"Where the time goes and what waits to be sent"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco cpu"},{"text":"\n"},{"color":"white","text":"Where the time goes and what waits to be sent"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.cpu"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco pack"},"extra":[{"color":"#ffc27a","text":"pack"},{"text":"   "},{"color":"gray","text":"Build the image pack and show the lines for pumpkin.toml"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco pack"},{"text":"\n"},{"color":"white","text":"Build the image pack and show the lines for pumpkin.toml"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.pack"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"color":"dark_gray","text":"◀"},{"color":"gray","text":" 1/2 "},{"bold":true,"click_event":{"action":"run_command","command":"/pumbotabasco help 2"},"color":"#f28c28","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Next page"}],"text":""}},"text":"▶"},{"text":"   "},{"color":"dark_gray","text":"Hover a command for details, click to type it."}],"text":""}
+
+== S3 staff (en): /ui help 2
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type it in chat"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco export"},"extra":[{"color":"#ffc27a","text":"export"},{"text":"   "},{"color":"gray","text":"Write the whole configuration to one file in export/"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco export"},{"text":"\n"},{"color":"white","text":"Write the whole configuration to one file in export/"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.export"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco import "},"extra":[{"color":"#ffc27a","text":"import "},{"color":"white","text":"<file>"},{"text":"   "},{"color":"gray","text":"Replace the config files with a file of /ui expor..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco import "},{"color":"white","text":"<file>"},{"text":"\n"},{"color":"white","text":"Replace the config files with a file of /ui export from import/"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.import"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"bold":true,"click_event":{"action":"run_command","command":"/pumbotabasco help 1"},"color":"#f28c28","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Previous page"}],"text":""}},"text":"◀"},{"color":"gray","text":" 2/2 "},{"color":"dark_gray","text":"▶"},{"text":"   "},{"color":"dark_gray","text":"Hover a command for details, click to type it."}],"text":""}
+
+== T1 player (en): /ui help
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type it in chat"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco version"},"extra":[{"color":"#ffc27a","text":"version"},{"text":"   "},{"color":"gray","text":"Version and platform"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco version"},{"text":"\n"},{"color":"white","text":"Version and platform"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.command"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco toggle "},"extra":[{"color":"#ffc27a","text":"toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"   "},{"color":"gray","text":"Hide or show a part of the screen, f..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"\n"},{"color":"white","text":"Hide or show a part of the screen, for you or another player"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Permission: pumbo.tabasco.toggle"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Click to type it in chat"}],"text":""}},"text":""},{"text":"\n"},{"color":"dark_gray","text":"Hover a command for details, click to type it."}],"text":""}
+
+== T2 staff (en): /ui dump Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"white","text":"Alex"},{"color":"gray","text":" holds: teams tb_nalex, tb_nsteve, scoreboard tb_sb (4)"},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"The server has the same."}],"text":""}
+
+== T2 staff (en): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Configuration reloaded."}],"text":""}
+
+== T3 staff (en): /ui cpu
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Running for 6 seconds"},{"text":"\n"},{"color":"gray","text":"Work: "},{"color":"white","text":"0 µs, runs: 122, the longest: 0 µs"},{"text":"\n"},{"color":"gray","text":"By part: "},{"color":"white","text":"core 0 µs, values 0 µs, server calls 0 µs, checks 0 µs"},{"text":"\n"},{"color":"gray","text":"Renders: "},{"color":"white","text":"62"},{"text":"\n"},{"color":"gray","text":"Operations: "},{"color":"white","text":"22"},{"text":"\n"},{"color":"gray","text":"Class 0, first images: "},{"color":"white","text":"2 waiting, the oldest for 0 µs: action bar for Steve"},{"text":"\n"},{"color":"gray","text":"Class 1, own screen: "},{"color":"white","text":"4 waiting, the oldest for 0 µs: header for Steve"},{"text":"\n"},{"color":"gray","text":"Class 2, player list: "},{"color":"white","text":"4 waiting, the oldest for 0 µs: TAB name of Steve"},{"text":"\n"},{"color":"gray","text":"Class 3, name tags: "},{"color":"white","text":"4 waiting, the oldest for 0 µs: team tb_nsteve for Steve"}],"text":""}
+
+== S2 staff (en): /ui version
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"color":"white","text":" 0.1.0-beta"},{"text":"\n"},{"color":"gray","text":"Platform: "},{"color":"white","text":"Pumpkin 0.2.1+26.3-26.51"},{"text":"\n"},{"color":"gray","text":"Workarounds: "},{"color":"white","text":"own_tab_latency, resend_tab_names, stale_entries"},{"text":"\n"},{"color":"gray","text":"PumpkinPIE: "},{"color":"white","text":"not installed: placeholders stay as written"}],"text":""}
+
+== S2 staff (en): /ui resync Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"white","text":"Alex"},{"color":"green","text":" gets everything again."}],"text":""}
+
+== S2 staff (en): /ui parse Alex Hello %player_name%
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"That is the text the way "},{"color":"white","text":"Alex"},{"color":"gray","text":" sees it."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"Nobody answers: %player_name%"}],"text":""}
+
+== S2 staff (en): /ui pack
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Wrote pack/pumbotabasco.zip (images: 1, SHA-1 "},{"color":"white","text":"0df5b0c5e8e9e8f220450c5974dd5e7237ed1ae3"},{"color":"green","text":")."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"resource-pack.url in config.toml is empty, so images stay off: put the address of the file there, then /ui reload and /ui pack."}],"text":""}
+
+== S2 staff (en): /ui import nope
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"There is no file "},{"color":"white","text":"import/nope"},{"color":"red","text":"."}],"text":""}
+
+== S2 staff (en): /ui dump
+{"extra":[{"click_event":{"action":"suggest_command","command":"/pumbotabasco dump "},"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Usage: "},{"color":"#ffc27a","text":"/pumbotabasco dump "},{"color":"white","text":"<player>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+
+== S2 staff (en): /ui dump Nobody
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Player "},{"color":"white","text":"Nobody"},{"color":"red","text":" was not found."}],"text":""}
+
+== S2 staff (en): /ui nope
+{"extra":[{"click_event":{"action":"run_command","command":"/pumbotabasco help"},"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Unknown subcommand "},{"color":"white","text":"nope"},{"color":"red","text":". Use "},{"color":"#ffc27a","text":"/pumbotabasco help"},{"color":"red","text":"."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to see the commands"}],"text":""}},"text":""}],"text":""}
+
+== S2 player (en): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"You don't have permission to do that."}],"text":""}
+
+== S2 player (en): /ui toggle scoreboard
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"The scoreboard is hidden for "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S2 player (en): /ui toggle scoreboard
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"The scoreboard shows for "},{"color":"white","text":"Alex"},{"color":"green","text":" again."}],"text":""}
+
+== S2 player (en): /ui toggle nope
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"There is no "},{"color":"white","text":"nope"},{"color":"red","text":" to hide; one of: scoreboard, actionbar"}],"text":""}
+
+== S2 staff (en): /ui toggle actionbar Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"The actionbar is hidden for "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S2 console (en): ui toggle scoreboard
+  PumboTabasco » Name the player: /ui toggle <what> <player>
+
+== T1 console (en): ui help
+  PumboTabasco   /pumbotabasco /ui
+    /pumbotabasco version                  Version and platform
+    /pumbotabasco dump <player>            What a player holds, next to the server
+    /pumbotabasco resync <player>          Send a player everything again
+    /pumbotabasco reload                   Read the config files again
+    /pumbotabasco parse <player> <text>    Show a text the way a player sees it
+    /pumbotabasco toggle <what> [player]   Hide or show a part of the screen, for you or another player
+    /pumbotabasco cpu                      Where the time goes and what waits to be sent
+    /pumbotabasco pack                     Build the image pack and show the lines for pumpkin.toml
+    /pumbotabasco export                   Write the whole configuration to one file in export/
+    /pumbotabasco import <file>            Replace the config files with a file of /ui export from import/
+
+== T3 console (en): ui cpu
+  PumboTabasco » Running for 6 seconds
+  Work: 0 µs, runs: 122, the longest: 0 µs
+  By part: core 0 µs, values 0 µs, server calls 0 µs, checks 0 µs
+  Renders: 65
+  Operations: 22
+  Class 0, first images: 12 waiting, the oldest for 0 µs: header for Alex
+  Class 1, own screen: 2 waiting, the oldest for 0 µs: header for Steve
+  Class 2, player list: 2 waiting, the oldest for 0 µs: TAB name of Steve
+  Class 3, name tags: 2 waiting, the oldest for 0 µs: team tb_nsteve for Steve
+
+== T2 staff (en): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Configuration reloaded."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"1 warnings, see the server log."}],"text":""}
+
+== T2 console (en): ui reload
+  PumboTabasco » Configuration reloaded.
+  PumboTabasco » 1 warnings, see the server log.
+
+== S2 staff (en): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nothing was reloaded, a file has an error: "},{"color":"white","text":"config.toml, line 39: unclosed array, expected `]`"}],"text":""}
+
+== T1 staff (pl): /ui help
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco version"},"extra":[{"color":"#ffc27a","text":"version"},{"text":"   "},{"color":"gray","text":"Wersja i platforma"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco version"},{"text":"\n"},{"color":"white","text":"Wersja i platforma"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.command"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco dump "},"extra":[{"color":"#ffc27a","text":"dump "},{"color":"white","text":"<player>"},{"text":"   "},{"color":"gray","text":"Co ma gracz, obok tego, co ma serwer"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco dump "},{"color":"white","text":"<player>"},{"text":"\n"},{"color":"white","text":"Co ma gracz, obok tego, co ma serwer"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.dump"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco resync "},"extra":[{"color":"#ffc27a","text":"resync "},{"color":"white","text":"<player>"},{"text":"   "},{"color":"gray","text":"Wyślij graczowi wszystko jeszcze raz"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco resync "},{"color":"white","text":"<player>"},{"text":"\n"},{"color":"white","text":"Wyślij graczowi wszystko jeszcze raz"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.resync"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco reload"},"extra":[{"color":"#ffc27a","text":"reload"},{"text":"   "},{"bold":true,"text":" "},{"color":"gray","text":"Wczytaj pliki configu jeszcze raz"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco reload"},{"text":"\n"},{"color":"white","text":"Wczytaj pliki configu jeszcze raz"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.reload"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco parse "},"extra":[{"color":"#ffc27a","text":"parse "},{"color":"white","text":"<player> <text>"},{"text":"   "},{"color":"gray","text":"Pokaż tekst tak, jak widzi go gracz"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco parse "},{"color":"white","text":"<player> <text>"},{"text":"\n"},{"color":"white","text":"Pokaż tekst tak, jak widzi go gracz"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.parse"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco toggle "},"extra":[{"color":"#ffc27a","text":"toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"   "},{"color":"gray","text":"Ukryj albo pokaż część ekranu, sobi..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"\n"},{"color":"white","text":"Ukryj albo pokaż część ekranu, sobie albo innemu graczowi"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.toggle"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco cpu"},"extra":[{"color":"#ffc27a","text":"cpu"},{"text":"        "},{"color":"gray","text":"Na co idzie czas i co czeka na wysłanie"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco cpu"},{"text":"\n"},{"color":"white","text":"Na co idzie czas i co czeka na wysłanie"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.cpu"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco pack"},"extra":[{"color":"#ffc27a","text":"pack"},{"text":"   "},{"bold":true,"text":"   "},{"color":"gray","text":"Zbuduj paczkę obrazków i pokaż linie do pumpkin.toml"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco pack"},{"text":"\n"},{"color":"white","text":"Zbuduj paczkę obrazków i pokaż linie do pumpkin.toml"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.pack"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"color":"dark_gray","text":"◀"},{"color":"gray","text":" 1/2 "},{"bold":true,"click_event":{"action":"run_command","command":"/pumbotabasco help 2"},"color":"#f28c28","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Następna strona"}],"text":""}},"text":"▶"},{"text":"   "},{"color":"dark_gray","text":"Najedź na komendę po opis, kliknij, by ją wpisać."}],"text":""}
+
+== S3 staff (pl): /ui help 2
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco export"},"extra":[{"color":"#ffc27a","text":"export"},{"text":"   "},{"color":"gray","text":"Zapisz całą konfigurację do jednego pliku w export/"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco export"},{"text":"\n"},{"color":"white","text":"Zapisz całą konfigurację do jednego pliku w export/"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.export"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco import "},"extra":[{"color":"#ffc27a","text":"import "},{"color":"white","text":"<file>"},{"text":"   "},{"color":"gray","text":"Zastąp pliki configu plikiem z /ui export z folde..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco import "},{"color":"white","text":"<file>"},{"text":"\n"},{"color":"white","text":"Zastąp pliki configu plikiem z /ui export z folderu import/"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.import"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"bold":true,"click_event":{"action":"run_command","command":"/pumbotabasco help 1"},"color":"#f28c28","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Poprzednia strona"}],"text":""}},"text":"◀"},{"color":"gray","text":" 2/2 "},{"color":"dark_gray","text":"▶"},{"text":"   "},{"color":"dark_gray","text":"Najedź na komendę po opis, kliknij, by ją wpisać."}],"text":""}
+
+== T1 player (pl): /ui help
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"text":"   "},{"click_event":{"action":"suggest_command","command":"/pumbotabasco "},"color":"#ffc27a","hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":"/pumbotabasco"},{"text":" "},{"click_event":{"action":"suggest_command","command":"/ui "},"color":"gray","text":"/ui"},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco version"},"extra":[{"color":"#ffc27a","text":"version"},{"text":"   "},{"color":"gray","text":"Wersja i platforma"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco version"},{"text":"\n"},{"color":"white","text":"Wersja i platforma"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.command"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"click_event":{"action":"suggest_command","command":"/pumbotabasco toggle "},"extra":[{"color":"#ffc27a","text":"toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"   "},{"color":"gray","text":"Ukryj albo pokaż część ekranu, sobi..."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"#ffc27a","text":"/pumbotabasco toggle "},{"color":"white","text":"<what> "},{"color":"gray","text":"[player]"},{"text":"\n"},{"color":"white","text":"Ukryj albo pokaż część ekranu, sobie albo innemu graczowi"},{"text":"\n"},{"text":"\n"},{"color":"dark_gray","text":"Uprawnienie: pumbo.tabasco.toggle"},{"text":"\n"},{"color":"dark_gray","italic":true,"text":"Kliknij, żeby wpisać na czacie"}],"text":""}},"text":""},{"text":"\n"},{"color":"dark_gray","text":"Najedź na komendę po opis, kliknij, by ją wpisać."}],"text":""}
+
+== T2 staff (pl): /ui dump Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"white","text":"Alex"},{"color":"gray","text":" ma: drużyny tb_nalex, tb_nsteve, scoreboard tb_sb (4)"},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Serwer ma to samo."}],"text":""}
+
+== T2 staff (pl): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Konfiguracja przeładowana."}],"text":""}
+
+== T3 staff (pl): /ui cpu
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Czas działania: 6 sekund"},{"text":"\n"},{"color":"gray","text":"Praca: "},{"color":"white","text":"0 µs, przebiegi: 122, najdłuższy: 0 µs"},{"text":"\n"},{"color":"gray","text":"Części: "},{"color":"white","text":"rdzeń 0 µs, wartości 0 µs, wywołania serwera 0 µs, kontrole 0 µs"},{"text":"\n"},{"color":"gray","text":"Rendery: "},{"color":"white","text":"83"},{"text":"\n"},{"color":"gray","text":"Operacje: "},{"color":"white","text":"22"},{"text":"\n"},{"color":"gray","text":"Klasa 0, pierwsze obrazy: "},{"color":"white","text":"czeka: 2, najstarszy od 0 µs: action bar dla Steve"},{"text":"\n"},{"color":"gray","text":"Klasa 1, własny ekran: "},{"color":"white","text":"czeka: 4, najstarszy od 0 µs: nagłówek dla Steve"},{"text":"\n"},{"color":"gray","text":"Klasa 2, lista graczy: "},{"color":"white","text":"czeka: 4, najstarszy od 0 µs: nazwa w TAB gracza Steve"},{"text":"\n"},{"color":"gray","text":"Klasa 3, nametagi: "},{"color":"white","text":"czeka: 4, najstarszy od 0 µs: drużyna tb_nsteve dla Steve"}],"text":""}
+
+== S2 staff (pl): /ui version
+{"extra":[{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#f28c28","text":"Tabasco"},{"color":"white","text":" 0.1.0-beta"},{"text":"\n"},{"color":"gray","text":"Platforma: "},{"color":"white","text":"Pumpkin 0.2.1+26.3-26.51"},{"text":"\n"},{"color":"gray","text":"Obejścia: "},{"color":"white","text":"own_tab_latency, resend_tab_names, stale_entries"},{"text":"\n"},{"color":"gray","text":"PumpkinPIE: "},{"color":"white","text":"nie ma go: placeholdery zostają, jak je napisano"}],"text":""}
+
+== S2 staff (pl): /ui resync Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"white","text":"Alex"},{"color":"green","text":" dostaje wszystko jeszcze raz."}],"text":""}
+
+== S2 staff (pl): /ui parse Alex Hello %player_name%
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Tak "},{"color":"white","text":"Alex"},{"color":"gray","text":" widzi ten tekst."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"Nikt nie odpowiada na: %player_name%"}],"text":""}
+
+== S2 staff (pl): /ui pack
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Zapisano pack/pumbotabasco.zip (obrazki: 1, SHA-1 "},{"color":"white","text":"0df5b0c5e8e9e8f220450c5974dd5e7237ed1ae3"},{"color":"green","text":")."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"resource-pack.url w config.toml jest pusty, więc obrazki są wyłączone: wpisz tam adres pliku, potem /ui reload i /ui pack."}],"text":""}
+
+== S2 staff (pl): /ui import nope
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nie ma pliku "},{"color":"white","text":"import/nope"},{"color":"red","text":"."}],"text":""}
+
+== S2 staff (pl): /ui dump
+{"extra":[{"click_event":{"action":"suggest_command","command":"/pumbotabasco dump "},"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Użycie: "},{"color":"#ffc27a","text":"/pumbotabasco dump "},{"color":"white","text":"<player>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać komendę"}],"text":""}},"text":""}],"text":""}
+
+== S2 staff (pl): /ui dump Nobody
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nie znaleziono gracza "},{"color":"white","text":"Nobody"},{"color":"red","text":"."}],"text":""}
+
+== S2 staff (pl): /ui nope
+{"extra":[{"click_event":{"action":"run_command","command":"/pumbotabasco help"},"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nieznana podkomenda "},{"color":"white","text":"nope"},{"color":"red","text":". Użyj "},{"color":"#ffc27a","text":"/pumbotabasco help"},{"color":"red","text":"."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby zobaczyć komendy"}],"text":""}},"text":""}],"text":""}
+
+== S2 player (pl): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nie masz do tego uprawnień."}],"text":""}
+
+== S2 player (pl): /ui toggle scoreboard
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"scoreboard: ukryty dla gracza "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S2 player (pl): /ui toggle scoreboard
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"scoreboard: znowu widoczny dla gracza "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S2 player (pl): /ui toggle nope
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nie ma czego ukryć pod nazwą "},{"color":"white","text":"nope"},{"color":"red","text":"; do wyboru: scoreboard, actionbar"}],"text":""}
+
+== S2 staff (pl): /ui toggle actionbar Alex
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"actionbar: ukryty dla gracza "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S2 console (pl): ui toggle scoreboard
+  PumboTabasco » Podaj gracza: /ui toggle <co> <gracz>
+
+== T1 console (pl): ui help
+  PumboTabasco   /pumbotabasco /ui
+    /pumbotabasco version                  Wersja i platforma
+    /pumbotabasco dump <player>            Co ma gracz, obok tego, co ma serwer
+    /pumbotabasco resync <player>          Wyślij graczowi wszystko jeszcze raz
+    /pumbotabasco reload                   Wczytaj pliki configu jeszcze raz
+    /pumbotabasco parse <player> <text>    Pokaż tekst tak, jak widzi go gracz
+    /pumbotabasco toggle <what> [player]   Ukryj albo pokaż część ekranu, sobie albo innemu graczowi
+    /pumbotabasco cpu                      Na co idzie czas i co czeka na wysłanie
+    /pumbotabasco pack                     Zbuduj paczkę obrazków i pokaż linie do pumpkin.toml
+    /pumbotabasco export                   Zapisz całą konfigurację do jednego pliku w export/
+    /pumbotabasco import <file>            Zastąp pliki configu plikiem z /ui export z folderu import/
+
+== T3 console (pl): ui cpu
+  PumboTabasco » Czas działania: 6 sekund
+  Praca: 0 µs, przebiegi: 122, najdłuższy: 0 µs
+  Części: rdzeń 0 µs, wartości 0 µs, wywołania serwera 0 µs, kontrole 0 µs
+  Rendery: 86
+  Operacje: 22
+  Klasa 0, pierwsze obrazy: czeka: 12, najstarszy od 0 µs: nagłówek dla Alex
+  Klasa 1, własny ekran: czeka: 2, najstarszy od 0 µs: nagłówek dla Steve
+  Klasa 2, lista graczy: czeka: 2, najstarszy od 0 µs: nazwa w TAB gracza Steve
+  Klasa 3, nametagi: czeka: 2, najstarszy od 0 µs: drużyna tb_nsteve dla Steve
+
+== T2 staff (pl): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Konfiguracja przeładowana."},{"text":"\n"},{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"Ostrzeżenia: 1, szczegóły w logu serwera."}],"text":""}
+
+== T2 console (pl): ui reload
+  PumboTabasco » Konfiguracja przeładowana.
+  PumboTabasco » Ostrzeżenia: 1, szczegóły w logu serwera.
+
+== S2 staff (pl): /ui reload
+{"extra":[{"color":"#f28c28","text":"PumboTabasco "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Nic nie przeładowano, plik ma błąd: "},{"color":"white","text":"config.toml, line 39: unclosed array, expected `]`"}],"text":""}
+
+== S4 player (en): /ui toggle scoreboard
+{"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"color":"green","text":"The scoreboard is hidden for "},{"color":"white","text":"Alex"},{"color":"green","text":"."}],"text":""}
+
+== S4 staff (en): /ui resync Alex
+{"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"color":"white","text":"Alex"},{"color":"green","text":" gets everything again."}],"text":""}
+
+== S4 player (en): /ui toggle scoreboard
+{"extra":[{"color":"green","text":"The scoreboard shows for "},{"color":"white","text":"Alex"},{"color":"green","text":" again."}],"text":""}
+
+== S4 staff (en): /ui resync Alex
+{"extra":[{"color":"white","text":"Alex"},{"color":"green","text":" gets everything again."}],"text":""}

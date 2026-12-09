@@ -44,3 +44,8 @@ required-features = ["testing"]
 [[test]]
 name = "player_list"
 required-features = ["testing"]
+
+# The chat screens of the commands, kept in tests/snapshots/chat.txt.
+[[test]]
+name = "chat"
+required-features = ["testing"]
