@@ -453,9 +453,9 @@ mod tests {
             ("Alfa", "pumboperms_prefix") => Some("&c[Admin] ".into()),
             _ => None,
         });
-        assert_eq!(line(&mut core, alfa, "hi"), "[Admin] Alfa: hi");
+        assert_eq!(line(&mut core, alfa, "hi"), "[Admin] Alfa » hi");
         // Without PumboPerms the slots are empty and nothing waits.
         let beta = core.roster().iter().find(|(_, p)| p.name == "Beta").map(|(id, _)| id).expect("Beta");
-        assert_eq!(line(&mut core, beta, "hi"), "Beta: hi");
+        assert_eq!(line(&mut core, beta, "hi"), "Beta » hi");
     }
 }

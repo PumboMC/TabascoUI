@@ -44,7 +44,7 @@ pub struct Format {
 
 /// The line of the shipped file: the rank, the nick with a hover and a click that writes to the sender, the
 /// message.
-pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}{name}{suffix}</click></hover>&7: &f{message}";
+pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}&f{name}{suffix}</click></hover> &8» &7{message}";
 
 impl Default for ChatConfig {
     fn default() -> Self {
