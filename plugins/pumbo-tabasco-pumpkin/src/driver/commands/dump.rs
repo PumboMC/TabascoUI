@@ -14,7 +14,7 @@ use crate::driver::host::Host;
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("dump", "dump", Run::Dump).usage("<player>", 1).description("dump-description")
+    Sub::new("dump", "dump", Run::Dump).usage("<player>", 1).description("dump-description").details("dump-details")
 }
 
 fn list(items: &[String]) -> String {

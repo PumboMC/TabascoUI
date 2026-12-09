@@ -19,7 +19,7 @@ use crate::driver::host::Host;
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("export", "export", Run::Export).description("export-description")
+    Sub::new("export", "export", Run::Export).description("export-description").details("export-details")
 }
 
 pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {

@@ -22,7 +22,10 @@ use crate::driver::host::Host;
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("import", "import", Run::Import).usage("<file>", 1).description("import-description")
+    Sub::new("import", "import", Run::Import)
+        .usage("<file>", 1)
+        .description("import-description")
+        .details("import-details")
 }
 
 /// `name` is a file in `import/`, with or without `.json`.

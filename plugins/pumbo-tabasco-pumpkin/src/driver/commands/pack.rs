@@ -21,7 +21,7 @@ use crate::driver::host::{Host, Level};
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("pack", "pack", Run::Pack).description("pack-description")
+    Sub::new("pack", "pack", Run::Pack).description("pack-description").details("pack-details")
 }
 
 /// Builds and writes the pack; the reply names the first problem, the log all of them.

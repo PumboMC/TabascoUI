@@ -93,7 +93,8 @@ const LANG_HEADER: &str = "\
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · {file} · the messages of the plugin
 #  Apply changes:  /ui reload   (which file: language in config.toml)
-#  \"\" turns a message off; prefix = \"\" gives replies without a prefix.
+#  \"\" turns a message off. prefix stands before a message to a player
+#  about his own screen; \"\" puts a dot there. Replies to /ui get [UI].
 #  {0}, {1}, … are values and {nl} starts a new line. Messages of a
 #  new version are added at the end of this file.
 # ══════════════════════════════════════════════════════════════
@@ -118,7 +119,6 @@ fn lang_template(code: &str, own: &str) -> String {
 #[cfg(test)]
 mod tests {
     use pumbo_common::lang::{Lang, check_bundle};
-    use pumbo_common::style;
 
     use super::*;
 
@@ -128,7 +128,8 @@ mod tests {
         for code in ["en", "pl"] {
             let (lang, warnings) = Lang::load(&bundles(), code, None);
             assert!(warnings.is_empty(), "{warnings:?}");
-            assert_eq!(lang.get("prefix"), style::prefix_code(NAME, style::BRAND));
+            // messages to a player start with a dot; replies to /ui with [UI]
+            assert_eq!(lang.get("prefix"), "");
         }
     }
 

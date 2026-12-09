@@ -15,6 +15,9 @@ use pumbo_tabasco_pumpkin::driver::lifecycle;
 use pumbo_tabasco_pumpkin::testing::FakeHost;
 use pumbo_tabasco_pumpkin::testing::scenario::Stack;
 
+/// A name as long as Minecraft allows.
+const LONG: &str = "Maximilian_Kowal";
+
 /// What a player has by default: `/ui` and his own toggle.
 const PLAYER: &[&str] = &["pumbotabasco:command", "pumbotabasco:toggle"];
 
@@ -36,7 +39,17 @@ impl Snapshot {
         writeln!(self.0, "\n== {screen} {who}: {what}").unwrap();
     }
 
+    /// A chat message; every line of a panel and of a message to a player
+    /// fits the chat (320 px). Other lines for staff may wrap.
     fn chat(&mut self, t: &Text) {
+        let first = t.lines.first();
+        let panel = first.is_some_and(|l| l.segments.iter().any(|s| s.style.strikethrough));
+        let to_player = first.is_some_and(|l| !l.plain().starts_with("[UI] "));
+        if panel || to_player {
+            for line in &t.lines {
+                assert!(line.width() <= rich::CHAT_WIDTH, "{} px: {}", line.width(), line.plain());
+            }
+        }
         writeln!(self.0, "{}", rich::json(t)).unwrap();
     }
 
@@ -109,7 +122,6 @@ fn replies(s: &mut Snapshot, code: &str) {
     let alex = Who::Player("Alex");
     let steps = [
         ("T1", steve, "help"),
-        ("S3", steve, "help 2"),
         ("T1", alex, "help"),
         ("T2", steve, "dump Alex"),
         ("T2", steve, "reload"),
@@ -134,6 +146,10 @@ fn replies(s: &mut Snapshot, code: &str) {
     for step in steps {
         ui(s, &mut stack, &dir, code, step);
     }
+    // a message to a player with a name of 16 characters still fits
+    stack.host.join(LONG);
+    ui(s, &mut stack, &dir, code, ("S4", Who::Player(LONG), "toggle scoreboard"));
+    ui(s, &mut stack, &dir, code, ("S4", Who::Player(LONG), "toggle scoreboard"));
     // T2: a reload with warnings (the short names change after a restart)
     edit(&dir, "config.toml", "aliases = [\"ui\"]", "aliases = [\"tab\"]");
     ui(s, &mut stack, &dir, code, ("T2", steve, "reload"));
@@ -147,7 +163,7 @@ fn replies(s: &mut Snapshot, code: &str) {
 fn own_prefix(s: &mut Snapshot) {
     let dir = folder("prefix");
     let mut stack = started(&dir);
-    edit(&dir, "lang/en.toml", "prefix = \"&#f28c28PumboTabasco &8» \"", "prefix = \"&#7cc0ffSkyBlock &8» \"");
+    edit(&dir, "lang/en.toml", "prefix = \"\"", "prefix = \"&#7cc0ffSkyBlock &8» \"");
     reload(&mut stack, &dir);
     ui(s, &mut stack, &dir, "en", ("S4", Who::Player("Alex"), "toggle scoreboard"));
     ui(s, &mut stack, &dir, "en", ("S4", Who::Staff("Steve"), "resync Alex"));

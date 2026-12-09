@@ -19,7 +19,10 @@ use crate::driver::source;
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("parse", "parse", Run::Parse).usage("<player> <text>", 2).description("parse-description")
+    Sub::new("parse", "parse", Run::Parse)
+        .usage("<player> <text>", 2)
+        .description("parse-description")
+        .details("parse-details")
 }
 
 /// `sender` is the player who asked, `None` for the console.

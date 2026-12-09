@@ -17,7 +17,7 @@ use crate::driver::host::Host;
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("cpu", "cpu", Run::Cpu).description("cpu-description")
+    Sub::new("cpu", "cpu", Run::Cpu).description("cpu-description").details("cpu-details")
 }
 
 /// The oldest render waits this long: animations do not keep up.

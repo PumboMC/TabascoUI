@@ -23,40 +23,47 @@ pub const NAMES: &[(&str, Kind)] = &[("scoreboard", Kind::Scoreboard), ("actionb
 const OTHERS: &str = "pumbotabasco:toggle.others";
 
 pub fn sub() -> Sub<Run> {
-    Sub::new("toggle", "toggle", Run::Toggle).usage("<what> [player]", 1).description("toggle-description")
+    Sub::new("toggle", "toggle", Run::Toggle)
+        .usage("<what> [player]", 1)
+        .description("toggle-description")
+        .details("toggle-details")
 }
 
-/// Hides or shows `args[0]` for the sender, or for the player `args[1]`, and keeps the choice.
-pub fn reply(sender: &Sender, state: &RefCell<State>, host: &mut impl Host, args: &[String]) -> Text {
+/// Hides or shows `args[0]` for the sender, or for the player `args[1]`, and
+/// keeps the choice. The reply, and whether it is a message to the player
+/// about his own screen.
+pub fn reply(sender: &Sender, state: &RefCell<State>, host: &mut impl Host, args: &[String]) -> (Text, bool) {
     let lang = sender.lang;
+    let error = |key: &str, args: &Args| (style::error(lang, key, args), false);
     let what = args.first().map_or("", String::as_str);
     let Some((name, kind)) = NAMES.iter().copied().find(|(name, _)| name.eq_ignore_ascii_case(what)) else {
         let names: Vec<&str> = NAMES.iter().map(|(name, _)| *name).collect();
-        return style::error(lang, "toggle-unknown", &Args::new().arg(style::value(what)).arg(names.join(", ")));
+        return error("toggle-unknown", &Args::new().arg(style::value(what)).arg(names.join(", ")));
     };
     let me = sender.player.and_then(|uuid| host.players().into_iter().find(|p| p.uuid == uuid));
     let (uuid, nick) = match (args.get(1), &me) {
         (Some(name), _) => match online(host, name) {
             Some(target) => target,
-            None => return style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name))),
+            None => return error("command-player-not-found", &Args::new().arg(style::value(name))),
         },
         (None, Some(me)) => (me.uuid, me.name.clone()),
-        (None, None) => return style::error(lang, "toggle-console", &Args::new()),
+        (None, None) => return error("toggle-console", &Args::new()),
     };
-    if me.is_none_or(|me| me.uuid != uuid) && !(sender.allowed)(OTHERS) {
-        return style::error(lang, "command-no-permission", &Args::new());
+    let own = me.as_ref().is_some_and(|me| me.uuid == uuid);
+    if !own && !(sender.allowed)(OTHERS) {
+        return error("command-no-permission", &Args::new());
     }
     let done = with(state, host, |s| {
         let hidden = !s.core.hidden().contains(&(uuid, kind));
         s.core.hide(uuid, kind, hidden);
         (hidden, s.core.hidden())
     });
-    let Some((hidden, choices)) = done else { return style::error(lang, "command-error", &Args::new()) };
+    let Some((hidden, choices)) = done else { return error("command-error", &Args::new()) };
     if let Err(e) = files::save_hidden(sender.dir, &choices, NAMES) {
         host.log(Level::Warn, &format!("PumboTabasco cannot write {}: {e}", files::PLAYERS));
     }
     let key = if hidden { "toggle-hidden" } else { "toggle-shown" };
-    style::success(lang, key, &Args::new().arg(name).arg(style::value(&nick)))
+    (style::success(lang, key, &Args::new().arg(name).arg(style::value(&nick))), own)
 }
 
 #[cfg(test)]

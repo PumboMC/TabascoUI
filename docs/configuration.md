@@ -274,10 +274,11 @@ Both sides are compared without colors. Capitals count.
 The messages of the plugin are in `lang/en.toml` and `lang/pl.toml`; `language` picks the file.
 
 ```toml
-prefix = ""
+prefix = "&#7cc0ffSkyBlock &8» "
 command-no-permission = "&cYou can't do that here."
 ```
 
-- `prefix` starts every reply.
+- Replies to `/ui` start with the `[UI]` tag.
+- `prefix` stands before a message to a player about their own screen. `""` (the default) puts a dot there.
 - `{0}`, `{1}` are the values of a message and `{nl}` starts a new line.
 - `""` turns a message off.

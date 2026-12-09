@@ -26,7 +26,7 @@ dbg_macro = "deny"
 
 [workspace.dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
-pumbo-common = { git = "https://github.com/PumboMC/PumboProx", rev = "c4adc0e840f368d8a9d3490afcd1dd366d627f85" }
+pumbo-common = { git = "https://github.com/PumboMC/PumboProx", rev = "b6bfcae72faa9c37a27666cc770bd18fb1317a8b" }
 pumbo-tabasco-core = { path = "crates/pumbo-tabasco-core" }
 pumbo-text = { git = "https://github.com/PumboMC/PumboProx", rev = "c4adc0e840f368d8a9d3490afcd1dd366d627f85" }
 schemars = "1"
