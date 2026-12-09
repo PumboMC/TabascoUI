@@ -167,7 +167,7 @@ impl Chat {
         let held = Rights::of(rights);
         let Some(format) = self.format_of(from) else { return };
         let look = message::look(&self.config.link_style);
-        let Mentions { highlight, others } = &self.config.mentions;
+        let Mentions { highlight, others, .. } = &self.config.mentions;
         let on = rights.iter().any(|r| r == mention::NODE) && !highlight.is_empty();
         let mentioned = if on { mention::mentioned(message, &self.players, from) } else { Vec::new() };
         // `others` empty gives the mention as written, in the color of the message.

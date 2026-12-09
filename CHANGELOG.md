@@ -36,7 +36,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Chat, on in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
 - Color codes, style codes and clickable links in chat, each with a permission of its own; tags a player writes stay text, and the characters servers draw rank badges with need the permission of styles.
 - Links in chat have a look of their own, white and underlined in the shipped file, whatever the color of the message; `link-style` in `chat.toml` changes it.
-- Mentions with `@`: the mentioned player sees the mention highlighted, without a sound. After `@` the chat box offers the nicks of the players online.
+- Mentions with `@`: the mentioned player sees the mention highlighted, without a sound. With `suggestions = true` in `[mentions]`, `@` offers the nicks of the players online.
 - A mention can have colors of its own for everyone but the mentioned player, such as white for all while he keeps the highlight: `others` in `[mentions]` of `chat.toml`.
 - The message of a player who has not logged in (PumboAuth), who is in the bot check (PumboFilter) or who is muted (PumboBans) is left to that plugin.
 - Images in texts: `<img:name>` shows `images/name.png` through a resource pack. `/pt pack` builds the pack, writes its files loose too and prints the three keys for `pumpkin.toml`.

@@ -12,6 +12,7 @@ link-style = "<white><underlined>"
 [mentions]
 highlight = "&e"              # color codes of the mention; "" = no highlight
 others = ""                   # color codes of the mention for everyone else; "" = the color of the message
+suggestions = false           # @ offers the nicks of players online in the chat box; a stalled client would then hold every plugin ~50 s
 
 # A message goes out in the first format whose condition holds for the sender. Add more [[formats]] above this one.
 # {name}: the nick; {message}: the message; {prefix}, {suffix}: rank texts from PumboPerms, empty without it.

@@ -23,11 +23,14 @@ pub struct Mentions {
     pub highlight: String,
     /// The color codes everyone else sees the mention in, the sender too: `&f`; empty: the color of the message.
     pub others: String,
+    /// Nicks suggested after `@` in the chat box. Off by default: they go out through a call that waits for the
+    /// client, so a player whose connection stalls holds every plugin for about 50 seconds (the risk of `clean-stale-entries`).
+    pub suggestions: bool,
 }
 
 impl Default for Mentions {
     fn default() -> Self {
-        Mentions { highlight: "&e".into(), others: String::new() }
+        Mentions { highlight: "&e".into(), others: String::new(), suggestions: false }
     }
 }
 

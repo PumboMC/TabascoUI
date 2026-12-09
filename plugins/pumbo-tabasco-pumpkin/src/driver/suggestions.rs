@@ -41,13 +41,17 @@ impl Suggestions {
     }
 }
 
-/// Chat is on and a mention shows: the highlight of `chat.toml` is not empty.
+/// Chat is on, the suggestions are on in `chat.toml`, and a mention shows: the
+/// highlight is not empty.
 fn enabled(s: &State) -> bool {
     let Some(chat) = s.core.section("chat.toml").filter(|chat| !chat.is_null()) else { return false };
-    match chat.pointer("/mentions/highlight").and_then(Value::as_str) {
+    let default = Mentions::default();
+    let suggestions = chat.pointer("/mentions/suggestions").and_then(Value::as_bool).unwrap_or(default.suggestions);
+    let highlight = match chat.pointer("/mentions/highlight").and_then(Value::as_str) {
         Some(highlight) => !highlight.is_empty(),
-        None => !Mentions::default().highlight.is_empty(),
-    }
+        None => !default.highlight.is_empty(),
+    };
+    suggestions && highlight
 }
 
 fn digest(list: &[String]) -> u64 {
@@ -112,6 +116,8 @@ mod tests {
     use crate::testing::scenario::Stack;
 
     const CHAT_ON: &str = "[features]\nchat = true\n";
+    const CHAT_OFF: &str = "[features]\nchat = false\n";
+    const MENTIONS_ON: &str = "[mentions]\nsuggestions = true\n";
     const NETHER: &str = "minecraft:the_nether";
 
     /// The files of the running config, as a reload applies them.
@@ -138,7 +144,7 @@ mod tests {
 
     #[test]
     fn suggestions_follow_joins_and_leaves() {
-        let mut stack = stack(CHAT_ON, "");
+        let mut stack = stack(CHAT_ON, MENTIONS_ON);
         stack.host.join("Alfa");
         stack.ticks(5);
         assert_eq!(stack.host.waiting_calls, 0, "alone, Alfa has nobody to mention");
@@ -161,9 +167,9 @@ mod tests {
 
     #[test]
     fn at_most_one_waiting_call_per_run() {
-        let mut stack = stack(CHAT_ON, "");
+        let mut stack = stack(CHAT_ON, MENTIONS_ON);
         let tablist = "header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\nclean-stale-entries = true\n";
-        commit(&stack, &[("config.toml", CHAT_ON), ("tablist.toml", tablist)]);
+        commit(&stack, &[("config.toml", CHAT_ON), ("chat.toml", MENTIONS_ON), ("tablist.toml", tablist)]);
         stack.host.join("Alfa");
         let beta = stack.host.join("Beta");
         let gamma = stack.host.join("Gamma");
@@ -202,23 +208,26 @@ mod tests {
 
     #[test]
     fn nothing_with_chat_or_mentions_off() {
-        // Chat off as shipped, and chat on without a highlight of mentions.
-        for (config, chat) in [("", ""), (CHAT_ON, "[mentions]\nhighlight = \"\"\n")] {
+        // Chat off, chat on with the suggestions off as shipped, and chat on
+        // with the suggestions on but no highlight of mentions.
+        for (config, chat) in
+            [(CHAT_OFF, MENTIONS_ON), (CHAT_ON, ""), (CHAT_ON, "[mentions]\nhighlight = \"\"\nsuggestions = true\n")]
+        {
             let mut stack = stack(config, chat);
             stack.host.join("Alfa");
             stack.host.join("Beta");
             stack.ticks(100);
             assert_eq!(stack.host.waiting_calls, 0, "{config:?} {chat:?}");
         }
-        // A reload that turns chat on sends the lists; one that turns it off stops them.
-        let mut stack = stack("", "");
+        // A reload that turns the suggestions on sends the lists; one that turns chat off stops them.
+        let mut stack = stack(CHAT_OFF, MENTIONS_ON);
         stack.host.join("Alfa");
         stack.host.join("Beta");
         stack.ticks(5);
-        commit(&stack, &[("config.toml", CHAT_ON)]);
+        commit(&stack, &[("config.toml", CHAT_ON), ("chat.toml", MENTIONS_ON)]);
         stack.ticks(5);
         assert_eq!((got(&stack, "Alfa"), got(&stack, "Beta")), (list(&["Beta"]), list(&["Alfa"])));
-        commit(&stack, &[("config.toml", "")]);
+        commit(&stack, &[("config.toml", CHAT_OFF)]);
         stack.host.join("Gamma");
         stack.ticks(100);
         assert_eq!(stack.host.waiting_calls, 2);

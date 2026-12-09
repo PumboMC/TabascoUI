@@ -81,9 +81,9 @@ others = "&f"
 | --- | --- |
 | `highlight` | the mentioned player; `""` turns mentions off |
 | `others` | everyone else; `""` leaves the color of the message |
+| `suggestions` | `true`: after `@` the chat box offers the nicks of the players online; off by default |
 
 - `@steve,` mentions Steve. `@Steve2` does not.
-- After `@` the chat box offers the nicks of the players online.
 - A mention has no sound.
 
 ## Links
