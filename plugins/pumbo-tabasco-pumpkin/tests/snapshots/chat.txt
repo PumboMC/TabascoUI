@@ -81,7 +81,7 @@ PumboTabasco on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_
       server calls   ■■■■■■■■■■■■ 0%
       checks          ■■■■■■■■■■■■ 0%
     Waiting
-      first images    12, the oldest 0 µs
+      first images    8, the oldest 0 µs
       own screen    2, the oldest 0 µs
       player list      2, the oldest 0 µs
       name tags      2, the oldest 0 µs
@@ -182,7 +182,7 @@ PumboTabasco on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_
       wywołania serwera ■■■■■■■■■■■■ 0%
       kontrole              ■■■■■■■■■■■■ 0%
     Czeka
-      pierwsze obrazy 12, najstarszy od 0 µs
+      pierwsze obrazy 8, najstarszy od 0 µs
       własny ekran     2, najstarszy od 0 µs
       lista graczy      2, najstarszy od 0 µs
       nametagi           2, najstarszy od 0 µs

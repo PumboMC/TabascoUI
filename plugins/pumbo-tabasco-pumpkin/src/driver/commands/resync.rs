@@ -81,4 +81,24 @@ mod tests {
         assert_eq!(client.team_of("Beta"), Some("tb_nbeta"));
         assert_eq!(client.team_look("tb_nbeta").map(|l| l.prefix.plain_text()).as_deref(), Some("[O] "));
     }
+
+    /// Any number of repairs in a row: the lines of the scoreboard stay.
+    #[test]
+    fn resync_again_keeps_the_lines() {
+        let mut stack = Stack::new();
+        let alfa = stack.host.join("Alfa");
+        stack.calm();
+        let before = stack.host.client(alfa).sidebar_lines();
+        assert!(before.as_ref().is_some_and(|(_, lines)| !lines.is_empty()), "{before:?}");
+        let warnings = stack.host.host_warnings.len();
+        for objective in ["tb_sb2", "tb_sb3", "tb_sb4"] {
+            reply(&crate::driver::lang("en"), &stack.state, &mut stack.host, "Alfa");
+            stack.calm();
+            let client = stack.host.client(alfa);
+            assert_eq!(client.broken, Vec::<String>::new());
+            assert_eq!(client.sidebar.as_deref(), Some(objective));
+            assert_eq!(client.sidebar_lines(), before, "with {objective}");
+        }
+        assert_eq!(stack.host.host_warnings.get(warnings..), Some(&[][..]), "{:?}", stack.host.host_warnings);
+    }
 }

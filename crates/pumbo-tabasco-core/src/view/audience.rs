@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use super::diff;
-use super::mirror::{Mirror, line, line_of};
+use super::mirror::{Mirror, line, line_of, line_team};
 use super::op::Op;
 use super::switch::Switch;
 use super::teams::{TeamRecords, Teams};
@@ -193,13 +193,15 @@ impl View {
     /// The server and the client of `id` went apart from the mirror (another
     /// plugin reset the scoreboard, the plugin loaded with players online).
     /// What the mirror says is open is closed now, by the operations that
-    /// come back. The mirror starts again from the teams the server has, as
+    /// come back, and so is every team of a scoreboard line the server has.
+    /// The mirror starts again from the name tag teams the server has, as
     /// teams with unknown texts, and from a scoreboard objective with a new
     /// name: the client may still hold the old one, and a second objective of
     /// the same name drops the connection. Then everything is sent again.
     pub fn desync(&mut self, roster: &Roster, id: PlayerId, teams: &[String]) -> Vec<Op> {
         let mut out = Vec::new();
         let Some(client) = self.clients.get_mut(&id) else { return out };
+        let closed = client.mirror.scoreboard.as_ref().map_or(0, |open| open.lines.len());
         diff::scoreboard(id, None, &mut client.mirror, &mut out);
         let repairs = client.mirror.repairs.wrapping_add(1);
         let old = std::mem::replace(
@@ -207,7 +209,16 @@ impl View {
             Client { mirror: Mirror { repairs, ..Mirror::default() }, fresh: true, ..Client::default() },
         );
         old.teams.let_go(&mut self.records);
-        let adopted: Vec<u32> = teams.iter().map(|team| client.teams.adopt(&mut self.records, team)).collect();
+        let mut adopted = Vec::new();
+        for team in teams {
+            match line_team(team) {
+                // The close took the lines the mirror knew; one beyond them
+                // goes now, before the next scoreboard makes it again.
+                Some(n) if usize::from(n) >= closed => out.push(Op::TeamDrop { viewer: id, team: team.clone() }),
+                Some(_) => {}
+                None => adopted.push(client.teams.adopt(&mut self.records, team)),
+            }
+        }
         // A repair waits for nothing.
         for item in items_of(&self.changed, id) {
             self.changed.remove(&item);

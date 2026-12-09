@@ -226,3 +226,31 @@ fn nothing_is_spread_to_a_bedrock_viewer() {
     assert_eq!(to_gamma, Vec::<&Op>::new(), "{ops:?}");
     assert!(ops.contains(&Op::HeaderFooter { viewer: ids[0], header: t("Head"), footer: t("Foot") }));
 }
+
+/// A repair takes the teams of scoreboard lines off at once and never adopts
+/// one as a name tag team: adopted, it was dropped after the new scoreboard
+/// made it again, and every second repair left the lines empty.
+#[test]
+fn repair_never_drops_the_lines_it_opens_next() {
+    let (roster, ids) = roster(&[("Alfa", Edition::Java)]);
+    let mut view = view(&roster, &ids);
+    let board = Object::Scoreboard { title: t("Top"), lines: vec![t("one"), t("two")] };
+    view.put(&roster, board, Scope::Global);
+    flush(&mut view, &roster);
+    // The server has the two lines the mirror knows, one more, and a name tag team.
+    let teams = ["tb_l0", "tb_l1", "tb_l7", "tb_ngone"].map(String::from);
+    let now = view.desync(&roster, ids[0], &teams);
+    let close = Op::ScoreboardClose { viewer: ids[0], objective: "tb_sb".into(), lines: 2 };
+    assert_eq!(now, [close, Op::TeamDrop { viewer: ids[0], team: "tb_l7".into() }]);
+    let later = flush(&mut view, &roster);
+    let dropped: Vec<&str> = later
+        .iter()
+        .filter_map(|op| match op {
+            Op::TeamDrop { team, .. } => Some(team.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(dropped, ["tb_ngone"], "{later:?}");
+    assert!(later.contains(&Op::ScoreboardOpen { viewer: ids[0], objective: "tb_sb2".into(), title: t("Top") }));
+    assert_eq!(later.iter().filter(|op| matches!(op, Op::ScoreboardLine { new: true, .. })).count(), 2, "{later:?}");
+}

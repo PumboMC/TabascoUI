@@ -151,4 +151,30 @@ mod tests {
             .filter(|(_, p)| matches!(p, Packet::TeamCreate { team, .. } if team.starts_with("tb_n")));
         assert_eq!(created.count(), 9, "only the first load creates the name tag teams");
     }
+
+    /// A run that ended without its unload leaves the teams of the scoreboard
+    /// lines on the server: the next load takes them off before it makes its own.
+    #[test]
+    fn load_after_a_run_without_unload_keeps_the_lines() {
+        use pumbo_tabasco_core::api::Caps;
+        use pumbo_tabasco_core::engine::Core;
+
+        use crate::driver::state::State;
+        use crate::testing::probe_module::Probe;
+
+        let mut stack = three();
+        let before: Vec<_> = stack.host.clients().map(|(_, client)| client.sidebar_lines()).collect();
+        let warnings = stack.host.host_warnings.len();
+        let core = Core::new(Caps::pumpkin(), vec![Box::new(Probe::default())]);
+        *stack.state.borrow_mut() = State { core, ..State::default() };
+        super::adopt(&stack.state, &mut stack.host);
+        stack.calm();
+        let after: Vec<_> = stack.host.clients().map(|(_, client)| client.sidebar_lines()).collect();
+        assert_eq!(after, before);
+        for (_, client) in stack.host.clients() {
+            assert_eq!(client.broken, Vec::<String>::new());
+            assert_eq!(client.sidebar.as_deref(), Some("tb_sb2"));
+        }
+        assert_eq!(stack.host.host_warnings.get(warnings..), Some(&[][..]), "{:?}", stack.host.host_warnings);
+    }
 }

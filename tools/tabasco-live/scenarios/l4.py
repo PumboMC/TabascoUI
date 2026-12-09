@@ -32,6 +32,18 @@ async def main():
         pos = s.mark()
         await s.cmd('ui resync TbAlfa')
         checks.add('ui resync answers', await s.found('TbAlfa gets everything again', 10, pos))
+        # A repair keeps the scoreboard lines: three in a row, each time the bot
+        # still holds the line team tb_l0 and the dump finds no difference.
+        for i in range(3):
+            pos = s.mark()
+            await s.cmd('ui resync TbAlfa')
+            await s.found('TbAlfa gets everything again', 10, pos)
+            await asyncio.sleep(1.5)
+            checks.add(f'repair {i + 1} keeps the line team tb_l0',
+                       'tb_l0' in bots[0].teams and bots[0].team_of.get('§0') == 'tb_l0')
+            pos = s.mark()
+            await s.cmd('ui dump TbAlfa')
+            checks.add(f'repair {i + 1} dump finds no difference', await s.found('The server has the same.', 10, pos))
         open(os.path.join(data, 'config.toml'), 'w').write(BROKEN)
         pos = s.mark()
         await s.cmd('ui reload')

@@ -39,9 +39,14 @@ pub fn line(n: u8) -> (String, String) {
     (format!("tb_l{n}"), format!("§{n:x}"))
 }
 
+/// The line of a team named like the team of a scoreboard line (`tb_l7`).
+pub fn line_team(team: &str) -> Option<u8> {
+    team.strip_prefix("tb_l")?.parse().ok()
+}
+
 /// The line of a team and an entry, when they are those of a scoreboard line.
 pub fn line_of(team: &str, entry: &str) -> Option<u8> {
-    let n: u8 = team.strip_prefix("tb_l")?.parse().ok()?;
+    let n = line_team(team)?;
     (line(n) == (team.to_string(), entry.to_string())).then_some(n)
 }
 
