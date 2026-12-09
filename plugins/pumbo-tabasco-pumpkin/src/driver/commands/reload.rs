@@ -50,11 +50,10 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
             for (level, line) in log {
                 host.log(level, &line);
             }
-            let mut text = style::success(lang, "command-reloaded", &Args::new());
-            if !summary.warnings.is_empty() {
-                text.lines.extend(style::warn(lang, "reload-warnings", &Args::new().arg(summary.warnings.len())).lines);
+            match summary.warnings.len() {
+                0 => style::success(lang, "command-reloaded", &Args::new()),
+                n => style::warn(lang, "reloaded-warnings", &Args::new().arg(style::value(n))),
             }
-            text
         }
         Err(problems) => refused(lang, host, "command-reload-failed", &problems),
     }

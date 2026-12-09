@@ -307,7 +307,7 @@ mod tests {
         let later = "commands.aliases: the new list applies after a server restart; until then: /pumbotabasco /ui";
         let said = |stack: &Stack| stack.host.log.iter().filter(|(_, line)| line.ends_with(later)).count();
         for times in 1..=2 {
-            assert!(pt(&mut stack, &dir, None, "reload").contains("reloaded"));
+            assert_eq!(pt(&mut stack, &dir, None, "reload"), "Reloaded with 3 warnings, see the server log.");
             assert_eq!(said(&stack), times, "{:?}", stack.host.log);
         }
         assert_eq!(stack.state.borrow().aliases, ["ui"]);
