@@ -47,4 +47,5 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 
 - New chat look, the same as the other Pumbo plugins in TabascoUI's own colours: replies to `/ui` start with `[UI]`, the help is one panel with the name in a flame, the version and `/ui`, and `/ui version` is a panel. What a player hides or shows for himself starts with a dot, or with the server's own `prefix` (empty by default).
 - `/ui dump` is a panel with fields, and a reload with warnings answers in one line.
+- `/ui cpu` is a panel: the share of each part of the work as a meter from yellow to red, and what waits by class, with the oldest in the hover.
 - A new install gets `/ui` as the short name of `/pumbotabasco` instead of `/pt`; a server whose `config.toml` already lists `pt` keeps `/pt` until the list changes.

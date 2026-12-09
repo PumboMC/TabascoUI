@@ -8,11 +8,12 @@ use pumbo_common::command::Sub;
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Line, Segment, Text};
 use pumbo_common::style;
-use pumbo_common::text::Args;
+use pumbo_common::text::{Args, Style};
+use pumbo_common::ui::{self, column};
 use pumbo_tabasco_core::engine::{Backlog, Core};
 use pumbo_tabasco_core::view::audience::Item;
 
-use super::Run;
+use super::{Run, look};
 use crate::driver::host::Host;
 use crate::driver::state::{State, with};
 
@@ -22,6 +23,15 @@ pub fn sub() -> Sub<Run> {
 
 /// The oldest render waits this long: animations do not keep up.
 const BEHIND_MS: u64 = 250;
+
+/// The squares of a meter of the parts.
+const CELLS: u32 = 12;
+
+/// Where the second column of the parts and of what waits starts, after the tag.
+const VALUES_AT: u32 = 92;
+
+/// The parts of a run, in the order of `Stats::phases`.
+const PARTS: [&str; 4] = ["cpu-part-core", "cpu-part-values", "cpu-part-calls", "cpu-part-checks"];
 
 /// A time for people, from microseconds.
 fn took(us: u64) -> String {
@@ -45,66 +55,82 @@ fn object(lang: &Lang, core: &Core, item: &Item) -> String {
     }
 }
 
-/// The row of one class: its name, and what waits in it.
-fn class_row(lang: &Lang, core: &Core, backlog: Backlog) -> (String, String) {
+/// The row of one class: its name, and what waits in it; the hover names
+/// what waits longest.
+fn class_row(lang: &Lang, core: &Core, backlog: Backlog) -> (String, Line) {
     let name = lang.get(&format!("cpu-class-{}", backlog.class));
-    let label = lang.fmt("cpu-class", &[&backlog.class.to_string(), &name]);
     let count = style::number(lang, u64::try_from(backlog.count).unwrap_or(u64::MAX));
     let value = match backlog.oldest {
         Some((item, age_ms)) => {
             let age = took(age_ms.saturating_mul(1_000));
-            lang.fmt("cpu-oldest", &[&count, &age, &object(lang, core, &item)])
+            let oldest = Text::parse_with(&object(lang, core, &item), Style::colored(style::VALUE));
+            Segment::colored(lang.fmt("cpu-oldest", &[&count, &age]), style::VALUE).on_hover(oldest)
         }
-        None => lang.fmt("cpu-waiting", &[&count]),
+        None => Segment::colored(count, style::VALUE),
     };
-    (label, value)
+    (name, Line::from(value))
+}
+
+/// Rows of two columns under a heading: the second starts at one pixel in
+/// every row.
+fn table(ui: &ui::Ui, rows: Vec<(String, Line)>) -> Vec<Line> {
+    let cells = rows
+        .into_iter()
+        .map(|(label, value)| vec![Line::from(Segment::colored(format!("    {label}"), style::VALUE)), value])
+        .collect();
+    ui.table(&[column(VALUES_AT, 4)], None, cells)
 }
 
 pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host) -> Text {
     let now = host.now_us();
     let got = with(state, host, |s| {
-        let classes: Vec<(String, String)> =
+        let classes: Vec<(String, Line)> =
             s.core.backlog(now / 1_000).into_iter().map(|b| class_row(lang, &s.core, b)).collect();
         (s.stats.clone(), s.core.render_count(), s.core.frames(now / 1_000), classes)
     });
     let Some((stats, renders, frames, classes)) = got else {
         return style::error(lang, "command-error", &Args::new());
     };
+    let ui = look::ui();
     let running = Duration::from_micros(stats.since_us.map_or(0, |since| now.saturating_sub(since)));
-    let mut text = style::info(lang, "cpu-title", &Args::new().arg(style::duration(lang, running)));
-    let mut row = |label: String, value: String| {
-        let label = Segment::colored(format!("{label}: "), style::INFO);
-        text.push(Line::new().with(label).with(Segment::colored(value, style::VALUE)));
-    };
-    let total = took(stats.phases.iter().sum());
+    let title = lang.format("cpu-title", &Args::new().arg(style::value(style::duration(lang, running))));
+    let field = |key: &str, value: String| ui.field_value(&lang.get(key), &value);
+    let total: u64 = stats.phases.iter().sum();
     let runs = style::number(lang, stats.runs);
-    row(lang.get("cpu-work"), lang.fmt("cpu-work-value", &[&total, &runs, &took(stats.longest_us)]));
-    let parts = stats.phases.map(took);
-    row(lang.get("cpu-parts"), lang.fmt("cpu-parts-value", &parts.each_ref().map(String::as_str)));
-    row(lang.get("cpu-renders"), style::number(lang, renders));
+    let mut rows = vec![
+        field("cpu-work", lang.fmt("cpu-work-value", &[&took(total), &runs, &took(stats.longest_us)])),
+        field("cpu-renders", style::number(lang, renders)),
+    ];
     if frames.asked > 0 {
-        let (shown, asked) = (frames.asked - frames.dropped, frames.asked);
-        let (shown, asked) = (style::number(lang, shown), style::number(lang, asked));
-        let value = if frames.oldest_ms >= BEHIND_MS {
+        let (shown, asked) = (style::number(lang, frames.asked - frames.dropped), style::number(lang, frames.asked));
+        rows.push(field("cpu-animations", lang.fmt("cpu-animations-value", &[&shown, &asked])));
+        if frames.oldest_ms >= BEHIND_MS {
             let waiting = style::number(lang, u64::try_from(frames.waiting).unwrap_or(u64::MAX));
-            lang.fmt(
-                "cpu-animations-behind",
-                &[&shown, &asked, &waiting, &took(frames.oldest_ms.saturating_mul(1_000))],
-            )
-        } else {
-            lang.fmt("cpu-animations-value", &[&shown, &asked])
-        };
-        row(lang.get("cpu-animations"), value);
+            let behind = lang.fmt("cpu-behind", &[&waiting, &took(frames.oldest_ms.saturating_mul(1_000))]);
+            rows.push(ui.text_row(Line::parse_with(&behind, Style::colored(style::WARN))));
+        }
     }
-    row(lang.get("cpu-operations"), style::number(lang, stats.ops));
-    for (label, value) in classes {
-        row(label, value);
-    }
-    text
+    rows.push(field("cpu-operations", style::number(lang, stats.ops)));
+    // The share of each part as a meter in the flame: the hottest is the longest.
+    rows.push(ui.section(&lang.get("cpu-parts"), None));
+    let flame = look::flame(CELLS as usize);
+    let parts = PARTS.iter().zip(stats.phases).map(|(key, us)| {
+        let percent = (us * 100 + total / 2).checked_div(total).unwrap_or(0);
+        let meter = ui::meter(&flame, us, total, CELLS)
+            .with(Segment::colored(format!(" {percent}%"), style::VALUE))
+            .on_hover(Text::parse_with(&took(us), Style::colored(style::VALUE)));
+        (lang.get(key), meter)
+    });
+    rows.extend(table(&ui, parts.collect()));
+    rows.push(ui.section(&lang.get("cpu-waiting"), None));
+    rows.extend(table(&ui, classes));
+    ui.panel(Line::parse_with(&title, Style::colored(ui.palette.light)), rows, Line::new())
 }
 
 #[cfg(test)]
 mod tests {
+    use pumbo_common::rich::{Line, Text};
+
     use crate::driver::commands::{self, Sender};
     use crate::testing::scenario::Stack;
 
@@ -115,6 +141,16 @@ mod tests {
         let dir = std::env::temp_dir();
         let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir: &dir, player: None };
         commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host).plain()
+    }
+
+    /// `/ui cpu` of a player with every node: the panel with its hovers.
+    fn cpu_text(stack: &mut Stack) -> Text {
+        let lang = crate::driver::lang("en");
+        let allowed = |_: &str| true;
+        let dir = std::env::temp_dir();
+        let player = Some(crate::testing::FakeHost::uuid_of("Alfa"));
+        let sender = Sender { lang: &lang, console: false, allowed: &allowed, dir: &dir, player };
+        commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host)
     }
 
     /// `ms` later the core takes in what the handlers queued, without time to send anything.
@@ -140,7 +176,7 @@ mod tests {
         stack.host.join("Alfa");
         stack.host.join("Beta");
         stack.calm();
-        let line = |reply: &str| reply.lines().find(|l| l.starts_with("Animations")).unwrap_or_default().to_string();
+        let line = |reply: &str| reply.lines().find(|l| l.contains("Animations")).unwrap_or_default().to_string();
         assert!(line(&cpu(&mut stack)).ends_with(" frames shown"), "{}", cpu(&mut stack));
         // From now on nothing gets the time to render: every frame waits for the one before.
         stack.state.borrow_mut().running = true;
@@ -148,8 +184,9 @@ mod tests {
             later(&mut stack, 100);
         }
         let reply = cpu(&mut stack);
+        let behind = reply.lines().find(|l| l.contains("Frames drop")).unwrap_or_default();
+        assert!(behind.contains("! Frames drop: 2 renders wait, the oldest "), "{reply}");
         let line = line(&reply);
-        assert!(line.contains("they do not keep up") && line.contains("2 renders wait, the oldest for"), "{reply}");
         let numbers: Vec<u64> = line.split(' ').filter_map(|w| w.replace(',', "").parse().ok()).collect();
         assert!(numbers.first() < numbers.get(1), "fewer frames shown than asked: {reply}");
     }
@@ -167,13 +204,19 @@ mod tests {
         stack.host.join("Delta");
         later(&mut stack, 2_000);
         stack.host.now_us += 3_000_000;
-        let reply = cpu(&mut stack);
-        let line = |class: &str| reply.lines().find(|l| l.contains(class)).unwrap_or_default().to_string();
+        let reply = cpu_text(&mut stack);
+        // The row of a class, and its hover: what waits longest.
+        let line = |class: &str| {
+            let line = reply.lines.iter().find(|l| l.plain().contains(class));
+            let hover = line.and_then(|l| l.segments.iter().find_map(|s| s.hover.as_ref())).map(Text::plain);
+            format!("{}: {}", line.map(Line::plain).unwrap_or_default(), hover.unwrap_or_default())
+        };
         // In each class the object that waits longest comes from the join of Gamma, 5 s ago.
-        let first = line("Class 0");
-        assert!(first.contains("the oldest for 5.0 s") && first.ends_with("Gamma"), "{reply}");
-        assert!(line("Class 1").ends_with("4 waiting, the oldest for 5.0 s: header for Alfa"), "{reply}");
-        assert!(line("Class 2").ends_with("2 waiting, the oldest for 5.0 s: TAB order of Gamma"), "{reply}");
-        assert!(line("Class 3").ends_with("4 waiting, the oldest for 5.0 s: team tb_ngamma for Alfa"), "{reply}");
+        let first = line("first images");
+        let reply = reply.plain();
+        assert!(first.contains("the oldest 5.0 s") && first.ends_with("Gamma"), "{reply}");
+        assert!(line("own screen").ends_with("4, the oldest 5.0 s: header for Alfa"), "{reply}");
+        assert!(line("player list").ends_with("2, the oldest 5.0 s: TAB order of Gamma"), "{reply}");
+        assert!(line("name tags").ends_with("4, the oldest 5.0 s: team tb_ngamma for Alfa"), "{reply}");
     }
 }
