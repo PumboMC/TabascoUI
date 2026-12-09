@@ -44,6 +44,29 @@ pub enum Run {
     Import,
 }
 
+/// A word after a subcommand, as the command tree of the server offers it for
+/// completion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot {
+    /// A part of the screen a player may hide (`toggle::NAMES`).
+    What,
+    /// A player online.
+    Player,
+    /// The rest of the line.
+    Rest,
+}
+
+/// The words after each subcommand, in the order of its usage line.
+pub fn slots(run: Run) -> &'static [Slot] {
+    match run {
+        Run::Dump | Run::Resync => &[Slot::Player],
+        Run::Parse => &[Slot::Player, Slot::Rest],
+        Run::Toggle => &[Slot::What, Slot::Player],
+        Run::Import => &[Slot::Rest],
+        Run::Version | Run::Reload | Run::Cpu | Run::Pack | Run::Export => &[],
+    }
+}
+
 /// The sender of a command.
 pub struct Sender<'a> {
     pub lang: &'a Lang,
@@ -119,6 +142,13 @@ pub fn pumpkin_node(node: &str) -> String {
 /// A player online by its nick in any case: its UUID and the nick as written.
 pub fn online(host: &impl Host, name: &str) -> Option<(Uuid, String)> {
     host.players().into_iter().find(|p| p.name.eq_ignore_ascii_case(name)).map(|p| (p.uuid, p.name))
+}
+
+/// The reply when a player argument of a command names nobody online. The
+/// server does not hand the plugin the nick that was typed, so the message
+/// names none.
+pub fn nobody(sender: &Sender) -> Text {
+    dressed(sender, (style::error(sender.lang, "player-nobody", &Args::new()), false))
 }
 
 /// Runs a command line (the words after the command name) and gives the
@@ -353,5 +383,24 @@ mod tests {
             "SkyBlock » The scoreboard is hidden for Alfa."
         );
         assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("[UI] {unknown}"));
+    }
+
+    #[test]
+    fn slots_follow_the_usage_lines() {
+        for sub in tree(None).subs() {
+            let words = sub.usage.split_whitespace().count();
+            assert_eq!(slots(sub.handler).len(), words, "{}: slots and usage {:?} differ", sub.name, sub.usage);
+        }
+    }
+
+    #[test]
+    fn nobody_says_so() {
+        let lang = crate::driver::lang("en");
+        let dir = Path::new("x");
+        let player =
+            Sender { lang: &lang, console: false, allowed: &|_| true, dir, player: Some(FakeHost::uuid_of("Alfa")) };
+        assert_eq!(nobody(&player).plain(), "[UI] No player was found.");
+        let console = Sender { lang: &lang, console: true, allowed: &|_| true, dir, player: None };
+        assert_eq!(nobody(&console).plain(), "No player was found.");
     }
 }

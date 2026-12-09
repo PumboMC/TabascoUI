@@ -19,6 +19,8 @@
 | `/ui export` | Writes the whole configuration to one file in `export/`. | `pumbotabasco:export` |
 | `/ui import <file>` | Loads a file of `/ui export` from `import/`. The old files go to `backup/`. | `pumbotabasco:import` |
 
+Tab completes `/ui`: the subcommands, `scoreboard` or `actionbar` after `toggle`, and the nicks of the players online. A selector works in place of a player: `/ui resync @a`.
+
 ## Who may use what
 
 | Who | Permissions |

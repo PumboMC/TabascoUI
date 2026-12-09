@@ -1,6 +1,8 @@
 //! `/pumbotabasco` and its short names: registration with Pumpkin and the
 //! reply. What a command does is decided in `driver::commands`.
 
+use std::cell::RefCell;
+
 use pumbo_common::rich::{Click, Segment, Text};
 use pumbo_common::text::{Color, Named};
 use pumbo_tabasco_core::config::types::COMMAND;
@@ -15,7 +17,8 @@ use pumpkin_plugin_api::{Context, Server};
 
 use super::host_wit::WitHost;
 use super::plugin::STATE;
-use crate::driver::commands;
+use crate::driver::commands::{self, Slot};
+use crate::driver::state::State;
 
 /// The node of both commands, and the node of `/ui toggle`: every player
 /// has them, since every player may hide a part of his own screen.
@@ -67,43 +70,133 @@ pub fn register(context: &Context, dir: &str) {
     }
     let aliases = STATE.with(|state| state.try_borrow().map(|s| s.aliases.clone()).unwrap_or_default());
     for name in std::iter::once(COMMAND.to_string()).chain(aliases) {
-        let command = Command::new(&[name], "PumboTabasco")
-            .then(
-                CommandNode::argument("args", &ArgumentType::String(StringType::Greedy))
-                    .execute(Pt { args: true, dir: dir.into() }),
-            )
-            .execute(Pt { args: false, dir: dir.into() });
-        context.register_command(command, NODE);
+        // A literal for every subcommand and its short names, the words it
+        // takes below it, then `help` and a greedy fallback for anything else.
+        let mut command = Command::new(&[name], "PumboTabasco");
+        for sub in commands::tree(None).subs() {
+            for literal in std::iter::once(sub.name).chain(sub.aliases.iter().copied()) {
+                let node = CommandNode::literal(literal);
+                command = command.then(with_slots(&[], Word::Fixed(literal), node, commands::slots(sub.handler), dir));
+            }
+        }
+        let help = CommandNode::literal("help").execute(Pt { path: vec![Word::Fixed("help")], dir: dir.into() });
+        command = command.then(help).then(greedy(&[], dir));
+        context.register_command(command.execute(Pt { path: Vec::new(), dir: dir.into() }), NODE);
+    }
+}
+
+/// A word the handler reconstructs from the command tree to run the plugin.
+#[derive(Debug, Clone, Copy)]
+enum Word {
+    Fixed(&'static str),
+    Player,
+    Rest,
+}
+
+/// A greedy argument that takes the rest of the line, with `Rest` at the end of `path`.
+fn greedy(path: &[Word], dir: &str) -> CommandNode {
+    let mut path = path.to_vec();
+    path.push(Word::Rest);
+    CommandNode::argument("args", &ArgumentType::String(StringType::Greedy)).execute(Pt { path, dir: dir.into() })
+}
+
+/// `node` with `word` pushed onto `path`, the `rest` of the slots below it, and
+/// its own `execute` so an unfinished command gets the usage of the plugin.
+fn with_slots(path: &[Word], word: Word, mut node: CommandNode, rest: &[Slot], dir: &str) -> CommandNode {
+    let mut path = path.to_vec();
+    path.push(word);
+    for child in below(&path, rest, dir) {
+        node = node.then(child);
+    }
+    node.execute(Pt { path, dir: dir.into() })
+}
+
+/// The nodes under `path` for `slots`: the first slot as one or more nodes
+/// (a greedy fallback among them for `What`), the rest of the slots below each.
+fn below(path: &[Word], slots: &[Slot], dir: &str) -> Vec<CommandNode> {
+    let Some((slot, rest)) = slots.split_first() else { return Vec::new() };
+    match slot {
+        Slot::What => {
+            let mut nodes = Vec::new();
+            for &(name, _) in commands::toggle::NAMES {
+                nodes.push(with_slots(path, Word::Fixed(name), CommandNode::literal(name), rest, dir));
+            }
+            nodes.push(greedy(path, dir));
+            nodes
+        }
+        Slot::Player => {
+            let node = CommandNode::argument("player", &ArgumentType::Players);
+            vec![with_slots(path, Word::Player, node, rest, dir)]
+        }
+        Slot::Rest => vec![greedy(path, dir)],
     }
 }
 
 struct Pt {
-    args: bool,
+    path: Vec<Word>,
     dir: String,
 }
 
 impl CommandHandler for Pt {
     fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
-        let line = match self.args.then(|| args.get_value("args")) {
-            Some(Arg::Simple(s) | Arg::Msg(s)) => s,
-            _ => String::new(),
-        };
-        let words: Vec<String> = line.split_whitespace().map(String::from).collect();
-        let allowed = |node: &str| sender.has_permission(&server, node);
-        let dir = std::path::Path::new(&self.dir);
-        let player = sender.as_player().map(|p| super::host_wit::uuid(&p));
-        let reply = STATE.with(|state| {
-            let lang = commands::language(state);
-            let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
-            commands::run(&words, &who, state, &mut WitHost::new(&server))
-        });
-        if !reply.is_empty() {
-            match sender.as_player() {
-                Some(player) => player.send_system_message(component(&reply), false),
-                None => sender.send_message(TextComponent::text(&reply.plain())),
+        // The words of the path, split at the player argument: a selector of
+        // several players runs the command once for each, the words after the
+        // player kept the same.
+        let (mut before, mut after) = (Vec::new(), Vec::new());
+        let mut players: Option<Vec<String>> = None;
+        for word in &self.path {
+            let words = if players.is_some() { &mut after } else { &mut before };
+            match word {
+                Word::Fixed(s) => words.push((*s).to_string()),
+                Word::Rest => {
+                    if let Arg::Simple(s) | Arg::Msg(s) = args.get_value("args") {
+                        words.extend(s.split_whitespace().map(String::from));
+                    }
+                }
+                Word::Player => match args.get_value("player") {
+                    Arg::Players(list) => players = Some(list.iter().map(|p| p.get_name()).collect()),
+                    Arg::Simple(s) => words.push(s),
+                    _ => {}
+                },
+            }
+        }
+        match players {
+            None => self.say(&sender, &server, |who, state, host| commands::run(&before, who, state, host)),
+            Some(list) if list.is_empty() => self.say(&sender, &server, |who, _, _| commands::nobody(who)),
+            Some(list) => {
+                for nick in list {
+                    let words: Vec<String> =
+                        before.iter().chain(std::iter::once(&nick)).chain(&after).cloned().collect();
+                    self.say(&sender, &server, |who, state, host| commands::run(&words, who, state, host));
+                }
             }
         }
         Ok(1)
+    }
+}
+
+impl Pt {
+    /// Builds the sender, runs `reply` and sends its text to the player or console.
+    fn say(
+        &self,
+        sender: &CommandSender,
+        server: &Server,
+        reply: impl FnOnce(&commands::Sender, &RefCell<State>, &mut WitHost) -> Text,
+    ) {
+        let allowed = |node: &str| sender.has_permission(server, node);
+        let dir = std::path::Path::new(&self.dir);
+        let player = sender.as_player().map(|p| super::host_wit::uuid(&p));
+        let text = STATE.with(|state| {
+            let lang = commands::language(state);
+            let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
+            reply(&who, state, &mut WitHost::new(server))
+        });
+        if !text.is_empty() {
+            match sender.as_player() {
+                Some(player) => player.send_system_message(component(&text), false),
+                None => sender.send_message(TextComponent::text(&text.plain())),
+            }
+        }
     }
 }
 
