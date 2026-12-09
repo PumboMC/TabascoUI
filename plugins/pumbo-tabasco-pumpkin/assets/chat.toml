@@ -17,4 +17,4 @@ others = ""                   # color codes of the mention for everyone else; ""
 # {name}: the nick; {message}: the message; {prefix}, {suffix}: rank texts from PumboPerms, empty without it.
 [[formats]]
 when = ""                     # a name from conditions.toml; empty = always
-format = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}{name}{suffix}</click></hover>&7: &f{message}"
+format = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}&f{name}{suffix}</click></hover> &8» &7{message}"
