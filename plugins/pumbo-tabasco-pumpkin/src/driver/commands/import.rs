@@ -214,14 +214,13 @@ mod tests {
         let dir = folder("load");
         let mut stack = started(&dir);
         // The shipped files with changes, all of them good: another language,
-        // chat on, a text with a backslash, a design and an animation more.
+        // a text with a backslash, a design and an animation more.
         let changed = |name: &str, from: &str, to: &str| {
             let text = fs::read_to_string(dir.join(name)).expect("written by the start");
             assert!(text.contains(from), "{name}");
             fs::write(dir.join(name), text.replace(from, to)).expect("written");
         };
         changed("config.toml", "language = \"en\"", "language = \"pl\"");
-        changed("config.toml", "chat = false", "chat = true");
         changed("tablist.toml", "\"&6&lMy server\",", "'a \\<b>',");
         changed("tablist.toml", "# [[designs]]", "[[designs]]\nwhen = \"slow\"\nheader = [\"x\"]\n\n# [[designs]]");
         changed("animations.toml", "[welcome]", "[wave]\nframes = [\"a\", \"b\"]\n\n[welcome]");

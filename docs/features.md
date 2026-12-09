@@ -36,7 +36,7 @@ Off by default: `features.actionbar = true`.
 
 ## Chat
 
-Off by default: `features.chat = true`.
+On by default. Turn it off with `features.chat = false`.
 
 - **A format per rank or condition**, with hovers and clicks.
 - **Colors, styles and links by permission**.

@@ -110,7 +110,7 @@ pub struct Features {
 
 impl Default for Features {
     fn default() -> Self {
-        Features { tablist: true, nametags: true, scoreboard: true, actionbar: false, chat: false }
+        Features { tablist: true, nametags: true, scoreboard: true, actionbar: false, chat: true }
     }
 }
 

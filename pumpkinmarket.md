@@ -2,7 +2,7 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 
 ## Features
 
-- **Chat** (off until you turn it on): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
+- **Chat** (on by default; turn it off if another plugin formats chat): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
 - **Player list**: a header and a footer, names with the rank prefix, the order by the weight of the rank, ping bars that follow the real ping.
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/ui toggle scoreboard`.

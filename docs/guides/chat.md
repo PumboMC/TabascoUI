@@ -2,12 +2,12 @@
 
 TabascoUI writes every chat line in your format, with hovers and clicks.
 
-Turn it on:
+Chat is on by default. Turn it off with:
 
 ```toml
 # config.toml
 [features]
-chat = true
+chat = false
 ```
 
 Keep one plugin that formats chat, or players get every line twice.
@@ -22,7 +22,7 @@ format = "<img:vip> &a{name}&7: &f{message}"
 
 [[formats]]
 when = ""
-format = "{prefix}&f{name}&7: &f{message}"
+format = "{prefix}&f{name} &8» &7{message}"
 ```
 
 | Slot | What it is |

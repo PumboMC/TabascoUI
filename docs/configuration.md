@@ -62,7 +62,7 @@ TabascoUI answers these itself:
 | `features.nametags` | `true` | Name tags (`nametags.toml`). |
 | `features.scoreboard` | `true` | The scoreboard (`scoreboard.toml`). |
 | `features.actionbar` | `false` | The action bar (`actionbar.toml`). |
-| `features.chat` | `false` | Chat formats (`chat.toml`). |
+| `features.chat` | `true` | Chat formats (`chat.toml`). Turn it off to leave chat to the server. |
 | `placeholders.refresh-ms` | `1000` | How often values are asked again, in ms. At least 50. |
 | `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | The same for single placeholders. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players. |
@@ -160,7 +160,7 @@ text = "<img:heart> <#fffffe>%pumbotabasco_online% online"
 
 ## chat.toml
 
-Needs `features.chat = true`. Keep one plugin that formats chat, or players get every line twice.
+On by default (`features.chat`). Keep one plugin that formats chat, or players get every line twice.
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -181,7 +181,7 @@ when = "vip"
 format = "&6[VIP] &f{name}&7: &f{message}"
 
 [[formats]]
-format = "{prefix}{name}{suffix}&7: &f{message}"
+format = "{prefix}&f{name}{suffix} &8» &7{message}"
 ```
 
 `[mentions]`:

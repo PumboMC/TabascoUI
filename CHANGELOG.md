@@ -33,7 +33,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Under load animations drop frames instead of the tick running late, and `/ui cpu` says how many were shown. The reload warns about an animation faster than 250 ms in a header, a footer, a scoreboard or an action bar.
 - `commands.aliases` in `config.toml`: the short names of `/pumbotabasco`, `/pt` in the shipped file. Change the list or clear it; `/pumbotabasco` always works. A change applies after a server restart.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
-- Chat, off in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
+- Chat, on in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
 - Color codes, style codes and clickable links in chat, each with a permission of its own; tags a player writes stay text, and the characters servers draw rank badges with need the permission of styles.
 - Links in chat have a look of their own, white and underlined in the shipped file, whatever the color of the message; `link-style` in `chat.toml` changes it.
 - Mentions with `@`: the mentioned player sees the mention highlighted, without a sound. After `@` the chat box offers the nicks of the players online.

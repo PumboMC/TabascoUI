@@ -1,6 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  PumboTabasco · chat.toml · the lines of chat
-#  Off until features.chat = true in config.toml.
+#  Turn off with features.chat = false in config.toml.
 #  Apply changes:  /ui reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════

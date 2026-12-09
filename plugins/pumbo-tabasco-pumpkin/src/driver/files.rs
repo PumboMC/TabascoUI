@@ -617,16 +617,16 @@ mod tests {
         let files = super::SHIPPED.iter().map(|(name, text)| (name.to_string(), text.to_string()));
         let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit");
         assert_eq!(summary.warnings, Vec::new());
-        // Chat and the action bar are off in the shipped file; with them on, their files commit the same.
+        // The action bar is off in the shipped file; with it on, its file commits the same.
         let files = super::SHIPPED.iter().map(|(name, text)| {
             let text = if *name == "config.toml" {
-                text.replace("chat = false", "chat = true ").replace("actionbar = false", "actionbar = true ")
+                text.replace("actionbar = false", "actionbar = true ")
             } else {
                 text.to_string()
             };
             (name.to_string(), text)
         });
-        let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit with chat");
+        let summary = core.commit(Candidate::from_texts(files)).expect("the shipped files commit with the action bar");
         assert_eq!(summary.warnings, Vec::new());
         assert!(core.section("chat.toml").is_some_and(|s| !s.is_null()));
         assert!(core.section("actionbar.toml").is_some_and(|s| !s.is_null()));
