@@ -34,7 +34,7 @@ pub struct Scoreboard {
 }
 
 /// The team of scoreboard line `n` and its one entry: `tb_l0` with `§0`, …,
-/// `tb_l14` with `§e` (`ARCHITEKTURA` §3.6).
+/// `tb_l14` with `§e`.
 pub fn line(n: u8) -> (String, String) {
     (format!("tb_l{n}"), format!("§{n:x}"))
 }

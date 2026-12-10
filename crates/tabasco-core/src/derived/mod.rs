@@ -1,4 +1,4 @@
-//! Values made of other values (`ARCHITEKTURA` §3.5). An animation shows its
+//! Values made of other values. An animation shows its
 //! frames in turn, in step for every player; a condition shows one of two
 //! texts by the values and permissions of a player. Frames, sides of
 //! expressions and the texts of a condition are templates like any other:

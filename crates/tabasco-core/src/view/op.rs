@@ -29,7 +29,7 @@ pub enum Op {
         members: Vec<String>,
     },
     /// New texts for a team the client has, and its members again: the server
-    /// forgets them on an update (T1). There is no operation that takes a
+    /// forgets them on an update. There is no operation that takes a
     /// member out of a team: a member moves by joining another one.
     TeamUpdate {
         viewer: PlayerId,
@@ -122,7 +122,7 @@ mod tests {
             // without a word; an update sends the members again.
             Op::TeamCreate { .. } | Op::TeamUpdate { .. } => Vec::new(),
             // A whole team goes and its members are in no team: nothing a
-            // client can refuse (T2).
+            // client can refuse.
             Op::TeamDrop { .. } | Op::ScoreboardResize { .. } | Op::ScoreboardClose { .. } => Vec::new(),
             Op::HeaderFooter { .. }
             | Op::TabName { .. }

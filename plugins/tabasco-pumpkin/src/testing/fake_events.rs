@@ -1,7 +1,7 @@
 //! Events of the fake host, fired in the order of Pumpkin 0.2.x: a join
 //! after the entries and the board of the world are sent, a leave after the
 //! entry is removed, `player-changed-world` after the entries of the new
-//! world, `player-respawn` before them (T1, T7), and no leave at all for a
+//! world, `player-respawn` before them, and no leave at all for a
 //! connection that ends during a world change (`World::remove_player`).
 
 use std::fmt;

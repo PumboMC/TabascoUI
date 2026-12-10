@@ -63,9 +63,9 @@ pub struct Caps {
     /// Per [`Kind`], in the order of [`Kind::ALL`].
     pub java: [Delivery; 7],
     pub bedrock: [Delivery; 7],
-    /// The server loses the names in the player list on a world change (T7).
+    /// The server loses the names in the player list on a world change.
     pub tab_names_lost_on_world_change: bool,
-    /// A player who changes world keeps the entries of the old one (T7).
+    /// A player who changes world keeps the entries of the old one.
     pub stale_entries_on_world_change: bool,
 }
 

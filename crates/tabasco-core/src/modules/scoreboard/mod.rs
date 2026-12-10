@@ -2,7 +2,7 @@
 //! lines. Every text is a template of its own, for everyone; a player sees
 //! the first board whose `when` holds for him, and none in a world of
 //! `disabled-worlds`. What one player sees is one object for him, its own
-//! where a text or the choice is his own (`ARCHITEKTURA` §3.6, §4.2).
+//! where a text or the choice is his own.
 
 mod config;
 

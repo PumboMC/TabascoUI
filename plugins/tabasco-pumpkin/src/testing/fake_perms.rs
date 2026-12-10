@@ -1,5 +1,5 @@
-//! A fake PumboPerms behind `HostBase::ipc` of the fake host (protocol 1,
-//! T10): `hello` and `fill` with keys joined by U+0001, an unknown key back
+//! A fake PumboPerms behind `HostBase::ipc` of the fake host (protocol 1):
+//! `hello` and `fill` with keys joined by U+0001, an unknown key back
 //! unchanged; behind a proxy it may answer `proxy-rules`, it may be busy (an
 //! internal error of the call, no JSON) and it may be gone.
 

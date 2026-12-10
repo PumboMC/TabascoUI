@@ -1,5 +1,5 @@
 //! `when`: a module picks the first of its variants whose condition holds,
-//! top first (`ARCHITEKTURA` §3.5). An empty `when` always holds.
+//! top first. An empty `when` always holds.
 
 use super::{Derived, Needs};
 use crate::api::values::Placeholder;

@@ -1,4 +1,4 @@
-//! Nicks suggested after `@` in chat (`ARCHITEKTURA` §5.5): every Java
+//! Nicks suggested after `@` in chat: every Java
 //! player gets `@nick` of each other player online as completions of his
 //! chat box, the whole list at once. The packet goes through a call that
 //! waits for the client, so only the tick task sends it, as the last call of

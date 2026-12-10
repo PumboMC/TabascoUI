@@ -2,7 +2,7 @@
 //! that a resource pack may move with a core shader. A player sees the first
 //! bar whose `when` holds for him; its text is a template for everyone, his
 //! own where a value or the choice is his own. The view sends it again before
-//! the client fades it, and nothing when it ends (`ARCHITEKTURA` §21).
+//! the client fades it, and nothing when it ends.
 
 mod config;
 

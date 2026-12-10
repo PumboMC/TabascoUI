@@ -1,6 +1,6 @@
 //! `chat`: the lines of chat. A message goes out in the format of its sender,
 //! the first one whose `when` holds for him, with his values in it, as one
-//! line for every receiver (`ARCHITEKTURA` §4.2, decision D6). A format is
+//! line for every receiver. A format is
 //! watched for every player before he writes, so a message never waits for a
 //! value; a message whose format is not ready is left to the server.
 

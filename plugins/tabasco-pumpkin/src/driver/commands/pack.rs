@@ -1,4 +1,4 @@
-//! `/ui pack`: the pack of the images in `images/` (`ARCHITEKTURA` §10.2),
+//! `/ui pack`: the pack of the images in `images/`,
 //! written to `pack/tabasco.zip` and loose to `pack/files/`, and the
 //! three keys that make Pumpkin offer it to every player who joins. Pumpkin
 //! sends it in the configuration phase by itself; the plugin calls nothing

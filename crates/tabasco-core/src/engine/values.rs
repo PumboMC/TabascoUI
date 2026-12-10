@@ -1,4 +1,4 @@
-//! Watched texts and choices, and their values (`ARCHITEKTURA` §3.4). A watch
+//! Watched texts and choices, and their values. A watch
 //! is kept and given again whenever a value in it changes; only values some
 //! watch uses are asked, each at its own interval. A watch for everyone that
 //! shows a value of a player is given for each player (`Scope::Viewer`).

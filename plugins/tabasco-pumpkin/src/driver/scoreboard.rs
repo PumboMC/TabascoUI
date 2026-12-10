@@ -1,11 +1,11 @@
-//! The scoreboard of a player, on his own board of the server (`ARCHITEKTURA`
-//! §3.6, §5.4, T1): the objective `tb_sb` (`tb_sb2`, … after a repair) in the
+//! The scoreboard of a player, on his own board of the server: the objective
+//! `tb_sb` (`tb_sb2`, … after a repair) in the
 //! sidebar slot of the client, and for each line a team `tb_l<n>` whose prefix
 //! is the text and whose one member is the entry `§<n>`, with the score
 //! `15 - n`. A new connection gets an empty board, and the core builds the
 //! scoreboard of a player who comes back from nothing. A changed text updates
 //! the team of its line; the server forgets the members of a team on an
-//! update (T1), so the entry joins it again, through the one way a member
+//! update, so the entry joins it again, through the one way a member
 //! joins a team.
 
 use pumbo_common::id::Uuid;
@@ -182,7 +182,7 @@ mod tests {
         stack.ticks(120);
         let shown = stack.host.client(alfa).sidebar_lines().map(|(_, lines)| lines);
         assert_eq!(shown.as_ref().and_then(|lines| lines.first()).map(String::as_str), Some("Rank: [Mod] "));
-        // The server forgot the entry with the update of its team (T1); it has it again.
+        // The server forgot the entry with the update of its team; it has it again.
         assert_eq!(dump(&stack, alfa), (vec![], vec![]));
         assert_eq!(broken(&stack), Vec::<String>::new());
     }
@@ -195,7 +195,7 @@ mod tests {
         let wanted = ["Rank: [Admin] ", "", "Online: 2", "Ping: 0 ms"];
         assert_eq!(before, Some(("My server".to_string(), wanted.map(String::from).to_vec())));
         let warnings = stack.host.host_warnings.len();
-        // The server gives the new connection an empty scoreboard of its own (T1).
+        // The server gives the new connection an empty scoreboard of its own.
         stack.host.leave(alfa);
         stack.host.join("Alfa");
         stack.calm();

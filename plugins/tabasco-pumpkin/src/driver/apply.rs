@@ -1,4 +1,4 @@
-//! Operations of the core as calls of the server (`ARCHITEKTURA` §5.4).
+//! Operations of the core as calls of the server.
 
 use std::cell::RefCell;
 
@@ -68,7 +68,7 @@ fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
                 adds.add(host, viewer, uuid, &team, member);
             }
         }
-        // The server forgets the members on an update (T1).
+        // The server forgets the members on an update.
         Op::TeamUpdate { viewer, team, tag, members } => {
             host.team_update(&board, &team, &look(&tag));
             for member in &members {

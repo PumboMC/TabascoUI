@@ -1,4 +1,4 @@
-//! A reload without flicker (`ARCHITEKTURA` §8.4). After a commit the modules
+//! A reload without flicker. After a commit the modules
 //! state their content again into an empty state, next to the old one. A
 //! client keeps what it shows until its new content is complete, at the
 //! latest [`SWITCH_MS`] after the commit, and only then gets the difference.

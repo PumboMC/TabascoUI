@@ -695,7 +695,7 @@ mod tests {
         assert_eq!(kept, "language = \"pl\"\n");
     }
 
-    /// Outside the plan: the names of exports and backups, in UTC.
+    /// The names of exports and backups, in UTC.
     #[test]
     fn stamp_is_the_date_and_time_in_utc() {
         assert_eq!(stamp(0), "1970-01-01-000000");

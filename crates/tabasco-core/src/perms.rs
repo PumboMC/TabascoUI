@@ -1,4 +1,4 @@
-//! PumboPerms, asked directly (`ARCHITEKTURA` §7.4): its IPC protocol 1 from
+//! PumboPerms, asked directly: its IPC protocol 1 from
 //! `pumbo_perms_core::ipc`. One `fill` carries every key of a player, joined
 //! by U+0001, and PumboPerms fills them with the same function it uses for
 //! PumpkinPIE, so a new placeholder of PumboPerms works here without a new
@@ -146,7 +146,8 @@ mod tests {
 
     #[test]
     fn answer_is_split_back_into_values() {
-        // The values T10 got from PumboPerms 1.1.0 for a player in `admin`.
+        // The values PumboPerms 1.1.0 gave for a player in `admin` on a live server,
+        // read by `tools/tabasco-live/probe/scenarios/perms.py`.
         let wanted = keys(&["prefix", "suffix", "weight", "rank", "group", "meta:color"]);
         let reply = br#"{"ok":true,"text":"&c[Admin]\u0001&7*\u0001100\u0001Admin\u0001admin\u0001red"}"#;
         let values = ["&c[Admin]", "&7*", "100", "Admin", "admin", "red"].map(|v| ValueReply::Value(v.into()));
@@ -155,7 +156,7 @@ mod tests {
 
     #[test]
     fn unchanged_key_counts_as_unresolved() {
-        // An unknown name and a missing meta come back as they were written (T10). A meta the
+        // An unknown name and a missing meta come back as they were written. A meta the
         // player and his groups lack is an answer without a value; any other key stays unresolved.
         let wanted = keys(&["prefix", "nope", "meta:none", "meta"]);
         let reply =
@@ -195,7 +196,7 @@ mod tests {
     #[test]
     fn hello_needs_protocol_1_and_fill() {
         assert_eq!(json(&hello()), json!({ "op": "hello" }));
-        // The answer of PumboPerms 1.1.0 in T10.
+        // The answer of PumboPerms 1.1.0 to `tools/tabasco-live/probe/scenarios/perms.py`.
         let ready = br#"{"ok":true,"ops":["hello","check","info","fill"],"plugin":"PumboPerms","protocol":1,"version":"1.0.1"}"#;
         assert_eq!(hello_answer(Answer::Bytes(ready)), Hello::Ready { version: "1.0.1".into(), passive: false });
         let old = br#"{"ok":true,"ops":["hello","check","info"],"plugin":"PumboPerms","protocol":1,"version":"0.9.0"}"#;

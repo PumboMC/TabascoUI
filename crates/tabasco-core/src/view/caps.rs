@@ -3,9 +3,9 @@
 use crate::api::{Caps, Delivery};
 
 impl Caps {
-    /// Pumpkin 0.2.x: the player list is per world (T3, T7), name tags live
-    /// on the scoreboard of each viewer (T2), and a Bedrock player gets only
-    /// the action bar and chat, which the server turns into plain text (D4).
+    /// Pumpkin 0.2.x: the player list is per world, name tags live on the
+    /// scoreboard of each viewer, and a Bedrock player gets only the action
+    /// bar and chat, which the server turns into plain text.
     pub fn pumpkin() -> Caps {
         use Delivery::{EveryViewer, Nobody, TargetWorld, Viewer};
         Caps {

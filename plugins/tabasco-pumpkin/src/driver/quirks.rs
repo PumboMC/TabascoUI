@@ -1,5 +1,5 @@
-//! Workarounds for bugs of the server, by Pumpkin version (`ARCHITEKTURA`
-//! §11). One that does no harm on a fixed server runs always; the others have
+//! Workarounds for bugs of the server, by Pumpkin version. One that does no
+//! harm on a fixed server runs always; the others have
 //! two lists: versions on which our live check saw the bug, and versions on
 //! which it saw the fix. A version on neither list, or one that cannot be
 //! read, behaves like the newest version on a list.
@@ -21,12 +21,12 @@ pub struct Quirk {
 
 /// The server never sends the ping of a player again after the join.
 pub const OWN_TAB_LATENCY: Quirk = Quirk { name: "own_tab_latency", broken: &[V021, V022], fixed: &[] };
-/// After a world change the names of the new world are lost (T7); the name of
+/// After a world change the names of the new world are lost; the name of
 /// the traveller goes again on every version.
 pub const RESEND_TAB_NAMES: Quirk = Quirk { name: "resend_tab_names", broken: &[V021, V022], fixed: &[] };
 
 /// After a world change the traveller keeps the entries of the old world, also
-/// of players who leave the server (T7); removed only with the key
+/// of players who leave the server; removed only with the key
 /// `clean-stale-entries`, through a call that waits for a client.
 pub const STALE_ENTRIES: Quirk = Quirk { name: "stale_entries", broken: &[V021, V022], fixed: &[] };
 

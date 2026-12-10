@@ -137,7 +137,7 @@ impl FakeHost {
     }
 
     /// A teleport into another world. The traveller gets no board of the new
-    /// world (T2) and keeps the entries of the old one (T7).
+    /// world and keeps the entries of the old one.
     pub fn change_world(&mut self, player: Uuid, dimension: &str) {
         if let Some(from) = self.move_to(player, dimension) {
             self.fire(HostEvent::ChangedWorld { player, from, to: dimension.into() });

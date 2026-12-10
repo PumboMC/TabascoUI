@@ -1,6 +1,6 @@
 //! A text as the steps of the component builder of the host. The host takes
 //! text components only through its builder (`from-json` drops fields it does
-//! not know without a word, T4), so the binding replays these steps and
+//! not know without a word), so the binding replays these steps and
 //! decides nothing itself.
 
 use pumbo_text::{ClickEvent, Color, Component, Content, HoverEvent, NamedColor};

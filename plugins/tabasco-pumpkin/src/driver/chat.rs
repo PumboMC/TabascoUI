@@ -1,5 +1,5 @@
-//! A chat message, from the blocking handler of the server (`ARCHITEKTURA`
-//! §5.6). The server waits for the handler, so it calls nothing that waits
+//! A chat message, from the blocking handler of the server. The server waits
+//! for the handler, so it calls nothing that waits
 //! for a client and asks no permission: the rights of the sender are in the
 //! core already. The line goes to every player whose client lets chat in
 //! and the event is cancelled. A message no module formats, a message

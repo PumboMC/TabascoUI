@@ -4,8 +4,8 @@ use std::fs;
 use std::path::Path;
 
 /// Host calls that wait for the writer of a client's connection without a
-/// time limit: a client that stops reading stops every plugin for about 50 s
-/// (T9), and `play-sound` traps the plugin (T4). `send_packet` is allowed in
+/// time limit: a client that stops reading stops every plugin for about 50 s,
+/// and `play-sound` traps the plugin. `send_packet` is allowed in
 /// the functions of the binding whose names end in `_waiting`.
 const WAITING: &[&str] = &["send_resource_pack", "remove_resource_pack", "play_sound"];
 

@@ -1,5 +1,5 @@
-//! Stale entries in the player list (`ARCHITEKTURA` §5.5, a temporary
-//! workaround of T7): after a world change Pumpkin 0.2.x leaves the players
+//! Stale entries in the player list (a temporary workaround): after a world
+//! change Pumpkin 0.2.x leaves the players
 //! of the old world in the list of the traveller, also after they leave the
 //! server. With `clean-stale-entries` on in `tablist.toml`, the tick task
 //! removes them through a call that waits for a client: never earlier than

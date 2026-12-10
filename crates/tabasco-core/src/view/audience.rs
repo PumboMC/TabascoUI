@@ -23,15 +23,15 @@ pub const ENTRIES: u8 = 2;
 pub const TAGS: u8 = 3;
 
 /// The name of a player who changed world goes again this much later: after
-/// a respawn the event comes before the entries (T7).
+/// a respawn the event comes before the entries.
 pub const AGAIN_MS: u64 = 1_000;
-/// The names of a world go again at most this often after arrivals (T7)…
+/// The names of a world go again at most this often after arrivals…
 pub const WORLD_NAMES_MS: u64 = 1_000;
 /// …and this often in a world with more than [`BIG_WORLD`] players.
 pub const BIG_WORLD_NAMES_MS: u64 = 5_000;
 pub const BIG_WORLD: usize = 100;
-/// A name tag team a client holds changes at most this often on it
-/// (`ARCHITEKTURA` §3.7); a change in between waits and goes as the newest.
+/// A name tag team a client holds changes at most this often on it; a
+/// change in between waits and goes as the newest.
 pub const TEAM_MS: u64 = 1_000;
 
 /// One thing to bring up to date, on one client or one entry.
@@ -357,7 +357,7 @@ impl View {
     }
 
     /// `id` changed world. The server sends its entry and the entries of the
-    /// new world without names (T7): the name of `id` goes at once and again
+    /// new world without names: the name of `id` goes at once and again
     /// after [`AGAIN_MS`], the names of the new world once when the time of
     /// the world allows.
     pub fn travelled(&mut self, roster: &Roster, id: PlayerId, now_ms: u64) {
@@ -428,7 +428,7 @@ impl View {
 
     /// The name of `id` goes again, though the mirror says it went. Also
     /// while a reload waits for the name of the new state: the client then
-    /// gets again the name it shows (W5 of the review of W1).
+    /// gets again the name it shows.
     fn name_again(&mut self, id: PlayerId, class: u8) {
         if let Some(client) = self.clients.get_mut(&id) {
             client.mirror.tab_name = None;
@@ -475,7 +475,7 @@ impl View {
     /// higher class. Everything a fresh client gets is its first image, and so
     /// are the first header, scoreboard, action bar and own name tag of a
     /// client: they wait for the values of its player and can come after the
-    /// rest of its first image went (`ARCHITEKTURA` §12).
+    /// rest of its first image went.
     pub(super) fn mark(&mut self, item: Item, class: u8) {
         let first =
             !item.is_entry() && self.clients.get(&item.player()).is_some_and(|c| c.fresh || self.lacks(c, &item));

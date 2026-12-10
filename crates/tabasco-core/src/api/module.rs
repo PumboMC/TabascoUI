@@ -133,7 +133,7 @@ pub enum ModuleOut {
         args: Vec<(String, String)>,
         quiet: bool,
     },
-    /// Choose a variant by `when` (`ARCHITEKTURA` §3.5): names of conditions,
+    /// Choose a variant by `when`: names of conditions,
     /// top first; an empty name always holds. The answer comes as
     /// [`ModuleIn::Chosen`], per player when a condition depends on one, as
     /// soon as the values it needs have answers and again whenever one of

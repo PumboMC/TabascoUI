@@ -8,7 +8,7 @@ Tools that run TabascoUI on a real Pumpkin with bots and read what the clients g
 | `mc.py` | a recording client for Minecraft 26.3 (protocol 777, offline mode) with a model of a vanilla client that flags every packet the client would disconnect on |
 | `packets-777.txt` | the packet ids of protocol 777 that `mc.py` reads |
 | `stall.py` | a bot that stops reading its socket, and the measurement of what that does to a plugin |
-| `scenarios/lX.py` | the live checks L0, L1, … of the build plan |
+| `scenarios/lX.py` | the live checks L0, L1, … |
 | `probe/` | `tabtest`, the measurement plugin of the live tests T1–T10, and its scenarios |
 
 Every check runs on Pumpkin 0.2.1 and 0.2.2. Name the binaries in the environment and build the plugin first:

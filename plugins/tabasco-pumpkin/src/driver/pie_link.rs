@@ -1,11 +1,11 @@
-//! The link to PumpkinPIE (`ARCHITEKTURA` §7.1): found by a ping from the tick
+//! The link to PumpkinPIE: found by a ping from the tick
 //! task, the first one 1 s after the start and then every 10 s while it is
 //! missing; another protocol is one warning and no more tries until `/ui
 //! reload`. Questions go in one batch, one line per placeholder and player,
 //! each in its own interval: a placeholder PumpkinPIE does not know costs one
 //! line and never holds back the others of its namespace.
 //! While PumpkinPIE answers, the tick task registers the own namespace
-//! `tabasco` every 30 s (§7.2): one loaded again has forgotten it.
+//! `tabasco` every 30 s: one loaded again has forgotten it.
 
 use serde_json::{Value, json};
 use tabasco_core::api::ValueReply;

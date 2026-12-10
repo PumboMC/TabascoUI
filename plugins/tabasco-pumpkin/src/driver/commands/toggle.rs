@@ -1,5 +1,5 @@
 //! `/ui toggle <what> [player]`: a player hides a part of his screen, or
-//! shows it again (`ARCHITEKTURA` §9). The choice is kept in
+//! shows it again. The choice is kept in
 //! `data/players.json` and lasts across restarts; the choice of another
 //! player needs `tabasco:toggle.others`.
 

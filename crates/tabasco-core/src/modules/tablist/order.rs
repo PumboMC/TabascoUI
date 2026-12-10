@@ -1,5 +1,5 @@
 //! The order of the player list: the value of `sort-by` for every player,
-//! higher first; the client orders equal values by name (T3). A text that is
+//! higher first; the client orders equal values by name. A text that is
 //! no number, and a placeholder nobody answers, count as 0, and nothing about
 //! them goes to the log, so a server without the source orders by name.
 
@@ -104,7 +104,7 @@ mod tests {
         join(&mut core, "Alfa", "minecraft:overworld");
         core.step(0, 0, true);
         answer(&mut core, &[("Alfa", Some("10"))]);
-        assert_eq!(orders(&mut core).get("Alfa"), Some(&10), "the server sends 0 for a new entry (T3)");
+        assert_eq!(orders(&mut core).get("Alfa"), Some(&10), "the server sends 0 for a new entry");
     }
 
     #[test]

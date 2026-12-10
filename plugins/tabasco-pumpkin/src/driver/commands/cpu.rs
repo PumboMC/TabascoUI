@@ -1,5 +1,5 @@
 //! `/ui cpu`: where the time of the plugin goes and what waits, class by
-//! class (`ARCHITEKTURA` §3.7, §5.2).
+//! class.
 
 use std::cell::RefCell;
 use std::time::Duration;

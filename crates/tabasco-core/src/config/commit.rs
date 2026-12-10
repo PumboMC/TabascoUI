@@ -91,7 +91,7 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
     let conditions = tree(candidate, condition::FILE, &mut problems);
     let tables = |tree: &Value| tree.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
     let images = candidate.images().clone();
-    // Without an address of the pack, images show nothing (`ARCHITEKTURA` §10.2).
+    // Without an address of the pack, images show nothing.
     let glyphs = if settings.resource_pack.url.trim().is_empty() {
         BTreeMap::new()
     } else {

@@ -1,4 +1,4 @@
-//! The resource pack of the images (`ARCHITEKTURA` §10.2). Every PNG of
+//! The resource pack of the images. Every PNG of
 //! `images/` is one glyph of the font `tabasco:img`: a character of the
 //! private use area, given in the order of the names, `height` from the file
 //! and `ascent` one less. The files go into the pack as they are.
@@ -141,7 +141,7 @@ mod tests {
         assert_ne!(one.sha1, other.sha1);
     }
 
-    /// Outside the plan: the files of the pack, one glyph per image in the
+    /// The files of the pack, one glyph per image in the
     /// order of the names, and the names a client takes.
     #[test]
     fn font_has_one_glyph_per_image() {

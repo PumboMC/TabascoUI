@@ -93,7 +93,7 @@ pub(super) struct TickRun {
     pub report: Option<String>,
 }
 
-/// Late task calls come one after another (T8): a run that starts this soon
+/// Late task calls come one after another: a run that starts this soon
 /// after the end of the last run of the task is skipped.
 pub const MIN_TICK_GAP_US: u64 = 25_000;
 /// The roster is compared with the players of the server this often.

@@ -110,7 +110,7 @@ pub trait HostTab {
     fn tab_latency(&mut self, player: Uuid, ms: i32);
     /// Removes `entries` from the list of `player`. A call that waits for
     /// the client (`send-packet`): a client that stopped reading holds it,
-    /// and every plugin with it, for about 50 s (T9).
+    /// and every plugin with it, for about 50 s.
     fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]);
 }
 

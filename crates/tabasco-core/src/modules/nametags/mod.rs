@@ -1,8 +1,8 @@
 //! `nametags`: a prefix, a suffix and the color of the nick above the head of
 //! every player. The texts are one per player and the same for every viewer,
 //! so a change is one `Put` in the scope of that player; the view brings it to
-//! the scoreboard of each viewer as the team of the player (`ARCHITEKTURA`
-//! §4.2). A player in a world of `disabled-worlds` has none.
+//! the scoreboard of each viewer as the team of the player. A player in a
+//! world of `disabled-worlds` has none.
 
 mod config;
 

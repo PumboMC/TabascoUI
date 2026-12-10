@@ -1,6 +1,6 @@
-//! The one way a player joins a team of TabascoUI (`ARCHITEKTURA` §5.4).
+//! The one way a player joins a team of TabascoUI.
 //! A client drops the connection when a team loses a member it holds in
-//! another team (T2), and a team of another plugin or of an admin may let its
+//! another team, and a team of another plugin or of an admin may let its
 //! member go at any time. So a player such a team holds, on the board of any
 //! world or on the board of the viewer, is left where he is; the core learns
 //! of it, the log names him once, and every 5 s the players left out join

@@ -323,7 +323,7 @@ mod tests {
     }
 
     proptest! {
-        /// Outside the plan: whatever tree a file holds, it reads back the same.
+        /// Whatever tree a file holds, it reads back the same.
         #[test]
         fn any_tree_reads_back(file in prop::collection::btree_map(text(), tree(), 0..5)) {
             let tree = Value::Object(file.into_iter().collect());
@@ -332,7 +332,7 @@ mod tests {
         }
     }
 
-    /// Outside the plan: the lines read back as written, quotes and all.
+    /// The lines read back as written, quotes and all.
     #[test]
     fn pumpkin_lines_read_back() {
         let url = "https://example.com/a b/\"p\"\\.zip?x=1#y";

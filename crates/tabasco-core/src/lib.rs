@@ -19,7 +19,7 @@ pub mod values;
 pub mod view;
 
 /// Every permission node of the plugin on Pumpkin, the later releases
-/// included (`ARCHITEKTURA` §9). PumboPerms reads the shared list in
+/// included. PumboPerms reads the shared list in
 /// `pumbo_common::pumpkin::PUMBO_NODES`, so each one has to be there too.
 pub const NODES: &[&str] = &[
     "tabasco:chat.color",

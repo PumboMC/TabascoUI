@@ -1,5 +1,5 @@
-//! The gates of the other Pumbo plugins for a chat message (`ARCHITEKTURA`
-//! §5.6). PumboAuth and PumboFilter hold a player who has not logged in or
+//! The gates of the other Pumbo plugins for a chat message. PumboAuth and
+//! PumboFilter hold a player who has not logged in or
 //! passed the check yet (`holding`), PumboBans a muted one (`check`). The
 //! message of a held player is left to the plugin that holds it, also when
 //! the answer is unclear; a plugin that is not installed holds nobody. The

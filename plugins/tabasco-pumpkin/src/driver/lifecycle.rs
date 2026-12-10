@@ -1,4 +1,4 @@
-//! Load and unload with players online (`ARCHITEKTURA` §5.3). A load takes
+//! Load and unload with players online. A load takes
 //! over the teams the server holds for each player instead of creating them
 //! again; an unload takes off what costs one call per player (header,
 //! scoreboard, names) and leaves the name tag teams, which would cost a call per pair.

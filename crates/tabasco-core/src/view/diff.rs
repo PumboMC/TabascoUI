@@ -33,7 +33,7 @@ pub fn header(viewer: PlayerId, wanted: Option<(&Text, &Text)>, mirror: &mut Mir
 }
 
 /// The scoreboard: the objective once, then only the title and the lines that
-/// changed; a changed text keeps its line (T1). A scoreboard without lines
+/// changed; a changed text keeps its line. A scoreboard without lines
 /// is none.
 pub fn scoreboard(viewer: PlayerId, wanted: Option<(&Text, &[Text])>, mirror: &mut Mirror, out: &mut Vec<Op>) {
     let Some((title, lines)) = wanted.filter(|(_, lines)| !lines.is_empty()) else {

@@ -173,7 +173,7 @@ impl Default for Performance {
 pub struct DebugKeys {
     /// Work per run of the tick task in microseconds, in place of
     /// `performance.max-ms-per-tick`: a small value builds up a backlog on
-    /// purpose (the live check L-W2).
+    /// purpose, as `tools/tabasco-live/scenarios/lw2.py` does.
     pub max_us_per_tick: Option<u32>,
 }
 

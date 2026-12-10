@@ -1,5 +1,5 @@
-//! A fake PumpkinPIE behind `HostBase::ipc` of the fake host (protocol 0,
-//! T6): it answers a ping and batches from a table of values, and can answer
+//! A fake PumpkinPIE behind `HostBase::ipc` of the fake host (protocol 0):
+//! it answers a ping and batches from a table of values, and can answer
 //! with an error, fail inside the IPC call, be gone or speak another protocol.
 
 use std::collections::BTreeMap;

@@ -1,4 +1,4 @@
-//! The whole configuration as one document (`ARCHITEKTURA` §8.5): the tree of
+//! The whole configuration as one document: the tree of
 //! every file and its schema, for an editor and for moving a configuration to
 //! another server. The document names the images with their SHA-1; it does
 //! not carry them.

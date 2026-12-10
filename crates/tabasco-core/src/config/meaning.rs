@@ -13,7 +13,7 @@ use crate::text::{codes, sanitize};
 use crate::values;
 
 /// A text that reaches many players with each change changes at most this
-/// often without a warning (`ARCHITEKTURA` §3.5).
+/// often without a warning.
 pub const CALM_MS: u64 = 5_000;
 
 /// An animation in a text that each player gets on his own shows a new frame

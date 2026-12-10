@@ -1,4 +1,4 @@
-//! The values of placeholders the core watches (`ARCHITEKTURA` §3.4).
+//! The values of placeholders the core watches.
 
 pub mod portion;
 pub mod table;
@@ -15,8 +15,7 @@ const PERMISSION: &str = "has-permission";
 pub const PERMISSION_MS: u64 = 5_000;
 /// A right is a permission under a name of its own: it is asked when its
 /// player joins and again only when he acts on it (a chat message, with an
-/// answer older than [`PERMISSION_MS`]), so a silent player is never asked
-/// (`ARCHITEKTURA` §3.4).
+/// answer older than [`PERMISSION_MS`]), so a silent player is never asked.
 const RIGHT: &str = "has-right";
 
 /// The question whether a player holds `node`.

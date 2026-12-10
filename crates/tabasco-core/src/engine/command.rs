@@ -49,7 +49,7 @@ impl Core {
     }
 
     /// The objects that wait to be sent, class by class from the first
-    /// images (`ARCHITEKTURA` §3.7), at `now_ms`.
+    /// images, at `now_ms`.
     pub fn backlog(&self, now_ms: u64) -> Vec<Backlog> {
         (FIRST..=TAGS)
             .map(|class| {
@@ -66,7 +66,7 @@ impl Core {
     }
 
     /// The driver left `member` out of `team` on the scoreboard of `viewer`:
-    /// a team of another plugin or of an admin holds him (`ARCHITEKTURA` §5.4).
+    /// a team of another plugin or of an admin holds him.
     pub fn skip(&mut self, viewer: PlayerId, team: &str, member: &str) {
         self.view.skip(viewer, team, member);
     }

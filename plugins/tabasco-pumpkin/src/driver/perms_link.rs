@@ -1,4 +1,4 @@
-//! The link to PumboPerms (`ARCHITEKTURA` §7.4): found by `hello` from the
+//! The link to PumboPerms: found by `hello` from the
 //! tick task, the first one 1 s after the start and then every 10 s while it
 //! is missing, and before the first `fill`. Protocol 1 with `fill` makes it
 //! the source of the `pumboperms_*` keys; another protocol is one warning and

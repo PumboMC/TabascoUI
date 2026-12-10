@@ -1,4 +1,4 @@
-//! The own placeholders of the plugin (`ARCHITEKTURA` §7.2), answered by the
+//! The own placeholders of the plugin, answered by the
 //! driver without a message to another plugin: the players on the server, the
 //! world of a player and the players in it (from the roster of the core), the
 //! ping of a player, the speed, memory, version and uptime of the server and

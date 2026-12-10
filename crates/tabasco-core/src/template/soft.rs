@@ -2,7 +2,7 @@
 //! of the player, `%pumboperms_prefix%` and `%pumboperms_suffix%`. They are
 //! asked like placeholders but quietly: without an answer the slot is empty
 //! and nothing goes to the log, so a server without PumboPerms shows bare
-//! nicks and a clean log (owner decision N2). Names in the player list use
+//! nicks and a clean log. Names in the player list use
 //! them now; name tags and chat formats take the same slots later. Who wants
 //! a rank from another source writes its placeholder instead.
 

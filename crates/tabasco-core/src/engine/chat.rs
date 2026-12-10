@@ -1,5 +1,5 @@
-//! Chat: a way of its own, past the view and its mirror (`ARCHITEKTURA`
-//! §3.1, §5.6). A message goes to the modules at once and comes back as a
+//! Chat: a way of its own, past the view and its mirror. A message goes to
+//! the modules at once and comes back as a
 //! line for every receiver; the platform sends it in the same call. The
 //! rights of the sender are in the table of values already: asked when he
 //! joined, and again after a message once they are older than 5 s.

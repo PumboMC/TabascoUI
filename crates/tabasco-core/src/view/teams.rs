@@ -1,5 +1,5 @@
 //! Name tag teams. A client drops the connection when it is told to take a
-//! member out of a team the member is not in (T2), so the view never says
+//! member out of a team the member is not in, so the view never says
 //! that: a player is the one member of his own team, and a team that nobody
 //! wants goes whole. Every team has one record for all clients (its name, its
 //! player and his nick); a client keeps only the digest of the look it got.

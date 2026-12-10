@@ -1,4 +1,4 @@
-//! Messages of other plugins to TabascoUI (`ARCHITEKTURA` §7.2, §7.3):
+//! Messages of other plugins to TabascoUI:
 //! `on_request` of PumpkinPIE for the own placeholders, `hello`, and
 //! `actionbar-pause`. An answer only reads the state or queues an event: it
 //! never runs the pump, so a message that comes in the middle of a question

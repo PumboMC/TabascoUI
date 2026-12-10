@@ -9,9 +9,9 @@
 # (by nick), no log line names PumboPerms or `pumboperms_prefix`, and
 # `%pumboperms_rank%` written in the header stays as written with one line
 # about it. The cost of `fill` from the debug lines: the median of 200 calls
-# below 150 µs and the first call of each player below 500 µs. (The build plan
-# says 50 µs, from calls made back to back; calls 50 ms apart cost 86 µs at
-# the median in the IPC call alone, see docs/test-results.md.)
+# below 150 µs and the first call of each player below 500 µs. (Calls made
+# back to back cost about 50 µs; calls 50 ms apart cost 86 µs at the median
+# in the IPC call alone, see docs/test-results.md.)
 #
 #   PUMBOPERMS_WASM=... PUMPKIN_PIE_WASM=... python3 l6p.py <version> <port> [work dir]
 #

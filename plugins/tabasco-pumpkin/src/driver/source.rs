@@ -1,4 +1,4 @@
-//! Where values come from (`ARCHITEKTURA` §7): every question goes to one
+//! Where values come from: every question goes to one
 //! source, by its namespace and the state of the links at that moment. The
 //! `pumboperms_*` keys of a player go to PumboPerms in one `fill` while it
 //! answers them, also when it answers with an error or "not yet"; they go

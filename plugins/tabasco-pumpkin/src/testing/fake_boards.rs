@@ -1,8 +1,7 @@
 //! Teams, objectives and scores of the fake host, with the bugs of Pumpkin
 //! 0.2.x: `update-team` forgets the members and sends only the parameters,
 //! adding a member the host has sends nothing and leaves it in its other team,
-//! creating what exists is a warning in the server log (T1, T2,
-//! `world/scoreboard.rs`).
+//! creating what exists is a warning in the server log (`world/scoreboard.rs`).
 
 use std::collections::BTreeMap;
 

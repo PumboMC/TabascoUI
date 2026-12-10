@@ -1,4 +1,4 @@
-//! A client that stopped reading (T9): a call that waits for the writer of
+//! A client that stopped reading: a call that waits for the writer of
 //! its connection takes as long as the stall, about 50 s on Pumpkin 0.2.x,
 //! and every other plugin waits with it. Calls that only queue a packet
 //! never wait. The fake host counts every waiting call.
@@ -9,7 +9,7 @@ use super::client_model::Packet;
 use super::fake_host::FakeHost;
 
 /// How long Pumpkin 0.2.x keeps a call waiting for a client that stopped
-/// reading, until it closes the connection (T9).
+/// reading, until it closes the connection.
 pub const STALL_US: u64 = 50_000_000;
 
 impl FakeHost {

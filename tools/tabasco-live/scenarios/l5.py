@@ -29,7 +29,7 @@ def tablist(disabled=''):
 
 
 def styled_ok(header):
-    """The styled line as the step plan of the driver builds it (2.9)."""
+    """The styled line as the step plan of the driver builds it."""
     for text, st in texts(header):
         if text != 'Spawn':
             continue

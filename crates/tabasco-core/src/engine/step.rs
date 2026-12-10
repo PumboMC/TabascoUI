@@ -29,7 +29,7 @@ impl Core {
         }
         self.rendered = false;
         // Questions and operations take turns while both wait; a run from a
-        // handler sends first images before it asks anything (A §3.7).
+        // handler sends first images before it asks anything.
         let first = !ask_extensions && self.view.first_waits();
         let turn = !first && (!self.fetched || self.view.marks.is_empty());
         if turn && let Some((ticket, requests)) = self.fetch(now_ms, budget_us, ask_extensions) {

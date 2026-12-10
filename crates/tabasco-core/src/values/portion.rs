@@ -1,5 +1,5 @@
-//! Questions in portions that fit the time left in a tick (`ARCHITEKTURA`
-//! §3.4). The cost of one question is learnt per namespace from the time the
+//! Questions in portions that fit the time left in a tick. The cost of one
+//! question is learnt per namespace from the time the
 //! answers took; a portion takes whole players, from 8 to 256 questions.
 
 use std::collections::BTreeMap;

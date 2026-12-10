@@ -1,4 +1,4 @@
-//! An actor for a client that stops reading its connection (T9): every call
+//! An actor for a client that stops reading its connection: every call
 //! that waits for it takes about 50 s.
 
 use tabasco_core::api::config::Candidate;

@@ -1,4 +1,4 @@
-//! What a player may write (`ARCHITEKTURA` §3.3). A message is text; only
+//! What a player may write. A message is text; only
 //! the rights of the sender make more of it: `chat.color` lets color codes
 //! work, `chat.format` the codes of styles and the characters of the private
 //! use areas, `chat.link` makes links clickable. Tags are text for everyone.

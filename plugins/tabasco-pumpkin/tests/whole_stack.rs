@@ -77,7 +77,7 @@ proptest! {
     /// entries of scoreboard lines in and let them go while name tags and lines
     /// change: no client drops the connection because of TabascoUI. Pumpkin alone breaks clients here: a player away from
     /// a world misses changes of its board and later gets a `team leave` of a
-    /// member he never saw join (T2). So every break of the run has to happen
+    /// member he never saw join. So every break of the run has to happen
     /// in the same run on a server without the plugin too, where the teams of
     /// others get the same packets.
     #[test]
@@ -173,7 +173,7 @@ fn wanted(online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> V
 }
 
 /// The same, read from the client of a player in `world`. Entries of an old
-/// world stay with a traveller (T7) and are left out.
+/// world stay with a traveller and are left out.
 fn seen(client: &ClientModel, online: &[(String, String, pumbo_common::id::Uuid)], world: &str) -> Vec<String> {
     let mut out =
         vec![format!("header {}", client.header.plain_text()), format!("footer {}", client.footer.plain_text())];

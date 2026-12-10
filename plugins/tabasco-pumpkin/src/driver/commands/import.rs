@@ -1,5 +1,5 @@
-//! `/ui import <file>`: a document of `/ui export` from `import/`
-//! (`ARCHITEKTURA` §8.5). It is checked whole first; then the files it
+//! `/ui import <file>`: a document of `/ui export` from `import/`. It is
+//! checked whole first; then the files it
 //! replaces go to `backup/<time>/`, the new ones are written with the comments
 //! of their schema, and they are read like `/ui reload` reads them.
 

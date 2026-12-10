@@ -1,9 +1,9 @@
-//! Mentions (decision D6): `@` and the nick of a player online, in any case,
+//! Mentions: `@` and the nick of a player online, in any case,
 //! where the nick ends with the word or before a sign that is no letter,
 //! digit or `_`. The mentioned player sees the mention highlighted, the
 //! others in the codes of `others`, as written without them. No sound:
 //! `play-sound` stops a plugin on every Pumpkin release, and a packet would
-//! wait for the client (T4, T9).
+//! wait for the client.
 
 use std::collections::BTreeMap;
 
