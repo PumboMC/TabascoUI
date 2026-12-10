@@ -14,7 +14,7 @@ Tools that run PumboTabasco on a real Pumpkin with bots and read what the client
 Every check runs on Pumpkin 0.2.1 and 0.2.2. Name the binaries in the environment and build the plugin first:
 
 ```sh
-plugins/pumbo-tabasco-pumpkin/build.sh
+plugins/tabasco-pumpkin/build.sh
 export PUMPKIN_0_2_1=/path/to/pumpkin-0.2.1 PUMPKIN_0_2_2=/path/to/pumpkin-0.2.2
 python3 tools/tabasco-live/scenarios/l1.py 0.2.1 25703
 python3 tools/tabasco-live/scenarios/l1.py 0.2.2 25704

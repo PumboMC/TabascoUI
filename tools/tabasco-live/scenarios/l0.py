@@ -7,7 +7,7 @@ import live  # noqa: E402
 
 async def main():
     version, port, work = live.args()
-    cargo = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/Cargo.toml')).read()
+    cargo = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/Cargo.toml')).read()
     plugin = re.search(r'^version = "(.+)"', cargo, re.M).group(1)
     s = live.Server(f'l0-{version}', version, port, [live.PLUGIN], work)
     checks = live.Checks()

@@ -14,8 +14,8 @@ Found a security problem? Don't open an issue, see [SECURITY.md](SECURITY.md).
 ## Layout
 
 ```
-crates/pumbo-tabasco-core        all the rules, no platform code, tested natively
-plugins/pumbo-tabasco-pumpkin    the plugin for a Pumpkin server
+crates/tabasco-core        all the rules, no platform code, tested natively
+plugins/tabasco-pumpkin    the plugin for a Pumpkin server
 ```
 
 Rules belong in the core crate; the Pumpkin crate only connects it to the server.
@@ -23,7 +23,7 @@ Rules belong in the core crate; the Pumpkin crate only connects it to the server
 ## Building
 
 ```sh
-plugins/pumbo-tabasco-pumpkin/build.sh
+plugins/tabasco-pumpkin/build.sh
 ```
 
 The script builds `dist/PumboTabasco-26.3.wasm`, the file for Pumpkin 0.2.1 and 0.2.2, and refuses a file built against another plugin API.
@@ -35,7 +35,7 @@ Run these before you open a pull request; CI runs the same:
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo clippy -p pumbo-tabasco-pumpkin --target wasm32-wasip2 -- -D warnings
+cargo clippy -p tabasco-pumpkin --target wasm32-wasip2 -- -D warnings
 cargo test --workspace --all-features
 cargo deny check bans licenses sources
 ```

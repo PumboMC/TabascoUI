@@ -18,7 +18,7 @@ TabascoUI is one file. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
 
 `sys.info.ram` is only for the two memory placeholders. To run without it, add `blocked_permissions = ["sys.info.ram"]` to the same table.
 
-The plugin reads and writes only its own data folder and has no network access. To build it yourself, run `plugins/pumbo-tabasco-pumpkin/build.sh`.
+The plugin reads and writes only its own data folder and has no network access. To build it yourself, run `plugins/tabasco-pumpkin/build.sh`.
 
 ## Files
 

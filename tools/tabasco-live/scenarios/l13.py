@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
 from mc import join, texts  # noqa: E402
 
-ASSETS = os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets')
+ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 HEADER = '"<img:coin> &6&lMy server <img:logo>",'
 
 

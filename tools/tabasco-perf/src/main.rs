@@ -8,8 +8,8 @@
 //! higher and the server calls come on top. Memory is the live bytes of the
 //! allocator, on 64 bits.
 //!
-//!   cargo run -p pumbo-tabasco-perf --release -- <config dir> <players> <µs a tick, 0 for no limit> <seconds> [µs a server call]
-//!   cargo run -p pumbo-tabasco-perf --release -- check
+//!   cargo run -p tabasco-perf --release -- <config dir> <players> <µs a tick, 0 for no limit> <seconds> [µs a server call]
+//!   cargo run -p tabasco-perf --release -- check
 //!
 //! `check` runs the loads of CI and ends with exit code 1 when a limit does
 //! not hold (`docs/test-results.md`, section "Load").
@@ -21,10 +21,10 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
 
 use pumbo_common::id::Uuid;
-use pumbo_tabasco_core::api::config::Candidate;
-use pumbo_tabasco_core::api::{Caps, Edition, GameMode, Player, PlayerEvent, PlayerId, Step, ValueReply, ValueRequest};
-use pumbo_tabasco_core::engine::Core;
-use pumbo_tabasco_core::modules;
+use tabasco_core::api::config::Candidate;
+use tabasco_core::api::{Caps, Edition, GameMode, Player, PlayerEvent, PlayerId, Step, ValueReply, ValueRequest};
+use tabasco_core::engine::Core;
+use tabasco_core::modules;
 
 /// The system allocator, counting the bytes that live.
 struct Counting;
@@ -404,7 +404,7 @@ type Limit = (&'static str, fn(&Measured) -> f64, f64);
 /// numbers do not depend on the machine.
 fn checks() -> Vec<(Load, Vec<Limit>)> {
     let load = |dir: &str, players, budget_us, op_us| Load { dir: dir.into(), players, budget_us, seconds: 10, op_us };
-    let shipped = "plugins/pumbo-tabasco-pumpkin/assets";
+    let shipped = "plugins/tabasco-pumpkin/assets";
     vec![
         (
             load(shipped, 1000, 0, 0),

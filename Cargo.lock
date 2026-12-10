@@ -440,43 +440,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pumbo-tabasco-core"
-version = "0.1.0-beta"
-dependencies = [
- "proptest",
- "pumbo-common",
- "pumbo-text",
- "schemars",
- "serde",
- "serde_ignored",
- "serde_json",
- "serde_path_to_error",
- "sha1",
- "toml",
-]
-
-[[package]]
-name = "pumbo-tabasco-perf"
-version = "0.1.0-beta"
-dependencies = [
- "pumbo-common",
- "pumbo-tabasco-core",
-]
-
-[[package]]
-name = "pumbo-tabasco-pumpkin"
-version = "0.1.0-beta"
-dependencies = [
- "proptest",
- "pumbo-common",
- "pumbo-tabasco-core",
- "pumbo-text",
- "pumpkin-plugin-api",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "pumbo-text"
 version = "0.2.5-beta"
 source = "git+https://github.com/PumboMC/PumboProx?rev=c4adc0e840f368d8a9d3490afcd1dd366d627f85#c4adc0e840f368d8a9d3490afcd1dd366d627f85"
@@ -791,6 +754,43 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tabasco-core"
+version = "0.1.0-beta"
+dependencies = [
+ "proptest",
+ "pumbo-common",
+ "pumbo-text",
+ "schemars",
+ "serde",
+ "serde_ignored",
+ "serde_json",
+ "serde_path_to_error",
+ "sha1",
+ "toml",
+]
+
+[[package]]
+name = "tabasco-perf"
+version = "0.1.0-beta"
+dependencies = [
+ "pumbo-common",
+ "tabasco-core",
+]
+
+[[package]]
+name = "tabasco-pumpkin"
+version = "0.1.0-beta"
+dependencies = [
+ "proptest",
+ "pumbo-common",
+ "pumbo-text",
+ "pumpkin-plugin-api",
+ "serde",
+ "serde_json",
+ "tabasco-core",
 ]
 
 [[package]]

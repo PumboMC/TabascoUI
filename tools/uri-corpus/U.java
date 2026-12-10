@@ -1,8 +1,8 @@
 // Links with the verdict of the 26.3 client for `open_url`: `new URI(link)` and an
 // http or https scheme (`ExtraCodecs.UNTRUSTED_URI`, `Util.parseAndValidateUntrustedUri`).
-// The output is crates/pumbo-tabasco-core/tests/data/uri-corpus.txt; CI does not run this:
+// The output is crates/tabasco-core/tests/data/uri-corpus.txt; CI does not run this:
 //
-//   java tools/uri-corpus/U.java > crates/pumbo-tabasco-core/tests/data/uri-corpus.txt
+//   java tools/uri-corpus/U.java > crates/tabasco-core/tests/data/uri-corpus.txt
 //
 // One link per line: the verdict, a tab, the link with every character outside
 // printable ASCII (and the space and the backslash) written as a backslash, `u` and

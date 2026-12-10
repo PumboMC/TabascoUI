@@ -36,7 +36,7 @@ FILTER_CONFIG = 'filter:\n  whitelist: [{}]\nclient-check:\n  enabled: false\n'.
     ', '.join(f'"{n}@127.0.0.1"' for n in FREE + ['TbGamma', 'TbStall']))
 AUTH_CONFIG = 'auth:\n  ip-registrations-max: 50\n'
 CHAT = ('system_chat', 'disguised_chat', 'player_chat')
-SHIPPED = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets/config.toml')).read()
+SHIPPED = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/config.toml')).read()
 
 
 def lines(bot, t0, needle=''):

@@ -57,7 +57,7 @@ jobs:
           v=${GITHUB_REF_NAME#v}
           out=$RUNNER_TEMP/release
           mkdir -p "$out"
-          plugins/pumbo-tabasco-pumpkin/build.sh
+          plugins/tabasco-pumpkin/build.sh
           cp dist/PumboTabasco-26.3.wasm "$out/PumboTabasco-Pumpkin-26.3-$v.wasm"
           cd "$out"
           sha256sum -- *.wasm > SHA256SUMS

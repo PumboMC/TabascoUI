@@ -76,7 +76,7 @@ Measured before the build with the measurement plugin (`tools/tabasco-live/probe
 | 100 lines with an extension of another plugin | 995–1076 | 903–1058 |
 | `ping` | 6–8 | 6–8 |
 
-So one line costs about 2.2 µs for a built-in placeholder and about 10 µs for an extension. The core starts with 3 µs and 15 µs a question and learns the real cost per namespace from the time the answers take (`crates/pumbo-tabasco-core/src/values/portion.rs`). A line longer than 32 KiB makes PumpkinPIE 0.2.5 refuse the whole batch, so such a line is never sent.
+So one line costs about 2.2 µs for a built-in placeholder and about 10 µs for an extension. The core starts with 3 µs and 15 µs a question and learns the real cost per namespace from the time the answers take (`crates/tabasco-core/src/values/portion.rs`). A line longer than 32 KiB makes PumpkinPIE 0.2.5 refuse the whole batch, so such a line is never sent.
 
 ## PumboPerms: the cost of `fill`
 

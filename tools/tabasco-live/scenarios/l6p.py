@@ -28,7 +28,7 @@ EXTRA = '\n[plugins.overrides.pumboperms]\nenabled = true\nallowed_permissions =
 RANKS = ['pp creategroup admin', 'pp group admin setweight 100', 'pp group admin meta setprefix 100 &c[Admin]',
          'pp creategroup vip', 'pp group vip setweight 10', 'pp group vip meta setprefix 10 &6[VIP]',
          'pp user TbAlfa parent set admin', 'pp user TbBeta parent set vip']
-SHIPPED = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets/tablist.toml')).read()
+SHIPPED = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/tablist.toml')).read()
 # The shipped texts need no PumpkinPIE; the footer asks it for the ping, so it has a value to answer.
 TABLIST = SHIPPED.replace('%pumbotabasco_ping%', '%player_ping%')
 

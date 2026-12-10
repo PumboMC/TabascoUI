@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
 from mc import join  # noqa: E402
 
-ASSETS = os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets')
+ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 CONFIG = open(os.path.join(ASSETS, 'config.toml')).read().replace('chat = false', 'chat = true ')
 CHAT = open(os.path.join(ASSETS, 'chat.toml')).read()
 SENT = re.compile(r'suggested (\d+) nicks to (\w+) in (\d+) µs')

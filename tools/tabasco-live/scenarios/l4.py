@@ -20,7 +20,7 @@ async def main():
         checks.add('first start writes config.toml', await s.found('PumboTabasco wrote config.toml', 5))
         found = glob.glob(os.path.join(s.dir, '**', 'config.last-good', 'config.toml'), recursive=True)
         data = os.path.dirname(os.path.dirname(found[0])) if found else ''
-        shipped = open(os.path.join(live.REPO, 'plugins/pumbo-tabasco-pumpkin/assets/config.toml')).read()
+        shipped = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/config.toml')).read()
         print(f'  data folder: {os.path.relpath(data, s.dir) if data else "?"}')
         read = lambda *p: open(os.path.join(data, *p)).read() if data else ''
         checks.add('config.toml, .generated/ and config.last-good/ hold the shipped file',
