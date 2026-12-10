@@ -4,7 +4,7 @@ TabascoUI is one file. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
 
 ## Install
 
-1. Download `PumboTabasco-Pumpkin-26.3-<version>.wasm` from [Releases](https://github.com/PumboMC/PumboTabasco/releases/latest).
+1. Download `PumboTabasco-Pumpkin-26.3-<version>.wasm` from [Releases](https://github.com/PumboMC/TabascoUI/releases/latest).
 2. Put it into `plugins/` as `PumboTabasco-26.3.wasm`.
 3. Allow its permissions in `pumpkin.toml`:
 

@@ -13,7 +13,7 @@ PumboTabasco is in beta. Security fixes go into the newest release only, so upda
 
 Please don't report security problems in public issues, pull requests or discussions.
 
-Report them privately on GitHub: open the **Security** tab of this repository and click **Report a vulnerability** ([direct link](https://github.com/PumboMC/PumboTabasco/security/advisories/new)). Only the maintainers see the report.
+Report them privately on GitHub: open the **Security** tab of this repository and click **Report a vulnerability** ([direct link](https://github.com/PumboMC/TabascoUI/security/advisories/new)). Only the maintainers see the report.
 
 Please include:
 

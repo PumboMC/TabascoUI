@@ -45,9 +45,9 @@ Installation: [the steps](docs/installation.md), with the lines for `pumpkin.tom
 
 - [For plugin developers](INTEGRATION.md)
 - [Contributing](CONTRIBUTING.md)
-- [Bug reports](https://github.com/PumboMC/PumboTabasco/issues)
+- [Bug reports](https://github.com/PumboMC/TabascoUI/issues)
 - [Security](SECURITY.md)
-- [Releases](https://github.com/PumboMC/PumboTabasco/releases)
+- [Releases](https://github.com/PumboMC/TabascoUI/releases)
 
 ## Networks
 

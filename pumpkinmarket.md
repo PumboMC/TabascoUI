@@ -15,7 +15,7 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 
 ## How it looks
 
-The pictures show the [showcase](https://github.com/PumboMC/PumboTabasco/blob/main/examples/showcase/README.md), a whole configuration you can copy. The backgrounds are [shaders](https://github.com/PumboMC/PumboTabasco/blob/main/examples/shader-gui/README.md) of a resource pack for Minecraft 26.3; the plugin works without them.
+The pictures show the [showcase](https://github.com/PumboMC/TabascoUI/blob/main/examples/showcase/README.md), a whole configuration you can copy. The backgrounds are [shaders](https://github.com/PumboMC/TabascoUI/blob/main/examples/shader-gui/README.md) of a resource pack for Minecraft 26.3; the plugin works without them.
 
 ### The player list
 
@@ -51,7 +51,7 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
 
 ## Commands
 
-`/ui` lists the commands you may use: hover one for its details, click it to type it. `/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md) has every argument and permission.
+`/ui` lists the commands you may use: hover one for its details, click it to type it. `/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/TabascoUI/blob/main/docs/commands.md) has every argument and permission.
 
 ![/ui: the commands of the plugin, with the tooltip of one](assets/market/ui.jpg)
 
@@ -79,14 +79,14 @@ TabascoUI also works behind [PumboProx](https://github.com/PumboMC/PumboProx): t
 
 ## Project Pages
 
-- [Features](https://github.com/PumboMC/PumboTabasco/blob/main/docs/features.md)
-- [Installation](https://github.com/PumboMC/PumboTabasco/blob/main/docs/installation.md)
-- [Configuration](https://github.com/PumboMC/PumboTabasco/blob/main/docs/configuration.md)
-- [Guides](https://github.com/PumboMC/PumboTabasco/blob/main/docs/guides/README.md)
-- [Showcase to copy](https://github.com/PumboMC/PumboTabasco/blob/main/examples/showcase/README.md)
-- [Commands](https://github.com/PumboMC/PumboTabasco/blob/main/docs/commands.md)
-- [Changelog](https://github.com/PumboMC/PumboTabasco/blob/main/CHANGELOG.md)
-- [Bug reports](https://github.com/PumboMC/PumboTabasco/issues)
+- [Features](https://github.com/PumboMC/TabascoUI/blob/main/docs/features.md)
+- [Installation](https://github.com/PumboMC/TabascoUI/blob/main/docs/installation.md)
+- [Configuration](https://github.com/PumboMC/TabascoUI/blob/main/docs/configuration.md)
+- [Guides](https://github.com/PumboMC/TabascoUI/blob/main/docs/guides/README.md)
+- [Showcase to copy](https://github.com/PumboMC/TabascoUI/blob/main/examples/showcase/README.md)
+- [Commands](https://github.com/PumboMC/TabascoUI/blob/main/docs/commands.md)
+- [Changelog](https://github.com/PumboMC/TabascoUI/blob/main/CHANGELOG.md)
+- [Bug reports](https://github.com/PumboMC/TabascoUI/issues)
 
 ## License
 

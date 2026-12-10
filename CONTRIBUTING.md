@@ -66,4 +66,4 @@ PumboTabasco (the core and every build) is licensed under GPL-3.0-only. By sendi
 
 ## Questions
 
-Open an [issue](https://github.com/PumboMC/PumboTabasco/issues) for bugs and ideas. For a bigger change, open an issue first and describe what you have in mind.
+Open an [issue](https://github.com/PumboMC/TabascoUI/issues) for bugs and ideas. For a bigger change, open an issue first and describe what you have in mind.
