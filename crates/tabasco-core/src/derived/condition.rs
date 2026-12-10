@@ -181,6 +181,7 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
                 let key = format!("{name}.{field}[{i}]");
                 match parse(expression) {
                     Some(Parsed::Permission(node, held)) if !node.is_empty() => {
+                        meaning::old_name(FILE, &key, node, problems);
                         out.push(Expression::Permission { node: node.into(), held });
                     }
                     Some(Parsed::Compare(left, operator, negated, right)) => {
