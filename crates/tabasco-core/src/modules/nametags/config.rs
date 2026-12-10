@@ -14,7 +14,7 @@ pub struct NametagsConfig {
     pub suffix: String,
     /// The color of the nick: `white`, `gray`, `gold`, `red`, `dark_red`, … (the 16 named colors).
     pub color: String,
-    /// Worlds whose players have no name tag of PumboTabasco: `the_nether` or `minecraft:the_nether`.
+    /// Worlds whose players have no name tag of TabascoUI: `the_nether` or `minecraft:the_nether`.
     pub disabled_worlds: Vec<String>,
 }
 

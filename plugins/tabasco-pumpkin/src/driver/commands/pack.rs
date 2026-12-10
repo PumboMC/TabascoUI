@@ -1,5 +1,5 @@
 //! `/ui pack`: the pack of the images in `images/` (`ARCHITEKTURA` §10.2),
-//! written to `pack/pumbotabasco.zip` and loose to `pack/files/`, and the
+//! written to `pack/tabasco.zip` and loose to `pack/files/`, and the
 //! three keys that make Pumpkin offer it to every player who joins. Pumpkin
 //! sends it in the configuration phase by itself; the plugin calls nothing
 //! for it.
@@ -36,7 +36,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
         Ok(built) => built,
         Err(problems) => {
             for problem in &problems {
-                host.log(Level::Warn, &format!("PumboTabasco: {problem}"));
+                host.log(Level::Warn, &format!("TabascoUI: {problem}"));
             }
             let mut text = error("pack-refused", problems.first().cloned().unwrap_or_default());
             if problems.len() > 1 {
@@ -49,7 +49,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
         return error("pack-unwritable", e.to_string());
     }
     for warning in &built.warnings {
-        host.log(Level::Warn, &format!("PumboTabasco: {warning}"));
+        host.log(Level::Warn, &format!("TabascoUI: {warning}"));
     }
     let mut text = style::success(lang, "pack-written", &Args::new().arg(images.len()).arg(style::value(&built.sha1)));
     if !built.warnings.is_empty() {
@@ -86,7 +86,7 @@ mod tests {
     use crate::driver::{files, lifecycle};
     use crate::testing::scenario::Stack;
 
-    const URL: &str = "https://example.com/packs/pumbotabasco.zip";
+    const URL: &str = "https://example.com/packs/tabasco.zip";
 
     /// `images/<name>.png`: the header of a PNG of 8 × 8 in `color_type`, all `/ui pack` reads.
     fn add(dir: &Path, name: &str, color_type: u8) {
@@ -97,7 +97,7 @@ mod tests {
 
     /// A data folder of its own for a test, with `config.toml` and the images `names`.
     fn folder(name: &str, config: &str, names: &[&str]) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pumbotabasco-pack-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tabasco-pack-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("images")).expect("a folder");
         fs::write(dir.join("config.toml"), config).expect("written");
@@ -135,7 +135,7 @@ mod tests {
     }
 
     fn archive(dir: &Path) -> Vec<u8> {
-        fs::read(dir.join("pack/pumbotabasco.zip")).expect("the pack")
+        fs::read(dir.join("pack/tabasco.zip")).expect("the pack")
     }
 
     /// Every file under `dir`, by its path from there with `/`.
@@ -172,7 +172,7 @@ mod tests {
         let alfa = stack.host.join("Alfa");
         stack.calm();
         let glyph = part(&stack.host.client(alfa).header, "\u{E001}").map(|c| (c.style.font.clone(), c.style.color));
-        assert_eq!(glyph, Some((Some("pumbotabasco:img".into()), Some(Color::Named(NamedColor::White)))));
+        assert_eq!(glyph, Some((Some("tabasco:img".into()), Some(Color::Named(NamedColor::White)))));
         let reply = run(&mut stack, &dir);
         let first = built(&dir);
         assert_eq!(archive(&dir), first.archive);
@@ -209,7 +209,7 @@ mod tests {
         let mut stack = started(&dir);
         let reply = run(&mut stack, &dir);
         assert!(reply.iter().any(|l| l.contains("no PNG file")), "{reply:#?}");
-        assert!(!dir.join("pack/pumbotabasco.zip").exists() && !dir.join("pack/files").exists(), "nothing written");
+        assert!(!dir.join("pack/tabasco.zip").exists() && !dir.join("pack/files").exists(), "nothing written");
         add(&dir, "coin", 6);
         add(&dir, "logo", 6);
         run(&mut stack, &dir);

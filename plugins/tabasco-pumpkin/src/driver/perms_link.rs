@@ -67,13 +67,13 @@ impl PermsLink {
                 let how = if passive { "from what the proxy decides" } else { "from its own data" };
                 host.log(
                     Level::Info,
-                    &format!("PumboTabasco asks PumboPerms {version} for ranks directly; it answers {how}"),
+                    &format!("TabascoUI asks PumboPerms {version} for ranks directly; it answers {how}"),
                 );
                 Seen::Ready { version, passive }
             }
             Hello::Other(why) => {
                 let line = format!(
-                    "PumboTabasco: PumboPerms answers in another way ({why}); its placeholders go through PumpkinPIE until /ui reload"
+                    "TabascoUI: PumboPerms answers in another way ({why}); its placeholders go through PumpkinPIE until /ui reload"
                 );
                 host.log(Level::Warn, &line);
                 Seen::Other(why)

@@ -43,7 +43,7 @@ pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
 }
 
 /// Players online already (`plugin load` on a running server): each one
-/// joins, and the teams of PumboTabasco on its scoreboard become teams the
+/// joins, and the teams of TabascoUI on its scoreboard become teams the
 /// mirror knows by name, so the first operation on them is an update.
 pub fn adopt(state: &RefCell<State>, host: &mut impl Host) {
     let online: Vec<_> = host

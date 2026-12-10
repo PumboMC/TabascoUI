@@ -1,6 +1,6 @@
 # Live checks
 
-Tools that run PumboTabasco on a real Pumpkin with bots and read what the clients get.
+Tools that run TabascoUI on a real Pumpkin with bots and read what the clients get.
 
 | File | What it is |
 | --- | --- |
@@ -34,7 +34,7 @@ A teleport into another world while Pumpkin 0.2.1 still generates chunks, around
 
 ## Measurement plugin
 
-For every new Pumpkin release the tests T1–T10 run first, with the measurement plugin, before the checks of PumboTabasco:
+For every new Pumpkin release the tests T1–T10 run first, with the measurement plugin, before the checks of TabascoUI:
 
 ```sh
 cargo build --release --target wasm32-wasip2 --manifest-path tools/tabasco-live/probe/Cargo.toml

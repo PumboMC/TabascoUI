@@ -8,7 +8,7 @@ use tabasco_core::engine::Held;
 
 use super::host::{Board, HostBoards};
 
-/// Teams of PumboTabasco the server lost, with members it lost (`team:
+/// Teams of TabascoUI the server lost, with members it lost (`team:
 /// member`), and teams only the server has.
 pub fn compare(held: &Held, host: &impl HostBoards, player: Uuid) -> (Vec<String>, Vec<String>) {
     let board = Board::Player(player);
@@ -46,7 +46,7 @@ mod tests {
             s.core.dump(id).expect("a client")
         };
         assert_eq!(compare(&held, &stack.host, alfa), (vec![], vec![]));
-        // Another plugin takes a team of PumboTabasco off the scoreboard of Alfa.
+        // Another plugin takes a team of TabascoUI off the scoreboard of Alfa.
         stack.host.team_remove(&Board::Player(alfa), "tb_nbeta");
         assert_eq!(compare(&held, &stack.host, alfa), (vec!["tb_nbeta".to_string()], vec![]));
         let text = reply(&crate::driver::lang("en"), &stack.state, &mut stack.host, "alfa").plain();

@@ -18,10 +18,10 @@ from mc import join, now, plain, texts  # noqa: E402
 PROBE = os.path.join(live.HERE, 'probe', 'target', 'wasm32-wasip2', 'release', 'tabtest.wasm')
 ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 CONFIG = open(os.path.join(ASSETS, 'config.toml')).read()
-CONDITIONS = open(os.path.join(ASSETS, 'conditions.toml')).read() + '\n[crowd]\nall = ["%pumbotabasco_online% >= 2"]\n'
+CONDITIONS = open(os.path.join(ASSETS, 'conditions.toml')).read() + '\n[crowd]\nall = ["%tabasco_online% >= 2"]\n'
 HUD = '[[bars]]\ntext = "<#fffffe>HUD"\n'
-BARS = ('[[bars]]\nwhen = "crowd"\ntext = "<#fffffe>Crowd %pumbotabasco_online%"\n\n'
-        '[[bars]]\ntext = "<#fffffe>Alone %pumbotabasco_time_online%"\n')
+BARS = ('[[bars]]\nwhen = "crowd"\ntext = "<#fffffe>Crowd %tabasco_online%"\n\n'
+        '[[bars]]\ntext = "<#fffffe>Alone %tabasco_time_online%"\n')
 
 
 def bars(bot, since=0.0, until=None):
@@ -62,7 +62,7 @@ async def main():
     bots = []
     try:
         await s.start()
-        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         on = CONFIG.replace('actionbar = false', 'actionbar = true ')
         checks.add('the action bar turned on with ui reload',
                    await reload(s, data, {'config.toml': on, 'actionbar.toml': HUD, 'conditions.toml': CONDITIONS}))
@@ -95,7 +95,7 @@ async def main():
         await asyncio.sleep(1)
         pause = json.dumps({'op': 'actionbar-pause', 'uuid': alfa.uuid, 'seconds': 4}, separators=(',', ':'))
         t3 = now()
-        reply = await s.cmd(f'tt ipc pumbotabasco {pause}')
+        reply = await s.cmd(f'tt ipc tabasco {pause}')
         checks.add(f'actionbar-pause answered {reply}', reply.startswith('{"ok":true}'))
         await s.cmd('tt ab TbAlfa &cOther plugin')
         await asyncio.sleep(5)

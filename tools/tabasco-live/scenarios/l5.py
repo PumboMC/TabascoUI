@@ -79,7 +79,7 @@ async def name_after(bot, uuid, since, limit=1.5, entry=True):
 async def main():
     version, port, work = live.args()
     s = live.Server(f'l5-{version}', version, port, [live.PLUGIN], work)
-    shutil.copy(live.PLUGIN, os.path.join(s.dir, 'PumboTabasco-26.3.wasm'))
+    shutil.copy(live.PLUGIN, os.path.join(s.dir, 'TabascoUI-26.3.wasm'))
     checks = live.Checks()
     bots, errors = [], []
     await s.start()
@@ -167,7 +167,7 @@ async def main():
         await s.cmd('ui reload')
         await asyncio.sleep(2)
         t0 = now()
-        await s.cmd('plugin unload pumbotabasco')
+        await s.cmd('plugin unload tabasco')
         await asyncio.sleep(2)
         hu = headers(alfa, t0)
         checks.add('plugin unload takes the header off', bool(hu) and plain(hu[-1][1]['header']) == '')
@@ -175,9 +175,9 @@ async def main():
                    all(shown(alfa, o.uuid) is None for o in (alfa, beta, gamma)))
         t0 = now()
         pos = s.mark()
-        await s.cmd('plugin load PumboTabasco-26.3.wasm')
+        await s.cmd('plugin load TabascoUI-26.3.wasm')
         await asyncio.sleep(3)
-        checks.add('plugin load loads it again', await s.found('PumboTabasco 0.1.0-beta loaded', 5, pos))
+        checks.add('plugin load loads it again', await s.found('TabascoUI 0.1.0-beta loaded', 5, pos))
         hl = [plain(f['header']) for _, f in headers(alfa, t0)]
         checks.add(f'plugin load brings the header back {hl[-1:]}', hl[-1:] == ['L5 server\nSpawn'])
         checks.add('plugin load brings the names back', all(shown(alfa, o.uuid) == f'[{o.name}]' for o in (alfa, beta, gamma)))

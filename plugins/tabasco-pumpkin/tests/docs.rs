@@ -22,7 +22,7 @@ fn docs_name_every_command_and_key() {
     let commands_page = page("commands.md");
     for sub in commands::tree(None).subs() {
         assert!(commands_page.contains(&format!("`/ui {}", sub.name)), "docs/commands.md lacks /ui {}", sub.name);
-        let node = format!("`pumbotabasco:{}`", sub.action);
+        let node = format!("`tabasco:{}`", sub.action);
         assert!(commands_page.contains(&node), "docs/commands.md lacks {node}");
     }
     let config_page = page("configuration.md");

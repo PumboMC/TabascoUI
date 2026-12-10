@@ -8,7 +8,7 @@ A condition looks at the values and permissions of a player and gives one text o
 ```toml
 # conditions.toml
 [slow]
-all = ["%pumbotabasco_ping% >= 150"]
+all = ["%tabasco_ping% >= 150"]
 yes = "&cslow"
 no = "&afast"
 ```
@@ -29,8 +29,8 @@ footer = ["&7Your connection is %condition:slow%"]
 
 | Written as | Holds when |
 | --- | --- |
-| `%pumbotabasco_ping% >= 150` | the left side is a number of at least 150; also `>`, `<=`, `<` |
-| `%pumbotabasco_world% = the_nether` | both sides are the same text; `!=` for not the same |
+| `%tabasco_ping% >= 150` | the left side is a number of at least 150; also `>`, `<=`, `<` |
+| `%tabasco_world% = the_nether` | both sides are the same text; `!=` for not the same |
 | `%pumboperms_groups% <- vip` | the left side contains the right side; `!<-` for does not |
 | `%player_name% \|- Admin_` | the left side starts with the right side; `!\|-` for does not |
 | `%player_name% -\| _YT` | the left side ends with the right side; `!-\|` for does not |
@@ -40,12 +40,12 @@ Both sides are compared without colors. Capitals count.
 
 ## By world
 
-`%pumbotabasco_world%` is `overworld`, `the_nether` or `the_end`.
+`%tabasco_world%` is `overworld`, `the_nether` or `the_end`.
 
 ```toml
 # conditions.toml
 [in_nether]
-all = ["%pumbotabasco_world% = the_nether"]
+all = ["%tabasco_world% = the_nether"]
 ```
 
 ```toml
@@ -61,12 +61,12 @@ footer = ["&#FF5A1F&oCareful, it is hot."]
 [[boards]]
 when = "in_nether"
 title = "&c&lNether"
-lines = ["&7Players here: &f%pumbotabasco_world_online%"]
+lines = ["&7Players here: &f%tabasco_world_online%"]
 
 [[boards]]
 when = ""
 title = "&6&lMy server"
-lines = ["&7Online: &f%pumbotabasco_online%"]
+lines = ["&7Online: &f%tabasco_online%"]
 ```
 
 - The first one that holds wins. Put the special cases on top and `when = ""` last.
@@ -106,12 +106,12 @@ lines = [" &7Health <img:heart>%condition:health%"]
 
 ## In the first minute
 
-`%pumbotabasco_time_online%` reads `42s`, `4m 12s`, `3h 4m` or `2d 5h`. In the first minute it has no `m`, `h` or `d`:
+`%tabasco_time_online%` reads `42s`, `4m 12s`, `3h 4m` or `2d 5h`. In the first minute it has no `m`, `h` or `d`:
 
 ```toml
 # conditions.toml
 [newcomer]
-all = ["%pumbotabasco_time_online% !<- m", "%pumbotabasco_time_online% !<- h", "%pumbotabasco_time_online% !<- d"]
+all = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
 ```
 
 ```toml
@@ -129,14 +129,14 @@ Let `no` hand over to a second condition:
 ```toml
 # conditions.toml
 [ping]
-all = ["%pumbotabasco_ping% < 80"]
-yes = "&#5BE37D%pumbotabasco_ping%"
+all = ["%tabasco_ping% < 80"]
+yes = "&#5BE37D%tabasco_ping%"
 no = "%condition:ping_slow%"
 
 [ping_slow]
-all = ["%pumbotabasco_ping% < 200"]
-yes = "&#FFD54F%pumbotabasco_ping%"
-no = "&#FF5A4F%pumbotabasco_ping%"
+all = ["%tabasco_ping% < 200"]
+yes = "&#FFD54F%tabasco_ping%"
+no = "&#FF5A4F%tabasco_ping%"
 ```
 
 `&7Ping %condition:ping% &7ms` shows the ping in green, yellow or red.

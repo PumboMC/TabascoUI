@@ -26,7 +26,7 @@ WORK_MS, RUNS, LONGEST_MS, GAP_MS = 75, 18, 50, 100
 async def main():
     version, port, work = live.args()
     s = live.Server(f'lp2-{version}', version, port, [live.PLUGIN], work, telemetry=True)
-    shutil.copytree(SHOWCASE, os.path.join(s.dir, 'plugins', 'data', 'pumbotabasco'),
+    shutil.copytree(SHOWCASE, os.path.join(s.dir, 'plugins', 'data', 'tabasco'),
                     ignore=shutil.ignore_patterns('README.md'))
     joined = lambda: s.text().count(' joined the game')
     checks, bots = live.Checks(), None

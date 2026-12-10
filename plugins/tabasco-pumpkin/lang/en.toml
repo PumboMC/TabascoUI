@@ -1,4 +1,4 @@
-# PumboTabasco on Pumpkin (English).
+# TabascoUI on Pumpkin (English).
 prefix = ""
 dump-description = "What a player holds"
 dump-details = "Next to what the server holds."
@@ -61,7 +61,7 @@ cpu-tab-order = "TAB order of {0}"
 cpu-team = "team {0} for {1}"
 pack-description = "Build the image pack"
 pack-details = "And show the lines for pumpkin.toml."
-pack-written = "Wrote pack/pumbotabasco.zip (images: {0}, SHA-1 {1})."
+pack-written = "Wrote pack/tabasco.zip (images: {0}, SHA-1 {1})."
 pack-paste = "Put the file at the address below. In pumpkin.toml, set these keys under [resource_pack.java] in place of the ones there, then restart the server:"
 pack-forced = "With force = true in that section the server kicks every player who declines the pack."
 pack-no-url = "resource-pack.url in config.toml is empty, so images stay off: put the address of the file there, then /ui reload and /ui pack."

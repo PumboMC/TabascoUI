@@ -127,7 +127,7 @@ pub fn with<R>(state: &RefCell<State>, host: &mut impl HostBase, f: impl FnOnce(
     match state.try_borrow_mut() {
         Ok(mut s) => Some(f(&mut s)),
         Err(_) => {
-            host.log(Level::Warn, "PumboTabasco is busy, a call into it was refused");
+            host.log(Level::Warn, "TabascoUI is busy, a call into it was refused");
             None
         }
     }

@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · conditions.toml · texts by values and rights
+#  TabascoUI · conditions.toml · texts by values and rights
 #  Apply changes:  /ui reload
 #  Use one in any text as %condition:<name>%, or by its name in
 #  `when` of a design in tablist.toml.
@@ -15,7 +15,7 @@
 #  permission:<node> and !permission:<node> ask the server, every 5 s.
 
 [slow]
-all = ["%pumbotabasco_ping% >= 150"]  # every one has to hold
+all = ["%tabasco_ping% >= 150"]       # every one has to hold
 any = []                              # one of these, when there are any
 yes = "&cslow"                        # the text while it holds
 no = "&afast"                         # the text while it does not

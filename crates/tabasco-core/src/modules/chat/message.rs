@@ -11,9 +11,9 @@ use pumbo_text::template::escape_mini;
 use crate::api::Text;
 use crate::api::text::{link_ok, private_use, to_tags};
 
-pub const COLOR: &str = "pumbotabasco:chat.color";
-pub const FORMAT: &str = "pumbotabasco:chat.format";
-pub const LINK: &str = "pumbotabasco:chat.link";
+pub const COLOR: &str = "tabasco:chat.color";
+pub const FORMAT: &str = "tabasco:chat.format";
+pub const LINK: &str = "tabasco:chat.link";
 
 /// What the sender of a message may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

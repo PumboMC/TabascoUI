@@ -3,7 +3,7 @@ name = "tabtest"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "Measurement plugin of the PumboTabasco live tests T1-T10: one console command, tt <op>, logs every result with its time"
+description = "Measurement plugin of the TabascoUI live tests T1-T10: one console command, tt <op>, logs every result with its time"
 
 # Its own workspace: built apart from the plugin, with its own lock file.
 [workspace]

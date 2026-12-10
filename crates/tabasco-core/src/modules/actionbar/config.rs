@@ -25,7 +25,7 @@ impl Default for ActionbarConfig {
         ActionbarConfig {
             bars: vec![Bar {
                 when: String::new(),
-                text: "&7Online: &f%pumbotabasco_online%  &7Ping: &f%pumbotabasco_ping% ms".into(),
+                text: "&7Online: &f%tabasco_online%  &7Ping: &f%tabasco_ping% ms".into(),
             }],
         }
     }

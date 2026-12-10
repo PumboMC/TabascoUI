@@ -1,4 +1,4 @@
-//! The one way a player joins a team of PumboTabasco (`ARCHITEKTURA` §5.4).
+//! The one way a player joins a team of TabascoUI (`ARCHITEKTURA` §5.4).
 //! A client drops the connection when a team loses a member it holds in
 //! another team (T2), and a team of another plugin or of an admin may let its
 //! member go at any time. So a player such a team holds, on the board of any
@@ -51,12 +51,12 @@ impl Adds {
                 }
                 lines.push(match line_of(&team, &member) {
                     Some(n) => format!(
-                        "PumboTabasco: the team {other} of another plugin or of an admin holds the entry of \
+                        "TabascoUI: the team {other} of another plugin or of an admin holds the entry of \
                          scoreboard line {}; that line shows as the team draws it until the team lets it go",
                         u16::from(n) + 1
                     ),
                     None => format!(
-                        "PumboTabasco: {member} is in the team {other} of another plugin or of an admin; \
+                        "TabascoUI: {member} is in the team {other} of another plugin or of an admin; \
                          his name tag stays as that team shows it until he leaves it"
                     ),
                 });
@@ -70,7 +70,7 @@ impl Adds {
 }
 
 /// Adds `member` to `team` on the board of `viewer`, unless a team outside
-/// PumboTabasco holds him on that board or on the board of a world; that
+/// TabascoUI holds him on that board or on the board of a world; that
 /// team, when one does.
 pub fn add(host: &mut impl Host, worlds: &[String], viewer: Uuid, team: &str, member: &str) -> Option<String> {
     let boards = std::iter::once(Board::Player(viewer)).chain(worlds.iter().cloned().map(Board::World));
@@ -291,7 +291,7 @@ mod tests {
         assert_eq!(broken(&stack), Vec::<String>::new());
     }
 
-    /// Every member a team of PumboTabasco gets comes through `add`, the
+    /// Every member a team of TabascoUI gets comes through `add`, the
     /// one after an update of the team too: no way around the check.
     #[test]
     fn readd_goes_through_the_same_check() {

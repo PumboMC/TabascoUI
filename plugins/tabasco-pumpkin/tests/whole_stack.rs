@@ -75,7 +75,7 @@ proptest! {
 
     /// Teams of the console and of other plugins take players and the
     /// entries of scoreboard lines in and let them go while name tags and lines
-    /// change: no client drops the connection because of PumboTabasco. Pumpkin alone breaks clients here: a player away from
+    /// change: no client drops the connection because of TabascoUI. Pumpkin alone breaks clients here: a player away from
     /// a world misses changes of its board and later gets a `team leave` of a
     /// member he never saw join (T2). So every break of the run has to happen
     /// in the same run on a server without the plugin too, where the teams of

@@ -34,7 +34,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
             let message = format!("the new list applies after a server restart; until then: {}", now.join(" "));
             let warning =
                 Problem { file: CONFIG.into(), key: "commands.aliases".into(), message, line: None, warning: true };
-            log.push((Level::Warn, format!("PumboTabasco: {warning}")));
+            log.push((Level::Warn, format!("TabascoUI: {warning}")));
             summary.warnings.push(warning);
         }
         // PumpkinPIE and PumboPerms of another protocol get another try.
@@ -63,7 +63,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
 /// message `key`) names the first error and counts the rest.
 pub fn refused(lang: &Lang, host: &mut impl Host, key: &str, problems: &[Problem]) -> Text {
     for problem in problems {
-        host.log(Level::Warn, &format!("PumboTabasco: {problem}"));
+        host.log(Level::Warn, &format!("TabascoUI: {problem}"));
     }
     let errors: Vec<_> = problems.iter().filter(|p| !p.warning).collect();
     let first = errors.first().map(|p| p.to_string()).unwrap_or_default();

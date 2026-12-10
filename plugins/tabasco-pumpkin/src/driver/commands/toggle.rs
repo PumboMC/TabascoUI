@@ -1,7 +1,7 @@
 //! `/ui toggle <what> [player]`: a player hides a part of his screen, or
 //! shows it again (`ARCHITEKTURA` §9). The choice is kept in
 //! `data/players.json` and lasts across restarts; the choice of another
-//! player needs `pumbotabasco:toggle.others`.
+//! player needs `tabasco:toggle.others`.
 
 use std::cell::RefCell;
 
@@ -20,7 +20,7 @@ use crate::driver::state::{State, with};
 pub const NAMES: &[(&str, Kind)] = &[("scoreboard", Kind::Scoreboard), ("actionbar", Kind::ActionBar)];
 
 /// The node for the choice of another player.
-const OTHERS: &str = "pumbotabasco:toggle.others";
+const OTHERS: &str = "tabasco:toggle.others";
 
 pub fn sub() -> Sub<Run> {
     Sub::new("toggle", "toggle", Run::Toggle)
@@ -60,7 +60,7 @@ pub fn reply(sender: &Sender, state: &RefCell<State>, host: &mut impl Host, args
     });
     let Some((hidden, choices)) = done else { return error("command-error", &Args::new()) };
     if let Err(e) = files::save_hidden(sender.dir, &choices, NAMES) {
-        host.log(Level::Warn, &format!("PumboTabasco cannot write {}: {e}", files::PLAYERS));
+        host.log(Level::Warn, &format!("TabascoUI cannot write {}: {e}", files::PLAYERS));
     }
     let key = if hidden { "toggle-hidden" } else { "toggle-shown" };
     (style::success(lang, key, &Args::new().arg(name).arg(style::value(&nick))), own)
@@ -77,11 +77,11 @@ mod tests {
     use crate::testing::scenario::Stack;
 
     /// What a player has by default: `/ui` and his own toggle.
-    const PLAYER: &[&str] = &["pumbotabasco:command", "pumbotabasco:toggle"];
+    const PLAYER: &[&str] = &["tabasco:command", "tabasco:toggle"];
 
     /// A data folder of its own for a test.
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pumbotabasco-toggle-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tabasco-toggle-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }
@@ -144,7 +144,7 @@ mod tests {
         let reply = pt(&mut stack, &dir, "Alfa", PLAYER, "toggle scoreboard Beta");
         stack.ticks(5);
         assert_eq!(stack.host.client(beta).sidebar.as_deref(), Some("tb_sb"), "{reply}");
-        let admin = [PLAYER, &["pumbotabasco:toggle.others"]].concat();
+        let admin = [PLAYER, &["tabasco:toggle.others"]].concat();
         let reply = pt(&mut stack, &dir, "Alfa", &admin, "toggle scoreboard beta");
         assert!(reply.contains("Beta"), "{reply}");
         stack.ticks(5);

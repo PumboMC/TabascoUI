@@ -330,7 +330,7 @@ mod tests {
         // The server says whether a player holds a node: Alfa holds the colors, Beta nothing.
         answer(&mut core, 0, |nick, p| {
             let node = crate::values::permission_node(p)?;
-            Some((nick == "Alfa" && node == "pumbotabasco:chat.color").to_string())
+            Some((nick == "Alfa" && node == "tabasco:chat.color").to_string())
         });
         let red =
             |t: &Text| t.component().extra.iter().any(|c| c.style.color == Some(pumbo_text::Color::Rgb(0xFF5555)));
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn only_the_mentioned_player_gets_the_highlight() {
-        let (mut core, [alfa, ..]) = mentions("", &["pumbotabasco:chat.mention"]);
+        let (mut core, [alfa, ..]) = mentions("", &["tabasco:chat.mention"]);
         let lines = say(&mut core, alfa, "hi @beta, @Gamma2 and @Gam @Alfa");
         assert_eq!(lines.len(), 4, "{lines:?}");
         for (nick, text) in &lines {
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn mention_needs_its_node() {
-        let (mut core, [alfa, ..]) = mentions("", &["pumbotabasco:chat.color"]);
+        let (mut core, [alfa, ..]) = mentions("", &["tabasco:chat.color"]);
         let lines = say(&mut core, alfa, "hi @Beta");
         assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines.iter().all(|(_, text)| yellow(text).is_empty()), "{lines:?}");
@@ -398,7 +398,7 @@ mod tests {
     #[test]
     fn others_see_a_mention_in_a_look_of_their_own() {
         let white = "[mentions]\nothers = \"&f\"\n";
-        let (mut core, [alfa, ..]) = mentions(white, &["pumbotabasco:chat.mention"]);
+        let (mut core, [alfa, ..]) = mentions(white, &["tabasco:chat.mention"]);
         let lines = say(&mut core, alfa, "hi @beta, @Gamma2 and @Gam @Alfa");
         assert_eq!(lines.len(), 4, "{lines:?}");
         for (nick, text) in &lines {

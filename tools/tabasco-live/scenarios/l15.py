@@ -6,14 +6,14 @@
 # keep everyone connected, and the console gets `<chat>`. The message of a bot
 # that has not logged in (PumboAuth), of one in the bot check (PumboFilter)
 # and of a muted one (PumboBans) reaches nobody and is not written as
-# `<chat>`; with PumboTabasco first it names the plugin that holds it, and
+# `<chat>`; with TabascoUI first it names the plugin that holds it, and
 # after `plugin unload pumboauth` PumboFilter alone holds the bot in the check.
 # A mention of a bot whose client stopped reading leaves `tick gap max` below
 # 200 ms.
 #
 #   PUMBOAUTH_WASM=... PUMBOFILTER_WASM=... PUMBOBANS_WASM=... python3 l15.py <version> <port> [work dir]
 #
-# Two servers on <port> and <port>+1. In the first PumboTabasco starts with the
+# Two servers on <port> and <port>+1. In the first TabascoUI starts with the
 # server and the three others come with `plugin load`, so its chat handler runs
 # first; in the second it is the other way round. Pumpkin runs blocking
 # handlers in the order the plugins loaded.
@@ -71,7 +71,7 @@ async def say(bot, message, wait=1.0):
 
 
 async def run(checks, version, port, work, tabasco_first):
-    tag = 'PumboTabasco first' if tabasco_first else 'PumboTabasco last'
+    tag = 'TabascoUI first' if tabasco_first else 'TabascoUI last'
     others = list(OTHERS.values())
     at_start, later = ([live.PLUGIN], others) if tabasco_first else (others, [live.PLUGIN])
     s = live.Server(f"l15-{'a' if tabasco_first else 'b'}-{version}", version, port, at_start, work, extra=EXTRA)
@@ -86,9 +86,9 @@ async def run(checks, version, port, work, tabasco_first):
         for p in later:
             pos = s.mark()
             await s.cmd(f'plugin load {os.path.basename(p)}')
-            name = 'pumbotabasco' if p == live.PLUGIN else next(n for n, f in OTHERS.items() if f == p)
+            name = 'tabasco' if p == live.PLUGIN else next(n for n, f in OTHERS.items() if f == p)
             checks.add(f'{tag}: plugin load {name}', await s.found(f'Loaded {name} (', 15, pos))
-        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         open(os.path.join(data, 'config.toml'), 'w').write(SHIPPED.replace('chat = false', 'chat = true '))
         pos = s.mark()
         await s.cmd('ui reload')
@@ -162,11 +162,11 @@ async def run(checks, version, port, work, tabasco_first):
             leaked = [b.name for b in receivers if b is not bot and lines(b, t0, secret)]
             logged = s.lines_since(pos, f'<chat> .*{secret}')
             left = s.lines_since(pos, f'chat message of {bot.name} is left to')
-            print(f'  {who}: {left[-1:] or "PumboTabasco saw the event cancelled already"}')
+            print(f'  {who}: {left[-1:] or "TabascoUI saw the event cancelled already"}')
             checks.add(f'{tag}: the message of a bot {who} reaches nobody {leaked} and is not written {logged}',
                        not leaked and not logged)
             if tabasco_first:
-                checks.add(f'{tag}: PumboTabasco left the message of the bot {who} to the other plugin', bool(left))
+                checks.add(f'{tag}: TabascoUI left the message of the bot {who} to the other plugin', bool(left))
         if tabasco_first:
             # PumboAuth answers first for every bot it does not know; without it PumboFilter has to. PumboFilter
             # takes the message for an answer to its CAPTCHA and closes the connection of the bot.

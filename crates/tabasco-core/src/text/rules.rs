@@ -37,7 +37,7 @@ pub fn link_ok(link: &str) -> bool {
 /// A character of the private use areas (U+E000–U+F8FF, planes 15 and 16).
 /// A client takes it, but servers draw rank badges and logos with these in
 /// the default font, so text a player writes keeps them only with
-/// `pumbotabasco:chat.format`.
+/// `tabasco:chat.format`.
 pub fn private_use(c: char) -> bool {
     matches!(c, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..='\u{10FFFF}')
 }

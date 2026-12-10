@@ -1,6 +1,6 @@
 # Configuration
 
-The files are in `plugins/data/pumbotabasco/`, written in [TOML](https://toml.io). Edit them and run `/ui reload`.
+The files are in `plugins/data/tabasco/`, written in [TOML](https://toml.io). Edit them and run `/ui reload`.
 
 - A reload applies all files or none. An error names the file and the key.
 - Every text stands in quotes.
@@ -19,7 +19,7 @@ Every text of every file takes the same pieces:
 | Tags | `<red>`, `<#f28c28>`, `<bold>`, `<font:minecraft:uniform>` |
 | Click | `<click:run_command:'/spawn'>`, `<click:open_url:'https://example.com'>` |
 | Hover | `<hover:show_text:'text'>` |
-| Placeholder | `%pumbotabasco_ping%`, `%pumboperms_meta:title%` |
+| Placeholder | `%tabasco_ping%`, `%pumboperms_meta:title%` |
 | Fallback | `%pumboperms_meta:title\|&7Guest%` |
 | Image | `<img:coin>` |
 | Animation | `%animation:<name>%` |
@@ -39,17 +39,17 @@ TabascoUI answers these itself:
 
 | Placeholder | Value |
 | --- | --- |
-| `%pumbotabasco_online%` | players on the server |
-| `%pumbotabasco_ping%` | ping of the player in ms |
-| `%pumbotabasco_world%` | `overworld`, `the_nether` or `the_end` |
-| `%pumbotabasco_world_online%` | players in that world |
-| `%pumbotabasco_tps%` | ticks per second |
-| `%pumbotabasco_mspt%` | milliseconds per tick |
-| `%pumbotabasco_machine_memory_used_mb%` | memory in use on the machine, in MB |
-| `%pumbotabasco_machine_memory_total_mb%` | memory of the machine, in MB |
-| `%pumbotabasco_pumpkin_version%` | the Pumpkin version |
-| `%pumbotabasco_uptime%` | uptime: `42s`, `4m 12s`, `3h 4m`, `2d 5h` |
-| `%pumbotabasco_time_online%` | how long the player has been online |
+| `%tabasco_online%` | players on the server |
+| `%tabasco_ping%` | ping of the player in ms |
+| `%tabasco_world%` | `overworld`, `the_nether` or `the_end` |
+| `%tabasco_world_online%` | players in that world |
+| `%tabasco_tps%` | ticks per second |
+| `%tabasco_mspt%` | milliseconds per tick |
+| `%tabasco_machine_memory_used_mb%` | memory in use on the machine, in MB |
+| `%tabasco_machine_memory_total_mb%` | memory of the machine, in MB |
+| `%tabasco_pumpkin_version%` | the Pumpkin version |
+| `%tabasco_uptime%` | uptime: `42s`, `4m 12s`, `3h 4m`, `2d 5h` |
+| `%tabasco_time_online%` | how long the player has been online |
 
 `%pumboperms_*%` comes from PumboPerms and everything else from PumpkinPIE. The two memory placeholders need the permission `sys.info.ram`.
 
@@ -69,7 +69,7 @@ TabascoUI answers these itself:
 | `placeholders.unresolved` | `"keep"` | An unanswered placeholder: `keep` shows it as written, `hide` leaves it out. |
 | `resource-pack.url` | `""` | Address of the image pack. Empty: images are off. |
 | `performance.max-ms-per-tick` | `2` | Work per tick in ms, from 1 to 10. |
-| `commands.aliases` | `["ui"]` | Short names of `/pumbotabasco`. A change needs a server restart. |
+| `commands.aliases` | `["ui"]` | Short names of `/tabasco`. A change needs a server restart. |
 
 ## tablist.toml
 
@@ -95,7 +95,7 @@ A design replaces `header` and `footer` for the players its condition holds for.
 [[designs]]
 when = "slow"
 header = ["&cYour connection is slow"]
-footer = ["&7Ping: &f%pumbotabasco_ping% ms"]
+footer = ["&7Ping: &f%tabasco_ping% ms"]
 ```
 
 - `name` goes to every player with each change. Keep animations and fast placeholders out of it; the reload warns.
@@ -130,11 +130,11 @@ footer = ["&7Ping: &f%pumbotabasco_ping% ms"]
 [[boards]]
 when = "slow"
 title = "&cLag"
-lines = ["&7Ping: &f%pumbotabasco_ping% ms"]
+lines = ["&7Ping: &f%tabasco_ping% ms"]
 
 [[boards]]
 title = "&6&lMy server"
-lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%pumbotabasco_online%"]
+lines = ["&7Rank: &f{prefix}", "", "&7Online: &f%tabasco_online%"]
 ```
 
 ## actionbar.toml
@@ -152,7 +152,7 @@ Needs `features.actionbar = true`.
 
 ```toml
 [[bars]]
-text = "<img:heart> <#fffffe>%pumbotabasco_online% online"
+text = "<img:heart> <#fffffe>%tabasco_online% online"
 ```
 
 - The text goes out exactly as written, so a shader can find it by its color.
@@ -198,12 +198,12 @@ A message is text: tags a player writes show as written.
 
 | Permission | Who has it | What it gives |
 | --- | --- | --- |
-| `pumbotabasco:chat.mention` | every player | mentions with `@nick` |
-| `pumbotabasco:chat.color` | nobody until you give it | color codes: `&c`, `&#f28c28` |
-| `pumbotabasco:chat.format` | nobody until you give it | style codes: `&l`, `&o`, `&n`, `&m`, `&k` |
-| `pumbotabasco:chat.link` | nobody until you give it | links others can click |
+| `tabasco:chat.mention` | every player | mentions with `@nick` |
+| `tabasco:chat.color` | nobody until you give it | color codes: `&c`, `&#f28c28` |
+| `tabasco:chat.format` | nobody until you give it | style codes: `&l`, `&o`, `&n`, `&m`, `&k` |
+| `tabasco:chat.link` | nobody until you give it | links others can click |
 
-With PumboPerms: `/pp group vip permission set pumbotabasco:chat.color`. A new permission works from the second message.
+With PumboPerms: `/pp group vip permission set tabasco:chat.color`. A new permission works from the second message.
 
 ## animations.toml
 
@@ -233,7 +233,7 @@ Each table is a condition. Use it as `%condition:<name>%`, or by its name in `wh
 
 ```toml
 [slow]
-all = ["%pumbotabasco_ping% >= 150"]
+all = ["%tabasco_ping% >= 150"]
 yes = "&cslow"
 no = "&afast"
 ```
@@ -255,7 +255,7 @@ Both sides are compared without colors. Capitals count.
 
 1. Put PNG files with transparency into `images/`. At most 256 pixels each way. Names: lower case letters, digits and `_ . -`.
 2. Put the address of the pack into `resource-pack.url` and run `/ui reload`.
-3. Run `/ui pack`. It writes `pack/pumbotabasco.zip` and prints three keys.
+3. Run `/ui pack`. It writes `pack/tabasco.zip` and prints three keys.
 4. Upload the file to the address.
 5. Set the three keys under `[resource_pack.java]` in `pumpkin.toml` and restart the server.
 
@@ -265,7 +265,7 @@ Both sides are compared without colors. Capitals count.
 
 ## Export and import
 
-- `/ui export` writes every config file to `export/pumbotabasco-<date>-<time>.json`.
+- `/ui export` writes every config file to `export/tabasco-<date>-<time>.json`.
 - `/ui import <file>` reads a file from `import/`. It checks the whole file first; a file with an error changes nothing.
 - The old files go to `backup/<date>-<time>/`.
 - Images are not in the file. Copy `images/` along and run `/ui pack`.

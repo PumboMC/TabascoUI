@@ -242,7 +242,7 @@ mod tests {
             let t = text(&format!("<font:'{font}'>x"));
             assert_eq!(t.component().style.font, None, "{font}");
         }
-        for font in ["minecraft:uniform", "uniform", "pumbotabasco:img", "a.b-c_d:e/f"] {
+        for font in ["minecraft:uniform", "uniform", "tabasco:img", "a.b-c_d:e/f"] {
             assert_eq!(text(&format!("<font:{font}>x")).component().style.font.as_deref(), Some(font));
         }
     }

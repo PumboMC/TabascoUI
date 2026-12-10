@@ -13,15 +13,15 @@ A badge is a small PNG you draw yourself and show with `<img:name>`. The files o
 
 ## 2. Build the pack
 
-1. Put the files into `plugins/data/pumbotabasco/images/`.
+1. Put the files into `plugins/data/tabasco/images/`.
 2. Set the address of the pack in `config.toml` and run `/ui reload`:
 
    ```toml
    [resource-pack]
-   url = "https://example.com/pumbotabasco.zip"
+   url = "https://example.com/tabasco.zip"
    ```
 
-3. Run `/ui pack`. It writes `pack/pumbotabasco.zip` and prints three keys.
+3. Run `/ui pack`. It writes `pack/tabasco.zip` and prints three keys.
 4. Upload the file to the address.
 5. Set the three keys under `[resource_pack.java]` in `pumpkin.toml` and restart the server.
 

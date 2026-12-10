@@ -85,7 +85,7 @@ impl Workarounds {
     /// The line for the log about a version nobody checked; the first call only.
     pub fn warning(&mut self, version: &str) -> Option<String> {
         let like = self.like.filter(|_| !std::mem::replace(&mut self.warned, true))?;
-        Some(format!("PumboTabasco was not checked on Pumpkin {version}; it works around the bugs of {like}"))
+        Some(format!("TabascoUI was not checked on Pumpkin {version}; it works around the bugs of {like}"))
     }
 }
 

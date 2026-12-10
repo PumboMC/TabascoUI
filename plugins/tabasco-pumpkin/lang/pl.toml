@@ -1,4 +1,4 @@
-# PumboTabasco na Pumpkinie (polski).
+# TabascoUI na Pumpkinie (polski).
 prefix = ""
 dump-description = "Co ma gracz"
 dump-details = "Obok tego, co ma serwer."
@@ -61,7 +61,7 @@ cpu-tab-order = "miejsce w TAB gracza {0}"
 cpu-team = "drużyna {0} dla {1}"
 pack-description = "Zbuduj paczkę obrazków"
 pack-details = "I pokaż linie do pumpkin.toml."
-pack-written = "Zapisano pack/pumbotabasco.zip (obrazki: {0}, SHA-1 {1})."
+pack-written = "Zapisano pack/tabasco.zip (obrazki: {0}, SHA-1 {1})."
 pack-paste = "Wrzuć plik pod adres poniżej. W pumpkin.toml, w sekcji [resource_pack.java], ustaw te klucze w miejsce tamtych i zrestartuj serwer:"
 pack-forced = "Z force = true w tej sekcji serwer wyrzuca każdego gracza, który odrzuci paczkę."
 pack-no-url = "resource-pack.url w config.toml jest pusty, więc obrazki są wyłączone: wpisz tam adres pliku, potem /ui reload i /ui pack."

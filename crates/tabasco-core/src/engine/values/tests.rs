@@ -253,7 +253,7 @@ fn unresolved_is_logged_once() {
     answer(&mut core, 0, ValueReply::Unresolved);
     answer(&mut core, 1_000, ValueReply::Value("3".into()));
     answer(&mut core, 2_000, ValueReply::Unresolved);
-    assert_eq!(core.notes(), ["PumboTabasco: nobody answers %server_online%; it stays as written"]);
+    assert_eq!(core.notes(), ["TabascoUI: nobody answers %server_online%; it stays as written"]);
     assert_eq!(core.notes(), Vec::<String>::new());
 }
 

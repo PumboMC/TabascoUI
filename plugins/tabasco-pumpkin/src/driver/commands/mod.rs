@@ -1,4 +1,4 @@
-//! `/pumbotabasco` and its short names: routing, permissions and the help.
+//! `/tabasco` and its short names: routing, permissions and the help.
 //! One subcommand per file.
 
 pub mod cpu;
@@ -16,7 +16,7 @@ pub mod version;
 use std::cell::RefCell;
 use std::path::Path;
 
-use pumbo_common::command::{Commands, Dispatch, Sub};
+use pumbo_common::command::{Commands, Dispatch, Sub, permission};
 use pumbo_common::help::{Entry, Help};
 use pumbo_common::id::Uuid;
 use pumbo_common::lang::Lang;
@@ -25,9 +25,9 @@ use pumbo_common::style;
 use pumbo_common::text::Args;
 use tabasco_core::config::types::COMMAND;
 
-use super::PLUGIN;
 use super::host::Host;
 use super::state::{State, with};
+use super::{NAME, PLUGIN};
 
 /// What a subcommand runs.
 #[derive(Debug, Clone, Copy)]
@@ -72,7 +72,7 @@ pub struct Sender<'a> {
     pub lang: &'a Lang,
     /// The console gets the help on one page, without colours.
     pub console: bool,
-    /// Whether the sender has a Pumpkin permission node (`pumbotabasco:command`).
+    /// Whether the sender has a Pumpkin permission node (`tabasco:command`).
     pub allowed: &'a dyn Fn(&str) -> bool,
     /// The data folder of the plugin.
     pub dir: &'a Path,
@@ -80,12 +80,12 @@ pub struct Sender<'a> {
     pub player: Option<Uuid>,
 }
 
-/// The subcommands; `/pumbotabasco` and its short names share them. Usage
+/// The subcommands; `/tabasco` and its short names share them. Usage
 /// lines and the help show `alias`, the first short name (`/ui`), or
-/// `/pumbotabasco` without one.
+/// `/tabasco` without one.
 pub fn tree(alias: Option<&str>) -> Commands<Run> {
     let root = alias.map_or_else(|| format!("/{COMMAND}"), |a| format!("/{a}"));
-    Commands::new("tabasco")
+    Commands::new(PLUGIN)
         .label(root)
         .with(reload::sub())
         .with(toggle::sub())
@@ -104,7 +104,7 @@ pub fn tree(alias: Option<&str>) -> Commands<Run> {
 fn help(lang: &Lang, tree: &Commands<Run>, sender: &Sender, page: usize, allowed: impl Fn(&str) -> bool) -> Text {
     let ui = look::ui();
     let root = tree.root();
-    let mut help = Help::new(look::NAME, ui.palette.light, tree.help_line())
+    let mut help = Help::new(NAME, ui.palette.light, tree.help_line())
         .name(look::name())
         .version(env!("CARGO_PKG_VERSION"))
         .root(root.clone())
@@ -134,9 +134,11 @@ pub fn language(state: &RefCell<State>) -> Lang {
     super::lang_with(&code, s.core.running().text(&super::lang_file(&code))).0
 }
 
-/// `pumbo.tabasco.<action>` as a Pumpkin node (`pumbotabasco:<action>`).
+/// A node of the command tree (`pumbo.<plugin>.<action>`) as a Pumpkin node
+/// (`tabasco:<action>`).
 pub fn pumpkin_node(node: &str) -> String {
-    format!("{PLUGIN}:{}", node.strip_prefix("pumbo.tabasco.").unwrap_or(node))
+    let tree = permission(PLUGIN, "");
+    format!("{PLUGIN}:{}", node.strip_prefix(tree.as_str()).unwrap_or(node))
 }
 
 /// A player online by its nick in any case: its UUID and the nick as written.
@@ -233,7 +235,7 @@ mod tests {
 
     /// A data folder of its own for a test.
     fn folder(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("pumbotabasco-lang-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tabasco-lang-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
@@ -307,9 +309,9 @@ mod tests {
         assert_eq!(lang.get("command-reloaded"), "Done, boss.");
         assert_eq!(lang.get("toggle-console"), "Name the player: /ui toggle <what> <player>");
         let log: Vec<&str> = stack.host.log.iter().map(|(_, line)| line.as_str()).collect();
-        assert!(log.contains(&"PumboTabasco added the new messages toggle-console to lang/en.toml"), "{log:?}");
+        assert!(log.contains(&"TabascoUI added the new messages toggle-console to lang/en.toml"), "{log:?}");
         assert!(
-            log.iter().any(|line| line.starts_with("PumboTabasco: lang/en.toml:") && line.contains("old-message")),
+            log.iter().any(|line| line.starts_with("TabascoUI: lang/en.toml:") && line.contains("old-message")),
             "{log:?}"
         );
         // The next start adds nothing more.
@@ -334,7 +336,7 @@ mod tests {
         assert_ne!(edited, shipped);
         std::fs::write(&config, edited).expect("written");
         // Every reload until the restart says so, and the commands stay.
-        let later = "commands.aliases: the new list applies after a server restart; until then: /pumbotabasco /ui";
+        let later = "commands.aliases: the new list applies after a server restart; until then: /tabasco /ui";
         let said = |stack: &Stack| stack.host.log.iter().filter(|(_, line)| line.ends_with(later)).count();
         for times in 1..=2 {
             assert_eq!(pt(&mut stack, &dir, None, "reload"), "Reloaded with 3 warnings, see the server log.");
@@ -350,11 +352,11 @@ mod tests {
         assert!(log.iter().any(|line| line.contains("commands.aliases[1]: 'Tab' is not lowercase")), "{log:?}");
         assert!(log.iter().any(|line| line.contains("commands.aliases[2]: 'tab' is in the list twice")), "{log:?}");
         assert_eq!(said(&again), 0);
-        // An empty list leaves /pumbotabasco alone.
+        // An empty list leaves /tabasco alone.
         std::fs::write(&config, "[commands]\naliases = []\n").expect("written");
         let mut bare = started(&dir);
         assert!(bare.state.borrow().aliases.is_empty());
-        assert!(header(&mut bare).ends_with(" · /pumbotabasco"), "{}", header(&mut bare));
+        assert!(header(&mut bare).ends_with(" · /tabasco"), "{}", header(&mut bare));
     }
 
     /// Replies to `/ui` get `[UI]`; what a player

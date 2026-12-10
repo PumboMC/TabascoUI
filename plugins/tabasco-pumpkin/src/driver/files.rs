@@ -64,7 +64,7 @@ const LAST_GOOD: &str = "config.last-good";
 /// The images of the owner: `images/coin.png` is `<img:coin>`.
 const IMAGES: &str = "images";
 /// The pack of `/ui pack`, and the same files loose for a pack of the server's own.
-pub const PACK: &str = "pack/pumbotabasco.zip";
+pub const PACK: &str = "pack/tabasco.zip";
 const PACK_FILES: &str = "pack/files";
 /// The documents of `/ui export`, and the ones `/ui import` reads.
 const EXPORT: &str = "export";
@@ -117,10 +117,10 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
             Err(_) => continue,
         };
         let follow = match now.as_deref() {
-            None => Some(format!("PumboTabasco wrote {name}")),
+            None => Some(format!("TabascoUI wrote {name}")),
             Some(text) if text == *template => None,
             Some(text) if fs::read_to_string(&copy).ok().as_deref() == Some(text) => {
-                Some(format!("PumboTabasco: {name} follows the new template, nobody changed it"))
+                Some(format!("TabascoUI: {name} follows the new template, nobody changed it"))
             }
             Some(text) => {
                 let lacks = missing(template, text);
@@ -131,11 +131,11 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
                     }
                     let line = if name.starts_with(MESSAGES) && flat(text) {
                         match add_missing(&path, template, text, &lacks) {
-                            Ok(()) => (Level::Info, format!("PumboTabasco added the new messages {named} to {name}")),
-                            Err(e) => (Level::Warn, format!("PumboTabasco cannot write {name}: {e}")),
+                            Ok(()) => (Level::Info, format!("TabascoUI added the new messages {named} to {name}")),
+                            Err(e) => (Level::Warn, format!("TabascoUI cannot write {name}: {e}")),
                         }
                     } else {
-                        (Level::Warn, format!("PumboTabasco: {name} lacks {named}; their defaults apply"))
+                        (Level::Warn, format!("TabascoUI: {name} lacks {named}; their defaults apply"))
                     };
                     log.push(line);
                 }
@@ -145,11 +145,11 @@ pub fn prepare(dir: &Path, shipped: &[(&str, &str)]) -> Log {
         if let Some(line) = follow {
             match write(&path, template) {
                 Ok(()) => log.push((Level::Info, line)),
-                Err(e) => log.push((Level::Warn, format!("PumboTabasco cannot write {name}: {e}"))),
+                Err(e) => log.push((Level::Warn, format!("TabascoUI cannot write {name}: {e}"))),
             }
         }
         if let Err(e) = write(&copy, template) {
-            log.push((Level::Warn, format!("PumboTabasco cannot write {GENERATED}/{name}: {e}")));
+            log.push((Level::Warn, format!("TabascoUI cannot write {GENERATED}/{name}: {e}")));
         }
     }
     log
@@ -165,7 +165,7 @@ fn flat(text: &str) -> bool {
 fn add_missing(path: &Path, template: &str, text: &str, lacks: &[String]) -> io::Result<()> {
     let template = format::parse(template).unwrap_or_default();
     let mut out = text.trim_end().to_string();
-    out.push_str(&format!("\n\n# Added by PumboTabasco {}\n", env!("CARGO_PKG_VERSION")));
+    out.push_str(&format!("\n\n# Added by TabascoUI {}\n", env!("CARGO_PKG_VERSION")));
     for key in lacks {
         if let Some(message) = template.get(key).and_then(Value::as_str) {
             out.push_str(&format!("{key} = {}\n", format::quoted(message)));
@@ -195,8 +195,8 @@ fn examples(dir: &Path) -> Log {
         for (name, bytes) in *files {
             let name = format!("{folder}/{name}");
             match write(&dir.join(&name), bytes).and_then(|()| write(&dir.join(GENERATED).join(&name), bytes)) {
-                Ok(()) => log.push((Level::Info, format!("PumboTabasco wrote {name}"))),
-                Err(e) => log.push((Level::Warn, format!("PumboTabasco cannot write {name}: {e}"))),
+                Ok(()) => log.push((Level::Info, format!("TabascoUI wrote {name}"))),
+                Err(e) => log.push((Level::Warn, format!("TabascoUI cannot write {name}: {e}"))),
             }
         }
     }
@@ -323,12 +323,12 @@ fn free(folder: &Path, name: &str, ext: &str) -> String {
         .unwrap_or_else(|| format!("{name}{ext}"))
 }
 
-/// Writes a document of `/ui export` as `export/pumbotabasco-<time>.json`
+/// Writes a document of `/ui export` as `export/tabasco-<time>.json`
 /// and gives that path; a half written file never takes the name.
 pub fn write_export(dir: &Path, document: &Value, now_ms: u64) -> io::Result<String> {
     let folder = dir.join(EXPORT);
     fs::create_dir_all(&folder)?;
-    let name = free(&folder, &format!("pumbotabasco-{}", stamp(now_ms)), ".json");
+    let name = free(&folder, &format!("tabasco-{}", stamp(now_ms)), ".json");
     let text = serde_json::to_string_pretty(document).map_err(io::Error::other)?;
     let new = folder.join(format!("{name}.new"));
     write(&new, text + "\n")?;
@@ -396,14 +396,14 @@ fn last_good(dir: &Path, shipped: &[(&str, &str)]) -> Option<Candidate> {
 }
 
 fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summary, log: &mut Log) {
-    log.extend(summary.warnings.iter().map(|w| (Level::Warn, format!("PumboTabasco: {w}"))));
+    log.extend(summary.warnings.iter().map(|w| (Level::Warn, format!("TabascoUI: {w}"))));
     // A message the plugin no longer has, or a key with a typo.
     for (code, file) in super::lang_files() {
         let unused = set.text(&file).map(|text| super::lang_with(code, Some(text)).1).unwrap_or_default();
-        log.extend(unused.into_iter().map(|w| (Level::Warn, format!("PumboTabasco: {file}: {w}"))));
+        log.extend(unused.into_iter().map(|w| (Level::Warn, format!("TabascoUI: {file}: {w}"))));
     }
     if let Err(e) = keep(dir, set, shipped) {
-        log.push((Level::Warn, format!("PumboTabasco cannot keep {LAST_GOOD}/: {e}")));
+        log.push((Level::Warn, format!("TabascoUI cannot keep {LAST_GOOD}/: {e}")));
     }
 }
 
@@ -413,7 +413,7 @@ fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summ
 pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
     log.extend(examples(dir));
-    log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
+    log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
     let (files, unreadable) = candidate(dir, shipped);
     let problems = if unreadable.is_empty() {
         match core.commit(files.clone()) {
@@ -426,12 +426,12 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     } else {
         unreadable
     };
-    log.extend(problems.iter().map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
+    log.extend(problems.iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
     if let Some(good) = last_good(dir, shipped)
         && core.commit(good).is_ok()
     {
         let line = format!(
-            "PumboTabasco started with the last files that worked, from {LAST_GOOD}/; fix the files and use /ui reload"
+            "TabascoUI started with the last files that worked, from {LAST_GOOD}/; fix the files and use /ui reload"
         );
         log.push((Level::Warn, line));
         return log;
@@ -443,20 +443,20 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         let found: Vec<String> =
             problems.iter().filter(|p| !p.warning && !broken.contains(&p.file)).map(|p| p.file.clone()).collect();
         if found.is_empty() {
-            log.extend(problems.iter().map(|p| (Level::Warn, format!("PumboTabasco runs without its files: {p}"))));
+            log.extend(problems.iter().map(|p| (Level::Warn, format!("TabascoUI runs without its files: {p}"))));
             return log;
         }
         broken.extend(found);
         match core.commit(broken.iter().fold(files.clone(), |set, file| set.off(file))) {
             Ok(_) => break,
             Err(more) => {
-                log.extend(more.iter().filter(|p| !p.warning).map(|p| (Level::Warn, format!("PumboTabasco: {p}"))));
+                log.extend(more.iter().filter(|p| !p.warning).map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
                 problems = more;
             }
         }
     }
     for file in broken {
-        log.push((Level::Warn, format!("PumboTabasco: {file} has an error, its feature is off until /ui reload")));
+        log.push((Level::Warn, format!("TabascoUI: {file} has an error, its feature is off until /ui reload")));
     }
     log
 }
@@ -469,7 +469,7 @@ pub fn load_hidden(dir: &Path, names: &[(&str, Kind)]) -> (Vec<(Uuid, Kind)>, Lo
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return (Vec::new(), Vec::new()),
-        Err(e) => return (Vec::new(), vec![(Level::Warn, format!("PumboTabasco cannot read {PLAYERS}: {e}"))]),
+        Err(e) => return (Vec::new(), vec![(Level::Warn, format!("TabascoUI cannot read {PLAYERS}: {e}"))]),
     };
     let Ok(Value::Object(players)) = serde_json::from_str::<Value>(&text) else {
         let kept = path.with_extension("json.broken");
@@ -477,8 +477,7 @@ pub fn load_hidden(dir: &Path, names: &[(&str, Kind)]) -> (Vec<(Uuid, Kind)>, Lo
             Ok(()) => "kept as players.json.broken".to_string(),
             Err(e) => format!("left where it is ({e})"),
         };
-        let line =
-            format!("PumboTabasco: {PLAYERS} is no JSON object, so no choice of a player applies; it is {moved}");
+        let line = format!("TabascoUI: {PLAYERS} is no JSON object, so no choice of a player applies; it is {moved}");
         return (Vec::new(), vec![(Level::Warn, line)]);
     };
     let mut out = Vec::new();
@@ -577,7 +576,7 @@ mod tests {
 
     /// A data folder of its own for a test.
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pumbotabasco-files-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tabasco-files-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }

@@ -86,11 +86,11 @@ fn forget(state: &RefCell<State>, host: &mut impl Host) -> bool {
     let start = host.now_us();
     host.forget_entries_waiting(forget.viewer, &entries);
     let took = host.now_us().saturating_sub(start);
-    let line = format!("PumboTabasco: removed {} stale entries for {} in {took} µs", entries.len(), forget.nick);
+    let line = format!("TabascoUI: removed {} stale entries for {} in {took} µs", entries.len(), forget.nick);
     host.log(Level::Debug, &line);
     if took > SLOW_US {
         let line = format!(
-            "PumboTabasco: removing stale entries for {} took {} ms; a client that stops reading holds every plugin that long (tablist.toml: clean-stale-entries)",
+            "TabascoUI: removing stale entries for {} took {} ms; a client that stops reading holds every plugin that long (tablist.toml: clean-stale-entries)",
             forget.nick,
             took / 1_000
         );

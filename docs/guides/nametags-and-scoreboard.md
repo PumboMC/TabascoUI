@@ -42,9 +42,9 @@ lines = [
   "",
   " &#FFC27A▸ &7Health <img:heart>%condition:health%",
   " &#FFC27A▸ &7Ping %condition:ping% &7ms",
-  " &#FFC27A▸ &7Online for &f%pumbotabasco_time_online%",
+  " &#FFC27A▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#FFC27A▸ &7Players &f%pumbotabasco_online%&8/&7%server_max_players%",
+  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%server_max_players%",
   "&8&m                            ",
   "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]

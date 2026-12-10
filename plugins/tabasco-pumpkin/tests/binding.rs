@@ -77,7 +77,7 @@ fn only_waiting_functions_send_packets() {
     assert_eq!((functions, inside), (2, 2), "forget_entries_waiting and chat_suggestions_waiting send one packet each");
 }
 
-/// Boss bars belong to announcements, not to PumboTabasco: the binding calls
+/// Boss bars belong to announcements, not to TabascoUI: the binding calls
 /// nothing of them.
 #[test]
 fn binding_has_no_boss_bar_call() {

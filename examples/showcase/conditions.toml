@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · conditions.toml · texts by values and rights
+#  TabascoUI · conditions.toml · texts by values and rights
 #  Apply changes:  /ui reload
 #  Use one in any text as %condition:<name>%, or by its name in
 #  `when` of a design, a board or a chat format.
@@ -107,27 +107,27 @@ yes = " %animation:crown_slow%"
 
 # ── Worlds and the first minute ───────────────────────────────
 [in_nether]
-all = ["%pumbotabasco_world% = the_nether"]
+all = ["%tabasco_world% = the_nether"]
 
 [in_end]
-all = ["%pumbotabasco_world% = the_end"]
+all = ["%tabasco_world% = the_end"]
 
 # The time online reads 42s, 4m 12s, 3h 4m, 2d 5h: without m, h and d it is
 # the first minute.
 [newcomer]
-all = ["%pumbotabasco_time_online% !<- m", "%pumbotabasco_time_online% !<- h", "%pumbotabasco_time_online% !<- d"]
+all = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
 
 # ── Values in colors ──────────────────────────────────────────
 # The color of an outcome stays in it, so the value goes inside the outcome.
 [ping]
-all = ["%pumbotabasco_ping% < 80"]
-yes = "&#5BE37D%pumbotabasco_ping%"
+all = ["%tabasco_ping% < 80"]
+yes = "&#5BE37D%tabasco_ping%"
 no = "%condition:ping_slow%"
 
 [ping_slow]
-all = ["%pumbotabasco_ping% < 200"]
-yes = "&#FFD54F%pumbotabasco_ping%"
-no = "&#FF5A4F%pumbotabasco_ping%"
+all = ["%tabasco_ping% < 200"]
+yes = "&#FFD54F%tabasco_ping%"
+no = "&#FF5A4F%tabasco_ping%"
 
 # Red and bold at three hearts and below (health counts half hearts).
 [health]
@@ -138,17 +138,17 @@ no = "&f%player_health%"
 # ── Staff ─────────────────────────────────────────────────────
 # Admins (reload) and moderators (kick) see TPS and MSPT in the footer.
 [staff_stats]
-any = ["permission:pumbotabasco:reload", "permission:minecraft:command.kick"]
-yes = "  &8•  &7TPS &f%pumbotabasco_tps%  &8•  &7MSPT &f%pumbotabasco_mspt%"
+any = ["permission:tabasco:reload", "permission:minecraft:command.kick"]
+yes = "  &8•  &7TPS &f%tabasco_tps%  &8•  &7MSPT &f%tabasco_mspt%"
 
 # ── Chat ──────────────────────────────────────────────────────
 # The sign before the message: red in the nether, purple in the end.
 [arrow]
-all = ["%pumbotabasco_world% = the_nether"]
+all = ["%tabasco_world% = the_nether"]
 yes = "&#FF5A1F»"
 no = "%condition:arrow_end%"
 
 [arrow_end]
-all = ["%pumbotabasco_world% = the_end"]
+all = ["%tabasco_world% = the_end"]
 yes = "&#B98CFF»"
 no = "&8»"

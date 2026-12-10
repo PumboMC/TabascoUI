@@ -30,7 +30,7 @@ RANKS = ['pp creategroup admin', 'pp group admin setweight 100', 'pp group admin
          'pp user TbAlfa parent set admin', 'pp user TbBeta parent set vip']
 SHIPPED = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/tablist.toml')).read()
 # The shipped texts need no PumpkinPIE; the footer asks it for the ping, so it has a value to answer.
-TABLIST = SHIPPED.replace('%pumbotabasco_ping%', '%player_ping%')
+TABLIST = SHIPPED.replace('%tabasco_ping%', '%player_ping%')
 
 
 def order(bot, uuid):
@@ -57,7 +57,7 @@ async def server(name_, version, port, work, perms, pie):
     plugins = [live.PLUGIN] + ([PERMS] if perms else []) + ([PIE] if pie else [])
     s = live.Server(name_, version, port, plugins, work, extra=EXTRA if perms else '')
     await s.start()
-    data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+    data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
     open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST)
     await s.cmd('ui reload')
     bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')

@@ -1,6 +1,6 @@
 [package]
 name = "tabasco-core"
-description = "PumboTabasco without a platform: text, templates, values, the view of every client and the modules"
+description = "TabascoUI without a platform: text, templates, values, the view of every client and the modules"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

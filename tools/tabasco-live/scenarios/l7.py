@@ -1,6 +1,6 @@
 # L7: the own placeholders. A bot in the nether with the permission runs
-# `/pie parse` with `%pumbotabasco_*%` (PumpkinPIE resolves it for the sender
-# by asking PumboTabasco); `/ui parse` shows every own placeholder, the memory
+# `/pie parse` with `%tabasco_*%` (PumpkinPIE resolves it for the sender
+# by asking TabascoUI); `/ui parse` shows every own placeholder, the memory
 # of the machine after its first reading; the registration comes back after
 # `plugin unload` and `plugin load` of PumpkinPIE.
 #
@@ -16,9 +16,9 @@ PIE = os.environ.get('PUMPKIN_PIE_WASM', '')
 # L7_WORLD=minecraft:the_end runs the check in the end instead.
 NETHER = os.environ.get('L7_WORLD', 'minecraft:the_nether')
 SHORT = NETHER.split(':')[-1]
-OWN = ('W=%pumbotabasco_world% O=%pumbotabasco_world_online% T=%pumbotabasco_tps% M=%pumbotabasco_mspt% '
-       'V=%pumbotabasco_pumpkin_version% U=%pumbotabasco_uptime% S=%pumbotabasco_time_online% '
-       'R=%pumbotabasco_machine_memory_used_mb%/%pumbotabasco_machine_memory_total_mb% X=%pumbotabasco_nope%')
+OWN = ('W=%tabasco_world% O=%tabasco_world_online% T=%tabasco_tps% M=%tabasco_mspt% '
+       'V=%tabasco_pumpkin_version% U=%tabasco_uptime% S=%tabasco_time_online% '
+       'R=%tabasco_machine_memory_used_mb%/%tabasco_machine_memory_total_mb% X=%tabasco_nope%')
 
 
 def said(bot, since):
@@ -54,15 +54,15 @@ async def main():
         bots = await join(port, 'TbAlfa', 'TbBeta')
         alfa, beta = bots
         checks.add('the namespace is registered with PumpkinPIE',
-                   await s.found('PumboTabasco: %pumbotabasco_*% registered with PumpkinPIE', 10, 0))
+                   await s.found('TabascoUI: %tabasco_*% registered with PumpkinPIE', 10, 0))
         await s.settle()
         pos = s.mark()
         await s.cmd(f'execute in {NETHER} run tp TbBeta 0.5 120 0.5')
-        moved = await s.found(f'PumboTabasco: world TbBeta {NETHER}', 10, pos)
+        moved = await s.found(f'TabascoUI: world TbBeta {NETHER}', 10, pos)
         checks.add(f'TbBeta reached {SHORT}', moved)
         await s.cmd('op TbBeta')
         await asyncio.sleep(0.5)
-        ok, got = await pie_parse(beta, '%pumbotabasco_world% %pumbotabasco_world_online% %pumbotabasco_tps%',
+        ok, got = await pie_parse(beta, '%tabasco_world% %tabasco_world_online% %tabasco_tps%',
                                   SHORT + r' 1 \d+\.\d')
         checks.add(f'/pie parse by the bot in {SHORT}: {got[-1:]}', ok)
         # Every own placeholder through /ui parse, twice: the memory comes
@@ -77,14 +77,14 @@ async def main():
         version_s = re.escape(live.VERSIONS[version])
         checks.add(f'/ui parse shows the own placeholders: {last}',
                    bool(re.match(r'W=overworld O=1 T=\d+\.\d M=\d+\.\d V=' + version_s
-                                 + r' U=\d+s S=\d+s R=\d{3,}/\d{4,} X=%pumbotabasco_nope%$', last)))
+                                 + r' U=\d+s S=\d+s R=\d{3,}/\d{4,} X=%tabasco_nope%$', last)))
         reads = re.findall(r'memory of the machine read in (\d+) µs', s.text())
         checks.add(f'the tick task read the memory once: {reads} µs', len(reads) == 1)
         # PumpkinPIE unloaded and loaded again forgets every expansion.
         await s.cmd('plugin unload PumpkinPIE')
         await asyncio.sleep(2)
         await s.cmd('plugin load pumpkin_pie_plugin.wasm')
-        ok, got = await pie_parse(beta, '%pumbotabasco_world%', SHORT, timeout=40)
+        ok, got = await pie_parse(beta, '%tabasco_world%', SHORT, timeout=40)
         checks.add(f'after plugin unload and load of PumpkinPIE /pie parse works again: {got[-1:]}', ok)
         checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
     finally:

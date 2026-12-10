@@ -5,7 +5,7 @@
 //! each in its own interval: a placeholder PumpkinPIE does not know costs one
 //! line and never holds back the others of its namespace.
 //! While PumpkinPIE answers, the tick task registers the own namespace
-//! `pumbotabasco` every 30 s (§7.2): one loaded again has forgotten it.
+//! `tabasco` every 30 s (§7.2): one loaded again has forgotten it.
 
 use serde_json::{Value, json};
 use tabasco_core::api::ValueReply;
@@ -58,7 +58,7 @@ impl PieLink {
         }
     }
 
-    /// `register_expansion` of `pumbotabasco`, never cached: PumpkinPIE asks
+    /// `register_expansion` of `tabasco`, never cached: PumpkinPIE asks
     /// for every value, so other plugins show the current one.
     fn register(&mut self, host: &mut impl Host, now_ms: u64) {
         self.register_ms = now_ms + REGISTER_MS;
@@ -79,13 +79,13 @@ impl PieLink {
                     Seen::Ready(version) => version.as_str(),
                     _ => "",
                 };
-                host.log(Level::Info, &format!("PumboTabasco: %pumbotabasco_*% registered with PumpkinPIE {version}"));
+                host.log(Level::Info, &format!("TabascoUI: %tabasco_*% registered with PumpkinPIE {version}"));
             }
             (self.registered, self.refused) = (true, false);
         } else if !self.refused {
             self.refused = true;
             let why = reply.get("error").and_then(Value::as_str).unwrap_or("no reason given");
-            host.log(Level::Warn, &format!("PumboTabasco: PumpkinPIE refused %pumbotabasco_*%: {why}"));
+            host.log(Level::Warn, &format!("TabascoUI: PumpkinPIE refused %tabasco_*%: {why}"));
         }
     }
 
@@ -97,7 +97,7 @@ impl PieLink {
         self.next_ms = Some(now_ms + ABSENT_MS);
         self.seen = match reply {
             Heard::Pong { protocol: pie::PROTOCOL, version } => {
-                host.log(Level::Info, &format!("PumboTabasco asks PumpkinPIE {version} for placeholders"));
+                host.log(Level::Info, &format!("TabascoUI asks PumpkinPIE {version} for placeholders"));
                 self.told = false;
                 // A PumpkinPIE found again gets the own namespace at once.
                 self.register_ms = 0;
@@ -105,7 +105,7 @@ impl PieLink {
             }
             Heard::Pong { protocol, version } => {
                 let line = format!(
-                    "PumboTabasco: PumpkinPIE {version} speaks protocol {protocol}, this version speaks {}; placeholders stay as written until /ui reload",
+                    "TabascoUI: PumpkinPIE {version} speaks protocol {protocol}, this version speaks {}; placeholders stay as written until /ui reload",
                     pie::PROTOCOL
                 );
                 host.log(Level::Warn, &line);
@@ -135,7 +135,7 @@ impl PieLink {
             // Only a placeholder written in a text makes the missing PumpkinPIE news.
             if !self.told && questions.iter().any(|q| !q.quiet) {
                 self.told = true;
-                host.log(Level::Info, "PumboTabasco: PumpkinPIE is not installed: placeholders stay as written");
+                host.log(Level::Info, "TabascoUI: PumpkinPIE is not installed: placeholders stay as written");
             }
             return vec![ValueReply::Unresolved; questions.len()];
         }
@@ -331,7 +331,7 @@ mod tests {
     fn registration_repeats_every_30_s() {
         let mut stack = alfa("Online %server_online%", Some(FakePie::with(&[("%server_online%", "3")])));
         let registered = |stack: &Stack| stack.host.pie.as_ref().map(|p| (p.registrations, p.registered.clone()));
-        assert_eq!(registered(&stack), Some((1, vec!["pumbotabasco".to_string()])));
+        assert_eq!(registered(&stack), Some((1, vec!["tabasco".to_string()])));
         // Registered at the first tick, 50 ms: the next one at 30.05 s.
         stack.ticks(570);
         assert_eq!(registered(&stack).map(|r| r.0), Some(1));
@@ -340,7 +340,7 @@ mod tests {
         // PumpkinPIE loaded again forgets every expansion: back within 30 s.
         stack.host.pie = Some(FakePie::with(&[("%server_online%", "3")]));
         stack.ticks(600);
-        assert_eq!(registered(&stack), Some((1, vec!["pumbotabasco".to_string()])));
+        assert_eq!(registered(&stack), Some((1, vec!["tabasco".to_string()])));
         assert_eq!(lines(&stack, "registered with PumpkinPIE"), 1, "{:?}", stack.host.log);
     }
 

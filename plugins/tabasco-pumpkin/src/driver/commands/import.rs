@@ -78,7 +78,7 @@ mod tests {
 
     /// A data folder of its own for a test.
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pumbotabasco-import-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tabasco-import-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("a folder");
         dir

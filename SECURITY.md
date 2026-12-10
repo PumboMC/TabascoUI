@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-PumboTabasco is in beta. Security fixes go into the newest release only, so update before you report.
+TabascoUI is in beta. Security fixes go into the newest release only, so update before you report.
 
 | Version | Supported |
 | --- | --- |
@@ -17,12 +17,12 @@ Report them privately on GitHub: open the **Security** tab of this repository an
 
 Please include:
 
-- the PumboTabasco and Pumpkin versions;
+- the TabascoUI and Pumpkin versions;
 - what an attacker can do, and the steps or a proof of concept to reproduce it;
 - the relevant parts of your config, without secrets.
 
 We confirm that the report arrived, work on the fix in a private advisory and publish it together with a release. You are credited in the advisory unless you prefer not to be.
 
-What a trusted admin can do on purpose with the rights PumboTabasco gives is not a vulnerability.
+What a trusted admin can do on purpose with the rights TabascoUI gives is not a vulnerability.
 
 Problems in the shared libraries go to [PumboProx](https://github.com/PumboMC/PumboProx/security/advisories/new), problems in Pumpkin itself to the [Pumpkin project](https://github.com/Pumpkin-MC/Pumpkin).

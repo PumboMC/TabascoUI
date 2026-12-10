@@ -22,7 +22,7 @@ use super::host::{Host, Level};
 use super::state::{State, with};
 
 /// The namespace of the own placeholders and their names.
-pub const NAMESPACE: &str = "pumbotabasco";
+pub const NAMESPACE: &str = "tabasco";
 pub const NAMES: [&str; 11] = [
     "online",
     "ping",
@@ -102,7 +102,7 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     let start = host.now_us();
     let memory = host.machine_memory();
     let took = host.now_us().saturating_sub(start);
-    host.log(Level::Debug, &format!("PumboTabasco: the memory of the machine read in {took} µs"));
+    host.log(Level::Debug, &format!("TabascoUI: the memory of the machine read in {took} µs"));
     with(state, host, |s| {
         s.own.memory = Some((now_ms, memory));
         s.own.memory_asked = false;
@@ -134,7 +134,7 @@ impl Own {
     /// memory before its first reading is "not yet", a ping before it 0.
     pub fn answer(&mut self, now_ms: u64, placeholder: &Placeholder, who: Option<Who>, online: usize) -> ValueReply {
         let name = placeholder.name.to_ascii_lowercase();
-        let key = name.strip_prefix("pumbotabasco_").filter(|_| placeholder.arg.is_none()).unwrap_or("");
+        let key = name.strip_prefix("tabasco_").filter(|_| placeholder.arg.is_none()).unwrap_or("");
         let value = match key {
             "online" => Some(online.to_string()),
             "ping" => who.map(|w| self.pings.get(&w.uuid).copied().unwrap_or(0).to_string()),
@@ -194,7 +194,7 @@ mod tests {
 
     fn own_lines_at_pie(stack: &Stack) -> usize {
         let batches = stack.host.pie.as_ref().map(|p| p.batches.clone()).unwrap_or_default();
-        batches.iter().flatten().filter(|(text, _)| text.starts_with("%pumbotabasco_")).count()
+        batches.iter().flatten().filter(|(text, _)| text.starts_with("%tabasco_")).count()
     }
 
     fn placeholder(name: &str) -> Placeholder {
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn own_placeholders_cost_no_message() {
-        let line = "%pumbotabasco_world% %pumbotabasco_world_online% %pumbotabasco_tps% %pumbotabasco_mspt% %pumbotabasco_pumpkin_version%";
+        let line = "%tabasco_world% %tabasco_world_online% %tabasco_tps% %tabasco_mspt% %tabasco_pumpkin_version%";
         let mut stack = stack(line, Some(FakePie::default()), None);
         stack.host.speed = (20.0, 2.5);
         let beta = stack.host.join("Beta");
@@ -228,14 +228,14 @@ mod tests {
 
     #[test]
     fn unknown_own_name_is_unresolved() {
-        let stack = stack("%pumbotabasco_nope% %pumbotabasco_tps:1%", Some(FakePie::default()), None);
-        assert_eq!(header(&stack, "Alfa"), "%pumbotabasco_nope% %pumbotabasco_tps:1%");
+        let stack = stack("%tabasco_nope% %tabasco_tps:1%", Some(FakePie::default()), None);
+        assert_eq!(header(&stack, "Alfa"), "%tabasco_nope% %tabasco_tps:1%");
         assert_eq!(own_lines_at_pie(&stack), 0);
     }
 
     #[test]
     fn machine_memory_is_read_by_the_tick_task_once_a_minute() {
-        let line = "%pumbotabasco_machine_memory_used_mb%/%pumbotabasco_machine_memory_total_mb%";
+        let line = "%tabasco_machine_memory_used_mb%/%tabasco_machine_memory_total_mb%";
         let mut stack = Stack::new();
         stack.host.machine_memory = Some((3 * GIB, 16 * GIB));
         let mut state = State::new(&stack.host.version);
@@ -270,16 +270,15 @@ mod tests {
             game_mode: GameMode::Survival,
         };
         own.saw(&PlayerEvent::Join(beta), 5_000);
-        let online = |own: &mut Own, name, now| {
-            value(own.answer(now, &placeholder("pumbotabasco_time_online"), Some(who(name)), 1))
-        };
+        let online =
+            |own: &mut Own, name, now| value(own.answer(now, &placeholder("tabasco_time_online"), Some(who(name)), 1));
         assert_eq!(online(&mut own, "Beta", 131_000), "2m 6s");
         // Alfa was online before the plugin loaded: from the load.
         assert_eq!(online(&mut own, "Alfa", 131_000), "2m 10s");
         own.saw(&PlayerEvent::Leave(FakeHost::uuid_of("Beta")), 140_000);
         assert_eq!(online(&mut own, "Beta", 141_000), "2m 20s");
         // Through the pump: the join of Alfa at 0.
-        let mut stack = stack("%pumbotabasco_time_online%", None, None);
+        let mut stack = stack("%tabasco_time_online%", None, None);
         stack.ticks(1200);
         let shown = header(&stack, "Alfa");
         assert!(["1m 0s", "1m 1s"].contains(&shown.as_str()), "{shown}");
@@ -288,18 +287,18 @@ mod tests {
     #[test]
     fn uptime_counts_from_the_load() {
         let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0));
-        let uptime = |own: &mut Own, now| value(own.answer(now, &placeholder("pumbotabasco_uptime"), None, 0));
+        let uptime = |own: &mut Own, now| value(own.answer(now, &placeholder("tabasco_uptime"), None, 0));
         assert_eq!(uptime(&mut own, 43_500), "42s");
         assert_eq!(uptime(&mut own, 3_601_000), "1h 0m");
         assert_eq!(uptime(&mut own, 90_061_000), "1d 1h");
-        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_pumpkin_version"), None, 0)), "0.2.1+26.3-26.51");
+        assert_eq!(value(own.answer(0, &placeholder("tabasco_pumpkin_version"), None, 0)), "0.2.1+26.3-26.51");
         // A value of a player without a player.
-        assert_eq!(own.answer(0, &placeholder("pumbotabasco_time_online"), None, 0), ValueReply::Unresolved);
+        assert_eq!(own.answer(0, &placeholder("tabasco_time_online"), None, 0), ValueReply::Unresolved);
     }
 
     #[test]
     fn own_online_and_ping_answer() {
-        let mut stack = stack("%pumbotabasco_online% %pumbotabasco_ping%", Some(FakePie::default()), None);
+        let mut stack = stack("%tabasco_online% %tabasco_ping%", Some(FakePie::default()), None);
         // No look at the pings yet: 0, as Pumpkin has it before the first keep-alive.
         assert_eq!(header(&stack, "Alfa"), "1 0");
         let (alfa, beta) = (FakeHost::uuid_of("Alfa"), stack.host.join("Beta"));
@@ -319,18 +318,15 @@ mod tests {
         assert_eq!(own_lines_at_pie(&stack), 0);
         // The players online need no player; a ping does.
         let mut own = Own::default();
-        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_online"), None, 3)), "3");
-        assert_eq!(value(own.answer(0, &placeholder("pumbotabasco_ping"), Some(who("Gamma")), 3)), "0");
-        assert_eq!(own.answer(0, &placeholder("pumbotabasco_ping"), None, 3), ValueReply::Unresolved);
+        assert_eq!(value(own.answer(0, &placeholder("tabasco_online"), None, 3)), "3");
+        assert_eq!(value(own.answer(0, &placeholder("tabasco_ping"), Some(who("Gamma")), 3)), "0");
+        assert_eq!(own.answer(0, &placeholder("tabasco_ping"), None, 3), ValueReply::Unresolved);
         // Without the player list there are no bars to send, and the ping is read all the same.
         let mut stack = Stack::new();
         let mut state = State::new(&stack.host.version);
         let files = [
             ("config.toml".to_string(), "[features]\ntablist = false\nnametags = false\n".to_string()),
-            (
-                "scoreboard.toml".to_string(),
-                "[[boards]]\ntitle = \"T\"\nlines = [\"%pumbotabasco_ping%\"]\n".to_string(),
-            ),
+            ("scoreboard.toml".to_string(), "[[boards]]\ntitle = \"T\"\nlines = [\"%tabasco_ping%\"]\n".to_string()),
         ];
         state.core.commit(Candidate::from_texts(files)).expect("configured");
         *stack.state.borrow_mut() = state;
@@ -383,7 +379,7 @@ mod tests {
     #[test]
     fn tps_is_capped_at_20() {
         // Pumpkin gives 1000 / MSPT: an idle server says 487 ticks a second.
-        let mut stack = stack("%pumbotabasco_tps% %pumbotabasco_mspt%", None, None);
+        let mut stack = stack("%tabasco_tps% %tabasco_mspt%", None, None);
         stack.host.speed = (487.3, 2.04);
         stack.ticks(25);
         assert_eq!(header(&stack, "Alfa"), "20.0 2.0");

@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · tablist.toml · the player list of the showcase
+#  TabascoUI · tablist.toml · the player list of the showcase
 #  Apply changes:  /ui reload
 # ══════════════════════════════════════════════════════════════
 
@@ -18,8 +18,8 @@ header = [
 ]
 footer = [
   "",
-  "<font:minecraft:uniform>&7Online &f%pumbotabasco_online%&8/&7%server_max_players%  &8•  &7Ping %condition:ping% &7ms%condition:staff_stats%</font>",
-  "<font:minecraft:uniform>&8up %pumbotabasco_uptime%  •  you %pumbotabasco_time_online%</font>",
+  "<font:minecraft:uniform>&7Online &f%tabasco_online%&8/&7%server_max_players%  &8•  &7Ping %condition:ping% &7ms%condition:staff_stats%</font>",
+  "<font:minecraft:uniform>&8up %tabasco_uptime%  •  you %tabasco_time_online%</font>",
 ]
 # The badge of the rank with its light, the nick in the look of the player and
 # the crown, all picked in conditions.toml.
@@ -37,7 +37,7 @@ header = [
   "",
   "%animation:logo%",
   "<gradient:#FFB030:#E03020><bold>The Nether</bold></gradient>",
-  "&7Players down here: &f%pumbotabasco_world_online%",
+  "&7Players down here: &f%tabasco_world_online%",
   "",
 ]
 footer = ["", "&#FF5A1F&oCareful, it is hot.  &7Ping %condition:ping% &7ms"]

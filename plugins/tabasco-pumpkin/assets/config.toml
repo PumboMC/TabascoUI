@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · config.toml
+#  TabascoUI · config.toml
 #  Apply changes:  /ui reload
 #  Each feature has its own file next to this one.
 # ══════════════════════════════════════════════════════════════
@@ -28,7 +28,7 @@ pumboperms_weight = 5000
 
 # ── Images ────────────────────────────────────────────────────
 [resource-pack]
-url = ""                      # where you host pack/pumbotabasco.zip; empty = images off
+url = ""                      # where you host pack/tabasco.zip; empty = images off
 
 # ── Performance ───────────────────────────────────────────────
 [performance]
@@ -36,5 +36,5 @@ max-ms-per-tick = 2           # work per tick; the rest waits for the next tick
 
 # ── Commands ──────────────────────────────────────────────────
 [commands]
-aliases = ["ui"]              # short names of /pumbotabasco, which always works; [] = none
+aliases = ["ui"]              # short names of /tabasco, which always works; [] = none
                               # a change applies after a server restart

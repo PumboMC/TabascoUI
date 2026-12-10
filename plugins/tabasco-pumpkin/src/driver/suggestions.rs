@@ -95,10 +95,10 @@ pub fn run(state: &RefCell<State>, host: &mut impl Host) {
     let start = host.now_us();
     host.chat_suggestions_waiting(viewer, &list);
     let took = host.now_us().saturating_sub(start);
-    host.log(Level::Debug, &format!("PumboTabasco: suggested {} nicks to {nick} in {took} µs", list.len()));
+    host.log(Level::Debug, &format!("TabascoUI: suggested {} nicks to {nick} in {took} µs", list.len()));
     if took > SLOW_US {
         let line = format!(
-            "PumboTabasco: suggesting nicks to {nick} took {} ms; a client that stops reading holds every plugin that long (chat.toml: mentions)",
+            "TabascoUI: suggesting nicks to {nick} took {} ms; a client that stops reading holds every plugin that long (chat.toml: mentions)",
             took / 1_000
         );
         host.log(Level::Warn, &line);

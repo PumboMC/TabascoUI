@@ -18,22 +18,22 @@ async def main():
     try:
         bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')
         for b in bots:
-            checks.add(f'join of {b.name}', await s.found(f'PumboTabasco: join {b.name} {OVERWORLD}', 5))
+            checks.add(f'join of {b.name}', await s.found(f'TabascoUI: join {b.name} {OVERWORLD}', 5))
         # The chunks around the bots first, the nether after them (as in T7).
         await s.settle()
         pos = s.mark()
         await s.cmd(f'execute in {NETHER} run tp TbBeta 0.5 120 0.5')
-        checks.add('world change of TbBeta', await s.found(f'PumboTabasco: world TbBeta {NETHER}', 10, pos))
+        checks.add('world change of TbBeta', await s.found(f'TabascoUI: world TbBeta {NETHER}', 10, pos))
         pos = s.mark()
         await s.cmd('kill TbGamma')
-        checks.add('respawn of TbGamma', await s.found(f'PumboTabasco: respawn TbGamma {OVERWORLD} -> {OVERWORLD}', 10, pos))
+        checks.add('respawn of TbGamma', await s.found(f'TabascoUI: respawn TbGamma {OVERWORLD} -> {OVERWORLD}', 10, pos))
         pos = s.mark()
         await s.cmd('kill TbBeta')
         checks.add('respawn of TbBeta from the nether',
-                   await s.found(f'PumboTabasco: respawn TbBeta {NETHER} -> {OVERWORLD}', 10, pos))
+                   await s.found(f'TabascoUI: respawn TbBeta {NETHER} -> {OVERWORLD}', 10, pos))
         pos = s.mark()
         bots[0].close()
-        checks.add('leave of TbAlfa', await s.found('PumboTabasco: leave TbAlfa', 3, pos))
+        checks.add('leave of TbAlfa', await s.found('TabascoUI: leave TbAlfa', 3, pos))
         pos = s.mark()
         await asyncio.sleep(62)
         gaps = [int(g) for g in re.findall(r'tick gap max=(\d+) ms', s.text()[pos:])]

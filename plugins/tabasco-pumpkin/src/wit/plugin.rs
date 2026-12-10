@@ -20,16 +20,16 @@ thread_local! {
     static SERVER: RefCell<Option<Server>> = const { RefCell::new(None) };
 }
 
-pub struct PumboTabasco;
+pub struct TabascoUi;
 
-impl Plugin for PumboTabasco {
+impl Plugin for TabascoUi {
     fn new() -> Self {
-        PumboTabasco
+        TabascoUi
     }
 
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
-            name: "pumbotabasco".into(),
+            name: "tabasco".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Patryk Skoczylas".into()],
             description: "Player list, name tags, scoreboard, action bar and chat".into(),
@@ -63,7 +63,7 @@ impl Plugin for PumboTabasco {
         log(
             LogLevel::Info,
             &format!(
-                "PumboTabasco {} loaded on Pumpkin {pumpkin} (commands /pumbotabasco{aliases})",
+                "TabascoUI {} loaded on Pumpkin {pumpkin} (commands /tabasco{aliases})",
                 env!("CARGO_PKG_VERSION")
             ),
         );
@@ -74,7 +74,7 @@ impl Plugin for PumboTabasco {
     fn handle_ipc_message(&self, _sender: String, message: Vec<u8>) -> Result<Vec<u8>, String> {
         SERVER.with(|server| match server.try_borrow().ok().as_ref().and_then(|s| s.as_ref()) {
             Some(server) => Ok(STATE.with(|state| ipc::handle(state, &mut WitHost::new(server), &message))),
-            None => Err("PumboTabasco is not loaded".into()),
+            None => Err("TabascoUI is not loaded".into()),
         })
     }
 
@@ -92,4 +92,4 @@ impl Plugin for PumboTabasco {
     }
 }
 
-register_plugin!(PumboTabasco);
+register_plugin!(TabascoUi);

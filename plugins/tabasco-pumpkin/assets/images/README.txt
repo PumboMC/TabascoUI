@@ -1,6 +1,6 @@
-Images of PumboTabasco
+Images of TabascoUI
 
-A PNG file here shows in any text of PumboTabasco: coin.png is the tag
+A PNG file here shows in any text of TabascoUI: coin.png is the tag
 <img:coin>. heart.png is an example, <img:heart>; delete it when you do not
 need it, it does not come back.
 

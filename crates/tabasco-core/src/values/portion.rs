@@ -23,7 +23,7 @@ pub fn namespace(placeholder: &Placeholder) -> &str {
 /// Namespaces PumpkinPIE answers itself, and the own one of the plugin: a run
 /// from an event handler asks only these.
 pub fn built_in(namespace: &str) -> bool {
-    matches!(namespace, "player" | "server" | "pie" | "pumbotabasco")
+    matches!(namespace, "player" | "server" | "pie" | "tabasco")
 }
 
 /// The cost of one question per namespace, in microseconds.

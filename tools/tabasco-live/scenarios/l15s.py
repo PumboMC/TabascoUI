@@ -51,7 +51,7 @@ async def main():
     bots = []
     try:
         await s.start()
-        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         checks.add('chat turned on with ui reload', await reload(s, data, 'config.toml', CONFIG))
         alfa, beta = await join(port, 'TbAlfa', 'TbBeta')
         bots += [alfa, beta]

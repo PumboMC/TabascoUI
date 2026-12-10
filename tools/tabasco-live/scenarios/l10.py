@@ -16,7 +16,7 @@ from mc import join, now, plain  # noqa: E402
 
 # The first line changes every second (the time the player is online).
 BOARD = ('[[boards]]\ntitle = "{title}"\n'
-         'lines = ["&7Online for: &f%pumbotabasco_time_online%", "", "&7World: &f%pumbotabasco_world%"]\n')
+         'lines = ["&7Online for: &f%tabasco_time_online%", "", "&7World: &f%tabasco_world%"]\n')
 OBJECTIVE = ('set_objective', 'set_display_objective', 'set_score', 'reset_score')
 METHODS = {0: 'create', 1: 'remove', 2: 'update', 3: 'join', 4: 'leave'}
 

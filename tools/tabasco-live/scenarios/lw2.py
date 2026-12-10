@@ -13,7 +13,7 @@
 # Without the key the backlog drains and `/ui dump` finds no difference for
 # three players.
 #
-# The suffix is the own placeholder `%pumbotabasco_time_online%` rather than a
+# The suffix is the own placeholder `%tabasco_time_online%` rather than a
 # PumboPerms suffix: it changes every second for every player by itself, with
 # no console command per player and second, and without the 5 s interval of
 # the PumboPerms values.
@@ -32,7 +32,7 @@ NAMES = [f'TbL{i:02d}' for i in range(30)]
 LATE = 'TbLate'
 RANKS = ['pp creategroup admin', 'pp group admin setweight 100', 'pp group admin meta setprefix 100 &c[Admin]',
          'pp creategroup vip', 'pp group vip setweight 10', 'pp group vip meta setprefix 10 &6[VIP]']
-NAMETAGS = 'prefix = "{prefix}"\nsuffix = " &7%pumbotabasco_time_online%"\ncolor = "white"\n'
+NAMETAGS = 'prefix = "{prefix}"\nsuffix = " &7%tabasco_time_online%"\ncolor = "white"\n'
 DEBUG = '\n[debug]\nmax-us-per-tick = 100\n'
 # The shipped board: rank, an empty line, players online, ping.
 LINES = 4
@@ -74,7 +74,7 @@ def picture(bot, nicks):
     `tags` the name tag team of each of `nicks` (its own too) with its player, `header` header
     and footer, `scoreboard` the objective in the sidebar slot with every line team, its entry
     and its score, and `name` its own name in the player list. Also `first`, its first packet
-    of PumboTabasco."""
+    of TabascoUI."""
     teams, objective, slot, scores = {}, None, None, set()
     header = named = False
     parts = {}
@@ -166,7 +166,7 @@ async def main():
         parts = picture(late, NAMES + [LATE])
         first = parts.get('first')
         after = {p: round((t - first) * 1000) for p, t in parts.items() if p != 'first'} if first else {}
-        print(f'  {LATE}: ms after his first packet of PumboTabasco {after}')
+        print(f'  {LATE}: ms after his first packet of TabascoUI {after}')
         whole = [after.get(p) for p in ('tags', 'header', 'scoreboard')]
         tick = tick_ms(s)
         checks.add(f'{LATE}, who joins meanwhile, gets the name tags of all players, header, footer and scoreboard '

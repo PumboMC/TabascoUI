@@ -1,5 +1,5 @@
 //! The resource pack of the images (`ARCHITEKTURA` §10.2). Every PNG of
-//! `images/` is one glyph of the font `pumbotabasco:img`: a character of the
+//! `images/` is one glyph of the font `tabasco:img`: a character of the
 //! private use area, given in the order of the names, `height` from the file
 //! and `ascent` one less. The files go into the pack as they are.
 
@@ -14,7 +14,7 @@ use sha1::{Digest, Sha1};
 use crate::text::rules;
 
 /// The font of the glyphs.
-pub const FONT: &str = "pumbotabasco:img";
+pub const FONT: &str = "tabasco:img";
 /// The longest side of an image, in pixels.
 pub const MAX_PX: u32 = 256;
 /// A line of text is this tall; a taller image reaches into the lines around it.
@@ -27,7 +27,7 @@ const MAX_IMAGES: usize = 6400;
 pub struct Pack {
     /// The files by their paths in the pack, in the order of the archive.
     pub files: Vec<(String, Vec<u8>)>,
-    /// The archive of the files: `pack/pumbotabasco.zip`.
+    /// The archive of the files: `pack/tabasco.zip`.
     pub archive: Vec<u8>,
     /// The SHA-1 of the archive in hex, for `pumpkin.toml`.
     pub sha1: String,
@@ -78,16 +78,16 @@ pub fn build(images: &BTreeMap<String, Vec<u8>>) -> Result<Pack, Vec<String>> {
             "ascent": height.saturating_sub(1),
             "chars": [glyph.to_string()],
         }));
-        textures.push((format!("assets/pumbotabasco/textures/img/{name}.png"), png.clone()));
+        textures.push((format!("assets/tabasco/textures/img/{name}.png"), png.clone()));
     }
     if !errors.is_empty() {
         return Err(errors);
     }
-    let mcmeta = json!({ "pack": { "description": "PumboTabasco images", "min_format": 88, "max_format": [97, 1] } });
+    let mcmeta = json!({ "pack": { "description": "TabascoUI images", "min_format": 88, "max_format": [97, 1] } });
     let font = json!({ "providers": providers });
     let mut files = vec![
         ("pack.mcmeta".to_string(), serde_json::to_vec(&mcmeta).unwrap_or_default()),
-        ("assets/pumbotabasco/font/img.json".to_string(), serde_json::to_vec(&font).unwrap_or_default()),
+        ("assets/tabasco/font/img.json".to_string(), serde_json::to_vec(&font).unwrap_or_default()),
     ];
     files.extend(textures);
     let archive = zip::stored(&files);
@@ -151,22 +151,22 @@ mod tests {
             paths,
             [
                 "pack.mcmeta",
-                "assets/pumbotabasco/font/img.json",
-                "assets/pumbotabasco/textures/img/coin.png",
-                "assets/pumbotabasco/textures/img/logo.png",
+                "assets/tabasco/font/img.json",
+                "assets/tabasco/textures/img/coin.png",
+                "assets/tabasco/textures/img/logo.png",
             ]
         );
         let json = |path: &str| serde_json::from_slice::<Value>(file(&pack, path)).expect(path);
         assert_eq!(json("pack.mcmeta")["pack"]["min_format"], json!(88));
         assert_eq!(json("pack.mcmeta")["pack"]["max_format"], json!([97, 1]));
         assert_eq!(
-            json("assets/pumbotabasco/font/img.json"),
+            json("assets/tabasco/font/img.json"),
             json!({ "providers": [
-                { "type": "bitmap", "file": "pumbotabasco:img/coin.png", "height": 8, "ascent": 7, "chars": ["\u{E000}"] },
-                { "type": "bitmap", "file": "pumbotabasco:img/logo.png", "height": 12, "ascent": 11, "chars": ["\u{E001}"] },
+                { "type": "bitmap", "file": "tabasco:img/coin.png", "height": 8, "ascent": 7, "chars": ["\u{E000}"] },
+                { "type": "bitmap", "file": "tabasco:img/logo.png", "height": 12, "ascent": 11, "chars": ["\u{E001}"] },
             ]})
         );
-        assert_eq!(file(&pack, "assets/pumbotabasco/textures/img/logo.png"), header(32, 12, 6));
+        assert_eq!(file(&pack, "assets/tabasco/textures/img/logo.png"), header(32, 12, 6));
         assert_eq!(pack.warnings.len(), 1, "{:?}", pack.warnings);
         assert!(pack.warnings.iter().all(|w| w.starts_with("images/logo.png ") && w.contains("12 px")));
         assert_eq!(glyphs(["logo", "coin"]), [("coin".into(), '\u{E000}'), ("logo".into(), '\u{E001}')].into());

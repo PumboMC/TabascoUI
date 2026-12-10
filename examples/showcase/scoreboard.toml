@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · scoreboard.toml · the boards of the showcase
+#  TabascoUI · scoreboard.toml · the boards of the showcase
 #  Apply changes:  /ui reload
 # ══════════════════════════════════════════════════════════════
 
@@ -16,9 +16,9 @@ lines = [
   "",
   " &#FF5A1F▸ &7Health <img:heart>%condition:health%",
   " &#FF5A1F▸ &7Ping %condition:ping% &7ms",
-  " &#FF5A1F▸ &7Online for &f%pumbotabasco_time_online%",
+  " &#FF5A1F▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#FF5A1F▸ &7Players here &f%pumbotabasco_world_online%",
+  " &#FF5A1F▸ &7Players here &f%tabasco_world_online%",
   "",
   "&8&oCareful, it is hot",
   "&8&m                            ",
@@ -34,9 +34,9 @@ lines = [
   "",
   " &#B98CFF▸ &7Health <img:heart>%condition:health%",
   " &#B98CFF▸ &7Ping %condition:ping% &7ms",
-  " &#B98CFF▸ &7Online for &f%pumbotabasco_time_online%",
+  " &#B98CFF▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#B98CFF▸ &7Players here &f%pumbotabasco_world_online%",
+  " &#B98CFF▸ &7Players here &f%tabasco_world_online%",
   "",
   "&8&oMind the void",
   "&8&m                            ",
@@ -68,9 +68,9 @@ lines = [
   "",
   " &#FFC27A▸ &7Health <img:heart>%condition:health%",
   " &#FFC27A▸ &7Ping %condition:ping% &7ms",
-  " &#FFC27A▸ &7Online for &f%pumbotabasco_time_online%",
+  " &#FFC27A▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#FFC27A▸ &7Players &f%pumbotabasco_online%&8/&7%server_max_players%",
+  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%server_max_players%",
   "&8&m                            ",
   "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]

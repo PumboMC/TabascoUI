@@ -2,7 +2,7 @@
 # checks, and a run that prints what it measured (src/main.rs).
 [package]
 name = "tabasco-perf"
-description = "PumboTabasco under the load of many players, without a server"
+description = "TabascoUI under the load of many players, without a server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

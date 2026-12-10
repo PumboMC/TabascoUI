@@ -1,4 +1,4 @@
-# Runs Pumpkin for the PumboTabasco live checks: one server in its own folder
+# Runs Pumpkin for the TabascoUI live checks: one server in its own folder
 # on 127.0.0.1, `pumpkin.toml` written with telemetry off before the first
 # start, the debug lines of plugins on the console, stopped with `stop` (and by
 # PID when that does not end it in 30 s).
@@ -6,14 +6,14 @@
 #   PUMPKIN_0_2_1=/path/to/pumpkin python3 tools/tabasco-live/scenarios/l1.py 0.2.1 25703 [work dir]
 #
 # The Pumpkin binary of a version comes from PUMPKIN_<version> (PUMPKIN_0_2_1,
-# PUMPKIN_0_2_2); the plugin file is dist/PumboTabasco-26.3.wasm (build.sh) or
+# PUMPKIN_0_2_2); the plugin file is dist/TabascoUI-26.3.wasm (build.sh) or
 # TABASCO_WASM.
 import asyncio, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 # TABASCO_WASM names another plugin file, an older build for instance.
-PLUGIN = os.environ.get('TABASCO_WASM') or os.path.join(REPO, 'dist', 'PumboTabasco-26.3.wasm')
+PLUGIN = os.environ.get('TABASCO_WASM') or os.path.join(REPO, 'dist', 'TabascoUI-26.3.wasm')
 # The version string the server reports.
 VERSIONS = {'0.2.1': '0.2.1+26.3-26.51', '0.2.2': '0.2.2+26.3-26.60'}
 PORTS = range(25701, 25790)
@@ -58,7 +58,7 @@ enabled = false
 
 # The plugin reads and writes its config files in its data folder and reads
 # the memory of the machine for its own placeholders.
-[plugins.overrides.pumbotabasco]
+[plugins.overrides.tabasco]
 enabled = true
 allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
 blocked_permissions = []
@@ -176,7 +176,7 @@ class Server:
         the objects waiting in all classes; frames shown and asked, None without animations.
         The full name of the command also reaches older builds, whose short name was /pt."""
         pos = self.mark()
-        await self.cmd('pumbotabasco cpu')
+        await self.cmd('tabasco cpu')
         await self.found('Class 3, ', 5, pos)
         text = self.text()[pos:]
         work = re.search(r'Work: (\S+ \S+), runs: ([\d,]+), the longest: (\S+ \S+)', text)

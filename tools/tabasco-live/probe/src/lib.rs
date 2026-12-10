@@ -1,4 +1,4 @@
-//! tabtest: the measurement plugin of the PumboTabasco live tests T1-T10.
+//! tabtest: the measurement plugin of the TabascoUI live tests T1-T10.
 //! One console command, `tt <op> ...`; every op logs one `TT` line with its time.
 #![allow(clippy::all)]
 
@@ -706,7 +706,7 @@ impl Plugin for TabTest {
             name: "tabtest".into(),
             version: "0.0.0".into(),
             authors: vec![],
-            description: "Probe for the PumboTabasco live tests".into(),
+            description: "Probe for the TabascoUI live tests".into(),
             dependencies: vec![],
             permissions: vec![],
         }

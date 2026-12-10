@@ -35,7 +35,7 @@ pub enum Act {
     Pie(Option<PieMode>),
     /// PumboPerms answers, says `proxy-rules`, is busy or is gone (`None`).
     Perms(Option<PermsMode>),
-    /// PumpkinPIE asks for `%pumbotabasco_world%` of a player.
+    /// PumpkinPIE asks for `%tabasco_world%` of a player.
     OnRequest(usize),
     /// The client of a player stops reading.
     Stall(usize),

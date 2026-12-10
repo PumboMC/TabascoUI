@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · scoreboard.toml · the board on the right of the screen
+#  TabascoUI · scoreboard.toml · the board on the right of the screen
 #  Apply changes:  /ui reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
@@ -13,6 +13,6 @@ title = "&6&lMy server"
 lines = [                     # up to 15; "" is an empty line
   "&7Rank: &f{prefix}",
   "",
-  "&7Online: &f%pumbotabasco_online%",
-  "&7Ping: &f%pumbotabasco_ping% ms",
+  "&7Online: &f%tabasco_online%",
+  "&7Ping: &f%tabasco_ping% ms",
 ]

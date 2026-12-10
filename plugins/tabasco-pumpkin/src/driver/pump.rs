@@ -60,19 +60,19 @@ pub fn event(state: &RefCell<State>, host: &mut impl Host, event: PlayerEvent) {
 
 /// A player joined the server.
 pub fn joined(state: &RefCell<State>, host: &mut impl Host, facts: &PlayerFacts) {
-    host.log(Level::Debug, &format!("PumboTabasco: join {} {}", facts.name, facts.dimension));
+    host.log(Level::Debug, &format!("TabascoUI: join {} {}", facts.name, facts.dimension));
     event(state, host, PlayerEvent::Join(player(facts)));
 }
 
 /// A player left the server.
 pub fn left(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str) {
-    host.log(Level::Debug, &format!("PumboTabasco: leave {name}"));
+    host.log(Level::Debug, &format!("TabascoUI: leave {name}"));
     event(state, host, PlayerEvent::Leave(uuid));
 }
 
 /// A player is in another world now (a teleport).
 pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, to: &str) {
-    host.log(Level::Debug, &format!("PumboTabasco: world {name} {to}"));
+    host.log(Level::Debug, &format!("TabascoUI: world {name} {to}"));
     let from =
         with(state, host, |s| s.core.roster().iter().find(|(_, p)| p.uuid == uuid).map(|(_, p)| p.world.clone()));
     if let Some(from) = from.flatten().filter(|from| from != to) {
@@ -83,7 +83,7 @@ pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, n
 
 /// A player respawned, in the same world or another one.
 pub fn respawned(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, from: &str, to: &str) {
-    host.log(Level::Debug, &format!("PumboTabasco: respawn {name} {from} -> {to}"));
+    host.log(Level::Debug, &format!("TabascoUI: respawn {name} {from} -> {to}"));
     if from != to {
         waiting::travelled(state, host, uuid, from, to);
         event(state, host, PlayerEvent::World { uuid, world: to.into() });
@@ -199,7 +199,7 @@ fn check_roster(state: &RefCell<State>, host: &mut impl Host) {
         found
     });
     if let Some(found) = found.filter(|f| !f.is_empty()) {
-        host.log(Level::Debug, &format!("PumboTabasco: roster check, without an event: {}", found.join(", ")));
+        host.log(Level::Debug, &format!("TabascoUI: roster check, without an event: {}", found.join(", ")));
     }
 }
 
@@ -364,7 +364,7 @@ mod tests {
         let mut names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
         names.sort();
         assert_eq!(names, ["Alfa", "Delta", "Gamma"]);
-        let check = "PumboTabasco: roster check, without an event: ";
+        let check = "TabascoUI: roster check, without an event: ";
         let found: Vec<&str> = host.log.iter().filter_map(|(_, line)| line.strip_prefix(check)).collect();
         assert_eq!(found, ["Beta left, Delta joined"]);
     }

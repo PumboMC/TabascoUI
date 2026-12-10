@@ -17,7 +17,7 @@ async def main():
     errors = []
     try:
         await s.start()
-        checks.add('first start writes config.toml', await s.found('PumboTabasco wrote config.toml', 5))
+        checks.add('first start writes config.toml', await s.found('TabascoUI wrote config.toml', 5))
         found = glob.glob(os.path.join(s.dir, '**', 'config.last-good', 'config.toml'), recursive=True)
         data = os.path.dirname(os.path.dirname(found[0])) if found else ''
         shipped = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/config.toml')).read()

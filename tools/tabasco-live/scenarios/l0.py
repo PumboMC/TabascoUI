@@ -13,10 +13,10 @@ async def main():
     checks = live.Checks()
     await s.start()
     try:
-        checks.add(f'plugin loaded ({plugin})', await s.found(f'Loaded pumbotabasco ({plugin})', 5))
+        checks.add(f'plugin loaded ({plugin})', await s.found(f'Loaded tabasco ({plugin})', 5))
         pos = s.mark()
         await s.cmd('ui version')
-        checks.add(f'ui version names PumboTabasco {plugin}', await s.found(f'PumboTabasco {plugin}', 10, pos))
+        checks.add(f'ui version names TabascoUI {plugin}', await s.found(f'TabascoUI {plugin}', 10, pos))
         checks.add(f'ui version names Pumpkin {live.VERSIONS[version]}',
                    await s.found(f'Pumpkin {live.VERSIONS[version]}', 10, pos))
     finally:

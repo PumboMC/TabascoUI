@@ -4,16 +4,16 @@ TabascoUI is one file. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
 
 ## Install
 
-1. Download `PumboTabasco-Pumpkin-26.3-<version>.wasm` from [Releases](https://github.com/PumboMC/TabascoUI/releases/latest).
-2. Put it into `plugins/` as `PumboTabasco-26.3.wasm`.
+1. Download `TabascoUI-Pumpkin-26.3-<version>.wasm` from [Releases](https://github.com/PumboMC/TabascoUI/releases/latest).
+2. Put it into `plugins/` as `TabascoUI-26.3.wasm`.
 3. Allow its permissions in `pumpkin.toml`:
 
    ```toml
-   [plugins.overrides.pumbotabasco]
+   [plugins.overrides.tabasco]
    allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-4. Start the server. The files appear in `plugins/data/pumbotabasco/`.
+4. Start the server. The files appear in `plugins/data/tabasco/`.
 5. Edit them and run `/ui reload`.
 
 `sys.info.ram` is only for the two memory placeholders. To run without it, add `blocked_permissions = ["sys.info.ram"]` to the same table.
@@ -51,7 +51,7 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 
 ## Update
 
-1. Replace `plugins/PumboTabasco-26.3.wasm` with the new file.
+1. Replace `plugins/TabascoUI-26.3.wasm` with the new file.
 2. Restart the server.
 
 - Your data folder stays.
@@ -63,6 +63,6 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 Both work with players online:
 
 ```
-plugin unload pumbotabasco
-plugin load PumboTabasco-26.3.wasm
+plugin unload tabasco
+plugin load TabascoUI-26.3.wasm
 ```

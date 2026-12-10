@@ -1,4 +1,4 @@
-//! What PumboTabasco shows on Pumpkin, kept in `tests/snapshots/chat.txt`: the
+//! What TabascoUI shows on Pumpkin, kept in `tests/snapshots/chat.txt`: the
 //! replies to `/ui` for staff and for a player, and the console. A screen
 //! starts with `== <screen> <who>: <command>`; every chat message is one line
 //! of its JSON text component, and the console gets its plain text indented.
@@ -19,7 +19,7 @@ use tabasco_pumpkin::testing::scenario::Stack;
 const LONG: &str = "Maximilian_Kowal";
 
 /// What a player has by default: `/ui` and his own toggle.
-const PLAYER: &[&str] = &["pumbotabasco:command", "pumbotabasco:toggle"];
+const PLAYER: &[&str] = &["tabasco:command", "tabasco:toggle"];
 
 /// Who sends a command.
 #[derive(Clone, Copy)]
@@ -62,7 +62,7 @@ impl Snapshot {
 
 /// A data folder of its own, empty.
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("pumbotabasco-chat-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("tabasco-chat-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
@@ -176,7 +176,7 @@ fn own_prefix(s: &mut Snapshot) {
 #[test]
 fn chat_screens() {
     let mut s = Snapshot::default();
-    s.0.push_str("PumboTabasco on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRITE=1).\n");
+    s.0.push_str("TabascoUI on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRITE=1).\n");
     for code in ["en", "pl"] {
         replies(&mut s, code);
     }

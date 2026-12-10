@@ -1,4 +1,4 @@
-//! PumpkinPIE, the placeholder plugin of Pumpkin: the messages PumboTabasco
+//! PumpkinPIE, the placeholder plugin of Pumpkin: the messages TabascoUI
 //! sends it and the answers it reads (protocol 0, `docs/protocol.md` of
 //! PumpkinPIE). `ping` and its reading are copied from PumboPerms 1.1.0
 //! (`plugins/pumbo-perms-pumpkin/src/pie.rs`, branch `b/perms110`), which

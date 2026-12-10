@@ -77,7 +77,7 @@ async def main():
         await s.cmd('team list')
         await asyncio.sleep(0.5)
         listed = [l for l in s.text()[pos:].splitlines() if 'team' in l.lower() and 'team list' not in l]
-        checks.add(f'the board of the world has no team of PumboTabasco {listed[-1:]}',
+        checks.add(f'the board of the world has no team of TabascoUI {listed[-1:]}',
                    bool(listed) and not any('tb_' in l for l in listed))
         # The console takes TbAlfa in; his rank changes; the console lets him go.
         await s.cmd('team add red')

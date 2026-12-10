@@ -1,10 +1,10 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · chat.toml · the chat of the showcase
+#  TabascoUI · chat.toml · the chat of the showcase
 #  Apply changes:  /ui reload
 #  Inside a tag colors go as tags (<gray>), not as &-codes.
 # ══════════════════════════════════════════════════════════════
 
-# The look of a link a player may click (pumbotabasco:chat.link).
+# The look of a link a player may click (tabasco:chat.link).
 link-style = "<white><underlined>"
 
 # `@` and the nick of a player online mentions him: he sees the mention highlighted. No sound.
@@ -19,4 +19,4 @@ others = "&f"                 # white for everyone else, the sender too
 #   the message in gray
 [[formats]]
 when = ""
-format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pumboperms_weight%<br><gray>Groups <white>%pumboperms_groups%<br><br><dark_gray>Click to copy the nick'><click:copy_to_clipboard:'{name}'>%condition:badge_still%</click></hover> <hover:show_text:'<white>{name}<br><gray>Ping <white>%pumbotabasco_ping% ms<br><gray>Online for <white>%pumbotabasco_time_online%<br><gray>World <white>%pumbotabasco_world%<br><br><dark_gray>Click: /msg   Shift-click: insert'><click:suggest_command:'/msg {name} '><insert:{name}>%condition:nick%%condition:crown%</insert></click></hover> <hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/ui toggle scoreboard'>%condition:arrow%</click></hover> &7{message}"
+format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pumboperms_weight%<br><gray>Groups <white>%pumboperms_groups%<br><br><dark_gray>Click to copy the nick'><click:copy_to_clipboard:'{name}'>%condition:badge_still%</click></hover> <hover:show_text:'<white>{name}<br><gray>Ping <white>%tabasco_ping% ms<br><gray>Online for <white>%tabasco_time_online%<br><gray>World <white>%tabasco_world%<br><br><dark_gray>Click: /msg   Shift-click: insert'><click:suggest_command:'/msg {name} '><insert:{name}>%condition:nick%%condition:crown%</insert></click></hover> <hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/ui toggle scoreboard'>%condition:arrow%</click></hover> &7{message}"

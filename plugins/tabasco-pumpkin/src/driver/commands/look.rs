@@ -6,11 +6,10 @@ use pumbo_common::rich::{Line, Segment};
 use pumbo_common::text::{Color, Style};
 use pumbo_common::ui::{self, Ui};
 
+use crate::driver::NAME;
+
 /// The flame of the banner: yellow, orange, red.
 const FLAME: [u32; 3] = [0xFFD23F, 0xFF7A1A, 0xFF3B30];
-
-/// The name in the top bar of the help.
-pub const NAME: &str = "TabascoUI";
 
 /// `n` colours of the flame, one a step (a letter of the name, a square of a
 /// meter): from yellow over orange to red.

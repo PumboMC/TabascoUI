@@ -43,12 +43,12 @@ impl Default for Settings {
 }
 
 /// The command that always works; `commands.aliases` adds short names.
-pub const COMMAND: &str = "pumbotabasco";
+pub const COMMAND: &str = "tabasco";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Commands {
-    /// Short names of `/pumbotabasco`, which always works; `[]` for none. A change applies after a server restart.
+    /// Short names of `/tabasco`, which always works; `[]` for none. A change applies after a server restart.
     pub aliases: Vec<String>,
 }
 
@@ -60,7 +60,7 @@ impl Default for Commands {
 
 impl Commands {
     /// The short names to register, and a warning (key, message) for each one
-    /// left out: not lowercase letters and digits, `/pumbotabasco` itself, a
+    /// left out: not lowercase letters and digits, `/tabasco` itself, a
     /// second time, or a command of Pumpkin or of another Pumbo plugin.
     pub fn registered(&self) -> (Vec<String>, Vec<(String, String)>) {
         let mut names: Vec<String> = Vec::new();
@@ -151,7 +151,7 @@ pub enum Unresolved {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ResourcePack {
-    /// Where you host `pack/pumbotabasco.zip`; empty turns images off.
+    /// Where you host `pack/tabasco.zip`; empty turns images off.
     pub url: String,
 }
 
@@ -205,7 +205,7 @@ impl Default for AnimationConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ConditionConfig {
-    /// Expressions that all have to hold: `%player_ping% >= 150`, `permission:pumbotabasco:vip`.
+    /// Expressions that all have to hold: `%player_ping% >= 150`, `permission:tabasco:vip`.
     pub all: Vec<String>,
     /// Expressions of which one has to hold, when there are any.
     pub any: Vec<String>,
@@ -279,19 +279,19 @@ mod tests {
 
     #[test]
     fn aliases_are_checked() {
-        let given = ["tab", "Tab", "pumbotabasco", "tab", "", "ban", "pf", "t2"];
+        let given = ["tab", "Tab", "tabasco", "tab", "", "ban", "pf", "t2"];
         let (names, warnings) = Commands { aliases: given.map(String::from).to_vec() }.registered();
         assert_eq!(names, ["tab", "t2"]);
         let warnings: Vec<String> = warnings.into_iter().map(|(key, message)| format!("{key}: {message}")).collect();
         assert_eq!(
             warnings,
             [
-                "commands.aliases[1]: 'Tab' is not lowercase letters and digits, left out; /pumbotabasco works",
-                "commands.aliases[2]: 'pumbotabasco' is /pumbotabasco itself, left out; /pumbotabasco works",
-                "commands.aliases[3]: 'tab' is in the list twice, left out; /pumbotabasco works",
-                "commands.aliases[4]: '' is not lowercase letters and digits, left out; /pumbotabasco works",
-                "commands.aliases[5]: 'ban' belongs to Pumpkin, left out; /pumbotabasco works",
-                "commands.aliases[6]: 'pf' belongs to PumboFilter, left out; /pumbotabasco works",
+                "commands.aliases[1]: 'Tab' is not lowercase letters and digits, left out; /tabasco works",
+                "commands.aliases[2]: 'tabasco' is /tabasco itself, left out; /tabasco works",
+                "commands.aliases[3]: 'tab' is in the list twice, left out; /tabasco works",
+                "commands.aliases[4]: '' is not lowercase letters and digits, left out; /tabasco works",
+                "commands.aliases[5]: 'ban' belongs to Pumpkin, left out; /tabasco works",
+                "commands.aliases[6]: 'pf' belongs to PumboFilter, left out; /tabasco works",
             ]
         );
         assert_eq!(Commands::default().registered(), (vec!["ui".to_string()], Vec::new()));

@@ -1,4 +1,4 @@
-# A recording Minecraft 26.3 (protocol 777) client for the PumboTabasco live
+# A recording Minecraft 26.3 (protocol 777) client for the TabascoUI live
 # checks. Offline mode only. The bot keeps every decoded packet of interest in
 # `bot.log` as (seconds since the start, name, fields), counts the rest by name
 # and keeps a model of what a vanilla client holds, flagging the packets it

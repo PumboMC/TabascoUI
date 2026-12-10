@@ -11,7 +11,7 @@ A short look under the hood. You do not need it to use the plugin.
 
 | Source | What it answers |
 | --- | --- |
-| TabascoUI | `%pumbotabasco_*%` |
+| TabascoUI | `%tabasco_*%` |
 | PumboPerms | `%pumboperms_*%`, all keys of a player in one message |
 | PumpkinPIE | everything else |
 

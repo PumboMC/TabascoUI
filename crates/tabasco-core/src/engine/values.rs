@@ -387,7 +387,7 @@ impl Core {
                 ValueReply::Value(value) if value.len() > MAX_BYTES => {
                     if self.logged.insert(format!("long {}", key.written)) {
                         let line = format!(
-                            "PumboTabasco: the value of {} has {} bytes, more than a text may have; the last value stays",
+                            "TabascoUI: the value of {} has {} bytes, more than a text may have; the last value stays",
                             key.written,
                             value.len()
                         );
@@ -401,7 +401,7 @@ impl Core {
                 let unresolved = self.values.known(&key) == Some(&Known::Unresolved);
                 if unresolved && self.values.loud(&key) && self.logged.insert(key.written.clone()) {
                     let shown = if self.settings.placeholders.keep() { "stays as written" } else { "is left out" };
-                    self.notes.push(format!("PumboTabasco: nobody answers {}; it {shown}", key.written));
+                    self.notes.push(format!("TabascoUI: nobody answers {}; it {shown}", key.written));
                 }
                 changed.insert(key);
             }

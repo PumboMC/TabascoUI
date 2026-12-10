@@ -14,7 +14,7 @@ Short recipes for a look of your own. Every example comes from the [showcase](..
 
 ## How you work
 
-1. Edit a file in `plugins/data/pumbotabasco/`.
+1. Edit a file in `plugins/data/tabasco/`.
 2. Run `/ui reload`.
 3. If it names an error, nothing changed. Fix that file and key.
 
@@ -30,7 +30,7 @@ Try a text before you save it:
 | --- | --- |
 | Color and style codes | `&6`, `&l`, `&#F28C28` |
 | Tags | `<red>`, `<bold>`, `<hover:show_text:'…'>` |
-| Placeholders | `%pumbotabasco_ping%`, `%pumboperms_rank%` |
+| Placeholders | `%tabasco_ping%`, `%pumboperms_rank%` |
 | A fallback | `%pumboperms_meta:title\|&7Guest%` |
 | Slots | `{name}`, `{prefix}`, `{suffix}`, `{message}` |
 | Images | `<img:coin>` |

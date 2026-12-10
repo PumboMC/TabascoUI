@@ -1,4 +1,4 @@
-# A tag v<version> (e.g. v0.1.0-beta) builds the PumboTabasco file and publishes
+# A tag v<version> (e.g. v0.1.0-beta) builds the TabascoUI file and publishes
 # it as a GitHub release with SHA256SUMS, the CHANGELOG.md section of that
 # version as the notes, then starts market.yml. The tag must match the version
 # in plugins/*/Cargo.toml; this workflow never changes a version.
@@ -58,7 +58,7 @@ jobs:
           out=$RUNNER_TEMP/release
           mkdir -p "$out"
           plugins/tabasco-pumpkin/build.sh
-          cp dist/PumboTabasco-26.3.wasm "$out/PumboTabasco-Pumpkin-26.3-$v.wasm"
+          cp dist/TabascoUI-26.3.wasm "$out/TabascoUI-Pumpkin-26.3-$v.wasm"
           cd "$out"
           sha256sum -- *.wasm > SHA256SUMS
           cat SHA256SUMS
@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "PumboTabasco ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/release/*
+            --title "TabascoUI ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP"/release/*
 
       # A release made with this workflow's token does not start other workflows,
       # so market.yml is started here, as its Run workflow button would.

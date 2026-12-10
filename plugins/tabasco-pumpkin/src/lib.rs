@@ -1,4 +1,4 @@
-//! PumboTabasco for Pumpkin.
+//! TabascoUI for Pumpkin.
 //!
 //! The rules live in `tabasco-core`. This crate connects them to the
 //! Pumpkin plugin API: [`wit`] is the WebAssembly binding and only exists in

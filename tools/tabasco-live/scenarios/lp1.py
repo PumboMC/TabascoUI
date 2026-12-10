@@ -1,5 +1,5 @@
 # L-P1: the load of 300 bots with the shipped files. The same 300 bots join a
-# server without PumboTabasco first, for the memory the server itself needs
+# server without TabascoUI first, for the memory the server itself needs
 # for them, then a server with it, 20 a second. When all of them are in, the
 # check waits until nothing waits in the plugin and holds it to limits: the
 # time it takes to catch up, its work until then and its longest run (`/ui

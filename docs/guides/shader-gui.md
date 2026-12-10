@@ -23,7 +23,7 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack)
    ```
    my-pack/
      pack.mcmeta
-     assets/pumbotabasco/…
+     assets/tabasco/…
      shader_26_3/assets/minecraft/shaders/core/gui.vsh
      shader_26_3/assets/minecraft/shaders/core/gui.fsh
    ```
@@ -58,7 +58,7 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack)
    ```
 
 - Put the same address into `resource-pack.url` in `config.toml`, or images are off.
-- After a change in `images/`: run `/ui pack`, copy `assets/pumbotabasco/` from `pack/files/` again and repeat steps 4 to 6.
+- After a change in `images/`: run `/ui pack`, copy `assets/tabasco/` from `pack/files/` again and repeat steps 4 to 6.
 
 ## Take it out
 

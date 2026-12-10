@@ -17,11 +17,11 @@ ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 FILES = ['config.toml', 'tablist.toml', 'nametags.toml', 'scoreboard.toml', 'chat.toml', 'animations.toml',
          'conditions.toml']
 # Values that change on their own would send packets of their own.
-FIXED = {'%pumbotabasco_online%': '2', '%pumbotabasco_ping%': '0'}
+FIXED = {'%tabasco_online%': '2', '%tabasco_ping%': '0'}
 
 
 def what_changed(bot, since):
-    """The packets of PumboTabasco a bot got since `since`, by kind."""
+    """The packets of TabascoUI a bot got since `since`, by kind."""
     got = {'header': [], 'teams': 0, 'names': 0, 'scoreboard': 0}
     for t, n, f in bot.since(since):
         if n == 'tab_list':
@@ -47,7 +47,7 @@ async def main():
     bots = []
     try:
         await s.start()
-        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         for name in ('tablist.toml', 'scoreboard.toml'):
             text = open(os.path.join(ASSETS, name)).read()
             for raw, fixed in FIXED.items():
@@ -62,10 +62,10 @@ async def main():
         await s.cmd('ui export')
         line = await s.wait_for('Exported to ', 5, pos)
         print(f'  {line.strip()}')
-        path = re.search(r'Exported to (export/pumbotabasco-[0-9-]+\.json)', line)
+        path = re.search(r'Exported to (export/tabasco-[0-9-]+\.json)', line)
         document = json.load(open(os.path.join(data, path.group(1)))) if path else {}
         checks.add(f'ui export writes one document with every file and its schema ({path and path.group(1)})',
-                   document.get('format') == 1 and document.get('plugin') == 'PumboTabasco'
+                   document.get('format') == 1 and document.get('plugin') == 'TabascoUI'
                    and sorted(document.get('files', {})) == sorted(FILES)
                    and sorted(document.get('schema', {})) == sorted(FILES)
                    and document['schema']['tablist.toml']['properties']['header'].get('description'))

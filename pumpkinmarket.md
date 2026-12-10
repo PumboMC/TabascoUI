@@ -51,21 +51,21 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
 
 ## Commands
 
-`/ui` lists the commands you may use: hover one for its details, click it to type it. `/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/pumbotabasco`. Permissions are named `pumbotabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/TabascoUI/blob/main/docs/commands.md) has every argument and permission.
+`/ui` lists the commands you may use: hover one for its details, click it to type it. `/ui reload` reads the files again, `/ui parse` shows a text the way a player sees it, `/ui pack` builds the image pack, and `/ui export` and `/ui import` move the whole configuration in one file. `/ui` is short for `/tabasco`. Permissions are named `tabasco:<name>`; `/ui`, `/ui version` and `/ui toggle` are open to every player, the rest default to operators. The [command list](https://github.com/PumboMC/TabascoUI/blob/main/docs/commands.md) has every argument and permission.
 
 ![/ui: the commands of the plugin, with the tooltip of one](assets/market/ui.jpg)
 
 ## Installation
 
-1. Put the file into `plugins/` as `PumboTabasco-26.3.wasm`.
+1. Put the file into `plugins/` as `TabascoUI-26.3.wasm`.
 2. Add to `pumpkin.toml`:
 
    ```toml
-   [plugins.overrides.pumbotabasco]
+   [plugins.overrides.tabasco]
    allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-3. Start the server, change the files in `plugins/data/pumbotabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
+3. Start the server, change the files in `plugins/data/tabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
 
 Ranks need [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable) 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
 

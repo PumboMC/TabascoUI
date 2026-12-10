@@ -41,7 +41,7 @@ format = "{prefix}&f{name} &8» &7{message}"
 A text that shows while the mouse is over a part of the line:
 
 ```
-<hover:show_text:'<gray>Ping <white>%pumbotabasco_ping% ms'>{name}</hover>
+<hover:show_text:'<gray>Ping <white>%tabasco_ping% ms'>{name}</hover>
 ```
 
 - Inside a hover, colors are tags: `<gray>`, not `&7`.
@@ -88,7 +88,7 @@ others = "&f"
 
 ## Links
 
-A player with `pumbotabasco:chat.link` can post a link others can click. `link-style` at the top of `chat.toml` is its look:
+A player with `tabasco:chat.link` can post a link others can click. `link-style` at the top of `chat.toml` is its look:
 
 ```toml
 link-style = "<white><underlined>"
@@ -100,13 +100,13 @@ A message is text: tags a player writes show as written.
 
 | Permission | What the player may write |
 | --- | --- |
-| `pumbotabasco:chat.mention` | mentions; every player has it |
-| `pumbotabasco:chat.color` | color codes: `&c`, `&#F28C28` |
-| `pumbotabasco:chat.format` | style codes: `&l`, `&o`, `&n`, `&m`, `&k` |
-| `pumbotabasco:chat.link` | links others can click |
+| `tabasco:chat.mention` | mentions; every player has it |
+| `tabasco:chat.color` | color codes: `&c`, `&#F28C28` |
+| `tabasco:chat.format` | style codes: `&l`, `&o`, `&n`, `&m`, `&k` |
+| `tabasco:chat.link` | links others can click |
 
 ```
-/pp group vip permission set pumbotabasco:chat.color
+/pp group vip permission set tabasco:chat.color
 ```
 
 A new permission works from the second message.

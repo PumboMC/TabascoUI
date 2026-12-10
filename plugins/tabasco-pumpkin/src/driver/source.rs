@@ -148,7 +148,7 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
         let spaces: Vec<String> = spaces.iter().map(|(ns, n)| format!("{ns} {n}")).collect();
         line.push(format!("PumpkinPIE lines [{}] {took} µs", spaces.join(", ")));
     }
-    host.log(Level::Debug, &format!("PumboTabasco: sources: {}", line.join("; ")));
+    host.log(Level::Debug, &format!("TabascoUI: sources: {}", line.join("; ")));
     replies
 }
 

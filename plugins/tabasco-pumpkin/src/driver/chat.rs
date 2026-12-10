@@ -16,7 +16,7 @@ use super::state::{State, with};
 use super::{apply, chat_gates, players};
 
 /// `message` of `sender`; true when the event is to be cancelled: the
-/// players got the line from PumboTabasco.
+/// players got the line from TabascoUI.
 pub fn message(
     state: &RefCell<State>,
     host: &mut impl Host,
@@ -35,7 +35,7 @@ pub fn message(
     });
     let Some(lines) = lines.flatten() else { return false };
     if let Some(plugin) = chat_gates::holder(host, sender) {
-        host.log(Level::Debug, &format!("PumboTabasco: the chat message of {nick} is left to {plugin}"));
+        host.log(Level::Debug, &format!("TabascoUI: the chat message of {nick} is left to {plugin}"));
         return false;
     }
     let full: Vec<Uuid> =
@@ -160,7 +160,7 @@ mod tests {
         stack.ticks(200);
         assert_eq!(stack.host.permission_checks, 8);
         // Alfa gets the colors; his message after that asks his four rights again.
-        stack.host.player_mut(alfa).expect("online").permissions.push("pumbotabasco:chat.color".into());
+        stack.host.player_mut(alfa).expect("online").permissions.push("tabasco:chat.color".into());
         assert!(say(&mut stack, "Alfa", "&cone"));
         stack.ticks(2);
         assert_eq!(stack.host.permission_checks, 12);

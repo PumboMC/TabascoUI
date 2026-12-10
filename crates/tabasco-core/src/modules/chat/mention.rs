@@ -12,7 +12,7 @@ use pumbo_text::template::escape_mini;
 
 use crate::api::PlayerId;
 
-pub const NODE: &str = "pumbotabasco:chat.mention";
+pub const NODE: &str = "tabasco:chat.mention";
 
 /// The length of the mention of `nick` that `word` starts with.
 fn at_start(word: &str, nick: &str) -> Option<usize> {

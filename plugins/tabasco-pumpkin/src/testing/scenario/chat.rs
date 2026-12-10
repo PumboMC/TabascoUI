@@ -15,7 +15,7 @@ pub const MESSAGES: [&str; 4] = [
 ];
 
 impl Stack {
-    /// `nick` writes `message`; true when PumboTabasco cancelled the event.
+    /// `nick` writes `message`; true when TabascoUI cancelled the event.
     pub fn say(&mut self, nick: &str, message: &str) -> bool {
         let uuid = FakeHost::uuid_of(nick);
         if self.host.player(uuid).is_none() {

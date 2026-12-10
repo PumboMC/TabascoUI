@@ -35,8 +35,8 @@ impl Default for ScoreboardConfig {
                 lines: vec![
                     "&7Rank: &f{prefix}".into(),
                     String::new(),
-                    "&7Online: &f%pumbotabasco_online%".into(),
-                    "&7Ping: &f%pumbotabasco_ping% ms".into(),
+                    "&7Online: &f%tabasco_online%".into(),
+                    "&7Ping: &f%tabasco_ping% ms".into(),
                 ],
             }],
         }

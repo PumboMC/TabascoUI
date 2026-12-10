@@ -33,9 +33,9 @@ use pumbo_common::lang::{self, Bundle, COMMON, Lang};
 use tabasco_core::config::format;
 
 /// Name of the plugin on Pumpkin: data folder, permission namespace, `ipc` name.
-pub const PLUGIN: &str = "pumbotabasco";
+pub const PLUGIN: &str = "tabasco";
 /// The name players see.
-pub const NAME: &str = "PumboTabasco";
+pub const NAME: &str = "TabascoUI";
 
 const LANG_FILES: [(&str, &str); 2] =
     [("en", include_str!("../../lang/en.toml")), ("pl", include_str!("../../lang/pl.toml"))];
@@ -91,7 +91,7 @@ pub fn lang_templates() -> Vec<(String, String)> {
 /// The top of a file of messages; `{file}` is its name.
 const LANG_HEADER: &str = "\
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · {file} · the messages of the plugin
+#  TabascoUI · {file} · the messages of the plugin
 #  Apply changes:  /ui reload   (which file: language in config.toml)
 #  \"\" turns a message off. prefix stands before a message to a player
 #  about his own screen; \"\" puts a dot there. Replies to /ui get [UI].
@@ -109,7 +109,7 @@ fn lang_template(code: &str, own: &str) -> String {
     for (key, text) in &shared {
         out.push_str(&format!("{key} = {}\n", format::quoted(text)));
     }
-    out.push_str("\n# ── PumboTabasco ─────────────────────────────────────────────\n");
+    out.push_str("\n# ── TabascoUI ────────────────────────────────────────────────\n");
     let own: Vec<&str> = own.lines().skip_while(|line| line.starts_with('#')).collect();
     out.push_str(&own.join("\n"));
     out.push('\n');

@@ -1,4 +1,4 @@
-# Contributing to PumboTabasco
+# Contributing to TabascoUI
 
 Thanks for taking the time. Bug reports, fixes, tests, translations and docs are all welcome. This page explains how to build the plugin, run the tests and send a pull request.
 
@@ -26,7 +26,7 @@ Rules belong in the core crate; the Pumpkin crate only connects it to the server
 plugins/tabasco-pumpkin/build.sh
 ```
 
-The script builds `dist/PumboTabasco-26.3.wasm`, the file for Pumpkin 0.2.1 and 0.2.2, and refuses a file built against another plugin API.
+The script builds `dist/TabascoUI-26.3.wasm`, the file for Pumpkin 0.2.1 and 0.2.2, and refuses a file built against another plugin API.
 
 ## Tests and checks
 
@@ -62,7 +62,7 @@ Changes to the shared libraries go to [PumboProx](https://github.com/PumboMC/Pum
 
 ## License of contributions
 
-PumboTabasco (the core and every build) is licensed under GPL-3.0-only. By sending a pull request you agree that your contribution is licensed under GPL-3.0-only too. There is no separate contributor agreement.
+TabascoUI (the core and every build) is licensed under GPL-3.0-only. By sending a pull request you agree that your contribution is licensed under GPL-3.0-only too. There is no separate contributor agreement.
 
 ## Questions
 

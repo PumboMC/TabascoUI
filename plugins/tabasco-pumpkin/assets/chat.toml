@@ -1,11 +1,11 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · chat.toml · the lines of chat
+#  TabascoUI · chat.toml · the lines of chat
 #  Turn off with features.chat = false in config.toml.
 #  Apply changes:  /ui reload
 #  Texts take &-codes, &#rrggbb and tags (<red>, <hover:show_text:'...'>).
 # ══════════════════════════════════════════════════════════════
 
-# The look of a link a player may click (pumbotabasco:chat.link): colors and decorations; "" = the look of the text around it.
+# The look of a link a player may click (tabasco:chat.link): colors and decorations; "" = the look of the text around it.
 link-style = "<white><underlined>"
 
 # `@` and the nick of a player online mentions him: he sees the mention highlighted. No sound.

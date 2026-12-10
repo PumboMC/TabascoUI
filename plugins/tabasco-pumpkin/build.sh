@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds PumboTabasco into dist/ at the workspace root:
-#   dist/PumboTabasco-26.3.wasm -> Pumpkin 0.2.2+26.3-26.60 and 0.2.1+26.3-26.51 (Minecraft 26.3)
+# Builds TabascoUI into dist/ at the workspace root:
+#   dist/TabascoUI-26.3.wasm -> Pumpkin 0.2.2+26.3-26.60 and 0.2.1+26.3-26.51 (Minecraft 26.3)
 # Pumpkin 0.2.2 and 0.2.1 have the same plugin API and load the same file.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -18,5 +18,5 @@ if ! grep -qaF "pumpkin-plugin-api-$API/" "$OUT"; then
   echo "$OUT is not built against pumpkin-plugin-api $API" >&2
   exit 1
 fi
-cp "$OUT" dist/PumboTabasco-26.3.wasm
-ls -l dist/PumboTabasco-26.3.wasm
+cp "$OUT" dist/TabascoUI-26.3.wasm
+ls -l dist/TabascoUI-26.3.wasm

@@ -1,8 +1,8 @@
-//! Messages of other plugins to PumboTabasco (`ARCHITEKTURA` §7.2, §7.3):
+//! Messages of other plugins to TabascoUI (`ARCHITEKTURA` §7.2, §7.3):
 //! `on_request` of PumpkinPIE for the own placeholders, `hello`, and
 //! `actionbar-pause`. An answer only reads the state or queues an event: it
 //! never runs the pump, so a message that comes in the middle of a question
-//! of PumboTabasco (PumpkinPIE asks from inside its own handler) finds the
+//! of TabascoUI (PumpkinPIE asks from inside its own handler) finds the
 //! state free and calls no other plugin back.
 
 use std::cell::RefCell;
@@ -18,7 +18,7 @@ use super::host::HostBase;
 use super::own::{self, Who};
 use super::state::{State, with};
 
-/// The protocol of the messages PumboTabasco answers.
+/// The protocol of the messages TabascoUI answers.
 pub const PROTOCOL: u64 = 1;
 /// The operations it answers.
 pub const OPS: &[&str] = &["hello", "actionbar-pause"];
@@ -40,7 +40,7 @@ pub fn handle(state: &RefCell<State>, host: &mut impl HostBase, message: &[u8]) 
 }
 
 /// Another plugin shows its own action bar to a player: his action bar of
-/// PumboTabasco waits `seconds`. The pause waits in the queue for the next
+/// TabascoUI waits `seconds`. The pause waits in the queue for the next
 /// run like an event of the server.
 fn pause(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> Value {
     let uuid = request.get("uuid").and_then(Value::as_str).and_then(Uuid::parse);
@@ -51,11 +51,11 @@ fn pause(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> V
     };
     match with(state, host, |s| s.queue.push_back(PlayerEvent::ActionBarPause { uuid, ms })) {
         Some(()) => json!({ "ok": true }),
-        None => json!({ "ok": false, "error": "PumboTabasco is busy" }),
+        None => json!({ "ok": false, "error": "TabascoUI is busy" }),
     }
 }
 
-/// PumpkinPIE asks for `%pumbotabasco_<name>%` for a viewer: the value, or an
+/// PumpkinPIE asks for `%tabasco_<name>%` for a viewer: the value, or an
 /// empty answer that declines (an unknown name, a viewer who is not online,
 /// the memory before its first reading).
 fn on_request(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> Vec<u8> {
@@ -104,7 +104,7 @@ mod tests {
     }
 
     fn on_request(name: &str, viewer: Option<&str>) -> Value {
-        json!({ "op": "on_request", "namespace": "pumbotabasco", "id": format!("pumbotabasco_{name}"), "name": name, "viewer": viewer, "argument": null })
+        json!({ "op": "on_request", "namespace": "tabasco", "id": format!("tabasco_{name}"), "name": name, "viewer": viewer, "argument": null })
     }
 
     #[test]
@@ -114,9 +114,9 @@ mod tests {
         let tablist = "header = [\"%other_rank%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
         state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
         *stack.state.borrow_mut() = state;
-        // A rank of another plugin with a placeholder of PumboTabasco in it:
-        // PumpkinPIE asks PumboTabasco while it answers PumboTabasco.
-        stack.host.pie = Some(FakePie::with(&[("%other_rank%", "[%pumbotabasco_world%]")]));
+        // A rank of another plugin with a placeholder of TabascoUI in it:
+        // PumpkinPIE asks TabascoUI while it answers TabascoUI.
+        stack.host.pie = Some(FakePie::with(&[("%other_rank%", "[%tabasco_world%]")]));
         let alfa = stack.host.join("Alfa");
         stack.host.change_world(alfa, "minecraft:the_nether");
         stack.ticks(80);
@@ -137,7 +137,7 @@ mod tests {
         };
         stack.state.borrow_mut().queue.push_back(PlayerEvent::Join(beta));
         let hello = ask(&mut stack, &json!({ "op": "hello" }));
-        assert_eq!((hello["plugin"].as_str(), hello["protocol"].as_u64()), (Some("PumboTabasco"), Some(1)));
+        assert_eq!((hello["plugin"].as_str(), hello["protocol"].as_u64()), (Some("TabascoUI"), Some(1)));
         assert_eq!(hello["ops"], json!(["hello", "actionbar-pause"]));
         ask(&mut stack, &on_request("uptime", None));
         let state = stack.state.borrow();

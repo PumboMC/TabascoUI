@@ -1,8 +1,8 @@
 [package]
 name = "tabasco-pumpkin"
-# The PumboTabasco product version (not the workspace version of the crates).
+# The TabascoUI product version (not the workspace version of the crates).
 version = "0.1.0-beta"
-description = "PumboTabasco: player list, name tags, scoreboard, action bar and chat for the Pumpkin Minecraft server"
+description = "TabascoUI: player list, name tags, scoreboard, action bar and chat for the Pumpkin Minecraft server"
 edition.workspace = true
 license.workspace = true
 authors.workspace = true

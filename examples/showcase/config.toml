@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════
-#  PumboTabasco · config.toml · the showcase
+#  TabascoUI · config.toml · the showcase
 #  Apply changes:  /ui reload
 #  Each feature has its own file next to this one.
 # ══════════════════════════════════════════════════════════════
@@ -29,11 +29,11 @@ pumboperms_group = 5000       # ranks change rarely
 "pumboperms_meta:namecolor" = 5000
 "pumboperms_meta:crown" = 5000
 player_name = 60000           # nicks do not change
-pumbotabasco_ping = 5000      # PumboTabasco reads pings every 5 s
+tabasco_ping = 5000           # TabascoUI reads pings every 5 s
 
 # ── Images ────────────────────────────────────────────────────
 [resource-pack]
-url = ""                      # where you host pack/pumbotabasco.zip; empty = images off
+url = ""                      # where you host pack/tabasco.zip; empty = images off
 
 # ── Performance ───────────────────────────────────────────────
 [performance]

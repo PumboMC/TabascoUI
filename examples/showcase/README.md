@@ -23,10 +23,10 @@ A whole configuration to copy: a player list with a logo, rank badges, nicks in 
 ## Copy it
 
 1. Keep a copy of your own files.
-2. Copy the seven `.toml` files and the `images` folder into `plugins/data/pumbotabasco/`.
+2. Copy the seven `.toml` files and the `images` folder into `plugins/data/tabasco/`.
 3. Put the address of the pack into `resource-pack.url` in `config.toml`.
 4. Start the server (or run `/ui reload`), then run `/ui pack`.
-5. Upload `pack/pumbotabasco.zip` to the address. Set the three printed keys under `[resource_pack.java]` in `pumpkin.toml` and restart.
+5. Upload `pack/tabasco.zip` to the address. Set the three printed keys under `[resource_pack.java]` in `pumpkin.toml` and restart.
 6. Join and accept the pack.
 
 `/ui pack` warns that the logo images are taller than a line. That is meant.
@@ -39,19 +39,19 @@ The badges go by the name of the group: `owner`, `admin`, `moderator`, `vip`, an
 pp creategroup vip
 pp group vip setweight 40
 pp group vip setdisplayname VIP
-pp group vip permission set pumbotabasco:chat.color
+pp group vip permission set tabasco:chat.color
 pp creategroup moderator
 pp group moderator setweight 60
 pp group moderator setdisplayname Moderator
 pp group moderator parent add vip
 pp group moderator permission set minecraft:command.kick
-pp group moderator permission set pumbotabasco:chat.format
+pp group moderator permission set tabasco:chat.format
 pp creategroup admin
 pp group admin setweight 80
 pp group admin setdisplayname Admin
 pp group admin parent add moderator
-pp group admin permission set pumbotabasco:reload
-pp group admin permission set pumbotabasco:chat.link
+pp group admin permission set tabasco:reload
+pp group admin permission set tabasco:chat.link
 pp creategroup owner
 pp group owner setweight 100
 pp group owner setdisplayname Owner

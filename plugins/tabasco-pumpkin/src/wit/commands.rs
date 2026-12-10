@@ -1,4 +1,4 @@
-//! `/pumbotabasco` and its short names: registration with Pumpkin and the
+//! `/tabasco` and its short names: registration with Pumpkin and the
 //! reply. What a command does is decided in `driver::commands`.
 
 use std::cell::RefCell;
@@ -22,30 +22,30 @@ use crate::driver::state::State;
 
 /// The node of both commands, and the node of `/ui toggle`: every player
 /// has them, since every player may hide a part of his own screen.
-const NODE: &str = "pumbotabasco:command";
-const TOGGLE: &str = "pumbotabasco:toggle";
+const NODE: &str = "tabasco:command";
+const TOGGLE: &str = "tabasco:toggle";
 /// Nodes of subcommands that change or show what players hold, the choice
 /// of another player, the time of the plugin and the image pack: operators
 /// of level 3 have them.
 const ADMIN: [&str; 7] = [
-    "pumbotabasco:dump",
-    "pumbotabasco:resync",
-    "pumbotabasco:reload",
-    "pumbotabasco:parse",
-    "pumbotabasco:toggle.others",
-    "pumbotabasco:cpu",
-    "pumbotabasco:pack",
+    "tabasco:dump",
+    "tabasco:resync",
+    "tabasco:reload",
+    "tabasco:parse",
+    "tabasco:toggle.others",
+    "tabasco:cpu",
+    "tabasco:pack",
 ];
 /// Nodes of subcommands that write or replace the config files: operators of level 4 have them.
-const OWNER: [&str; 2] = ["pumbotabasco:export", "pumbotabasco:import"];
+const OWNER: [&str; 2] = ["tabasco:export", "tabasco:import"];
 
 /// Nodes of chat: a mention is for every player; colors, styles and links
 /// are given to whom the owner wants.
 const CHAT: [(&str, &str, bool); 4] = [
-    ("pumbotabasco:chat.mention", "mentions in chat", true),
-    ("pumbotabasco:chat.color", "color codes in chat", false),
-    ("pumbotabasco:chat.format", "style codes and private use characters in chat", false),
-    ("pumbotabasco:chat.link", "clickable links in chat", false),
+    ("tabasco:chat.mention", "mentions in chat", true),
+    ("tabasco:chat.color", "color codes in chat", false),
+    ("tabasco:chat.format", "style codes and private use characters in chat", false),
+    ("tabasco:chat.link", "clickable links in chat", false),
 ];
 
 /// A command per name rather than a name and aliases: each root has its own
@@ -55,7 +55,7 @@ const CHAT: [(&str, &str, bool); 4] = [
 pub fn register(context: &Context, dir: &str) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
-    let everyone = [(NODE, "/pumbotabasco and its short names"), (TOGGLE, "/pumbotabasco toggle")]
+    let everyone = [(NODE, "/tabasco and its short names"), (TOGGLE, "/tabasco toggle")]
         .map(|(n, d)| (n, d, PermissionDefault::Allow));
     let admins = ADMIN.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Three)));
     let owners = OWNER.map(|n| (n, n, PermissionDefault::Op(PermissionLevel::Four)));
@@ -63,7 +63,7 @@ pub fn register(context: &Context, dir: &str) {
     for (node, description, default) in everyone.into_iter().chain(admins).chain(owners).chain(chat) {
         let _ = context.register_permission(&Permission {
             node: node.into(),
-            description: format!("PumboTabasco: {description}"),
+            description: format!("TabascoUI: {description}"),
             default,
             children: vec![],
         });
@@ -72,7 +72,7 @@ pub fn register(context: &Context, dir: &str) {
     for name in std::iter::once(COMMAND.to_string()).chain(aliases) {
         // A literal for every subcommand and its short names, the words it
         // takes below it, then `help` and a greedy fallback for anything else.
-        let mut command = Command::new(&[name], "PumboTabasco");
+        let mut command = Command::new(&[name], "TabascoUI");
         for sub in commands::tree(None).subs() {
             for literal in std::iter::once(sub.name).chain(sub.aliases.iter().copied()) {
                 let node = CommandNode::literal(literal);

@@ -44,7 +44,7 @@ async def main():
         t0 = now()
         pos = s.mark()
         await s.cmd(f'execute in {OTHER} run tp TbBeta 0.5 120 0.5')
-        moved = await s.found(f'PumboTabasco: world TbBeta {OTHER}', 10, pos)
+        moved = await s.found(f'TabascoUI: world TbBeta {OTHER}', 10, pos)
         checks.add(f'TbBeta reached {OTHER}', moved)
         await asyncio.sleep(1)
         alfa.close()

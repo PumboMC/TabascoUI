@@ -5,7 +5,7 @@
 # `pumpkin.toml` in place of the ones there, then a restart: a bot gets the
 # pack in the configuration phase with the printed address and SHA-1, the
 # address serves the same file, and the glyphs in the header carry the font
-# `pumbotabasco:img` and the color white. The first start writes the examples
+# `tabasco:img` and the color white. The first start writes the examples
 # of `images/` and `pack/`; the scenario deletes the example image, as an
 # owner would, and it does not come back with the restart.
 #
@@ -63,13 +63,13 @@ def paste(path, keys):
 async def main():
     version, port, work = live.args()
     web = port + 1
-    url = f'http://127.0.0.1:{web}/pumbotabasco.zip'
+    url = f'http://127.0.0.1:{web}/tabasco.zip'
     s = live.Server(f'l13-{version}', version, port, [live.PLUGIN], work)
     checks = live.Checks()
     httpd = None
     try:
         await s.start()
-        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'pumbotabasco', 'config.last-good'), recursive=True)[0])
+        data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         example = os.path.join(data, 'images', 'heart.png')
         written = [f for f in ('images/README.txt', 'images/heart.png', 'pack/README.txt')
                    if os.path.isfile(os.path.join(data, f))]
@@ -94,13 +94,13 @@ async def main():
         lines = re.findall(r'^(?:enabled|url|sha1) = .*$', reply, re.M)
         # Simple TOML values read as JSON: `true`, and basic strings without escapes.
         keys = {k: json.loads(v) for k, v in (line.split(' = ', 1) for line in lines)}
-        written = re.search(r'Wrote pack/pumbotabasco\.zip \(images: 2, SHA-1 ([0-9a-f]{40})\)', reply)
+        written = re.search(r'Wrote pack/tabasco\.zip \(images: 2, SHA-1 ([0-9a-f]{40})\)', reply)
         checks.add(f'ui pack prints enabled, url and sha1 {keys}',
                    keys.get('enabled') is True and keys.get('url') == url and written
                    and keys.get('sha1') == written.group(1))
         checks.add('ui pack warns about force = true', 'force = true' in reply)
         checks.add('the log names the image taller than a line', bool(s.lines_since(pos, r'images/logo\.png is 12 px tall')))
-        zip_path = os.path.join(data, 'pack', 'pumbotabasco.zip')
+        zip_path = os.path.join(data, 'pack', 'tabasco.zip')
         test = subprocess.run(['unzip', '-t', zip_path], capture_output=True, text=True)
         print('  ' + '\n  '.join(test.stdout.strip().splitlines()))
         checks.add('unzip -t finds no error', test.returncode == 0 and 'No errors detected' in test.stdout)
@@ -109,8 +109,8 @@ async def main():
         loose = sorted(os.path.relpath(os.path.join(d, f), os.path.join(data, 'pack', 'files'))
                        for d, _, fs in os.walk(os.path.join(data, 'pack', 'files')) for f in fs)
         checks.add(f'pack/files holds the files of the pack {loose}', loose == [
-            'assets/pumbotabasco/font/img.json', 'assets/pumbotabasco/textures/img/coin.png',
-            'assets/pumbotabasco/textures/img/logo.png', 'pack.mcmeta'])
+            'assets/tabasco/font/img.json', 'assets/tabasco/textures/img/coin.png',
+            'assets/tabasco/textures/img/logo.png', 'pack.mcmeta'])
         checks.add('stop ends the server within 30 s', await s.stop())
         paste(os.path.join(s.dir, 'pumpkin.toml'), lines)
         handler = functools.partial(Quiet, directory=os.path.dirname(zip_path))
@@ -129,9 +129,9 @@ async def main():
         heads = [f['header'] for t, n, f in bot.log if n == 'tab_list']
         glyphs = [(text, st) for text, st in texts(heads[-1] if heads else None) if text in ('', '')]
         print(f'  glyphs: {glyphs}')
-        checks.add('both glyphs reach the header in the font pumbotabasco:img, white',
+        checks.add('both glyphs reach the header in the font tabasco:img, white',
                    sorted(t for t, _ in glyphs) == ['', '']
-                   and all(st.get('font') == 'pumbotabasco:img' and st.get('color') == 'white' for _, st in glyphs))
+                   and all(st.get('font') == 'tabasco:img' and st.get('color') == 'white' for _, st in glyphs))
         checks.add('no packet a vanilla client rejects', not bot.violations)
         checks.add('the bot stayed connected', not bot.closed)
         bot.close()

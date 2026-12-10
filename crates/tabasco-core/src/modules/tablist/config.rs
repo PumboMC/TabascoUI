@@ -40,8 +40,8 @@ pub struct Design {
 impl Default for TablistConfig {
     fn default() -> Self {
         TablistConfig {
-            header: vec!["&6&lMy server".into(), "&7Online: &f%pumbotabasco_online%".into()],
-            footer: vec!["&7Ping: &f%pumbotabasco_ping% ms".into()],
+            header: vec!["&6&lMy server".into(), "&7Online: &f%tabasco_online%".into()],
+            footer: vec!["&7Ping: &f%tabasco_ping% ms".into()],
             name: "{prefix}{name}".into(),
             sort_by: "%pumboperms_weight%".into(),
             disabled_worlds: Vec::new(),

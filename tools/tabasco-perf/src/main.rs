@@ -1,4 +1,4 @@
-//! PumboTabasco under the load of many players, without a server. N players
+//! TabascoUI under the load of many players, without a server. N players
 //! join, one a tick, and stay. The loop works like the driver: the join
 //! handler with 0.5 ms, then the tick task every 50 ms of simulated time with
 //! the budget given, and the core learns the cost of its renders and of each
@@ -124,16 +124,16 @@ impl Sim {
             "pumboperms_suffix" | "pumboperms_meta" => String::new(),
             "pumboperms_weight" => pick(["0", "10", "0", "100"]),
             "pumboperms_group" | "pumboperms_primary_group" => pick(["default", "vip", "default", "admin"]),
-            "player_ping" | "pumbotabasco_ping" => (20 + (i as u64 * 7 + self.now_ms / 5000) % 60).to_string(),
+            "player_ping" | "tabasco_ping" => (20 + (i as u64 * 7 + self.now_ms / 5000) % 60).to_string(),
             "player_name" => format!("Bot{i:04}"),
             "player_health" => "20".into(),
-            "pumbotabasco_time_online" => format!("{}m {}s", online / 60, online % 60),
-            "pumbotabasco_uptime" => format!("{}m {}s", s / 60, s % 60),
-            "pumbotabasco_online" | "server_online" | "pumbotabasco_world_online" => self.players.to_string(),
+            "tabasco_time_online" => format!("{}m {}s", online / 60, online % 60),
+            "tabasco_uptime" => format!("{}m {}s", s / 60, s % 60),
+            "tabasco_online" | "server_online" | "tabasco_world_online" => self.players.to_string(),
             "server_max_players" => "1000".into(),
-            "pumbotabasco_tps" => "20.0".into(),
-            "pumbotabasco_mspt" => "12.3".into(),
-            "pumbotabasco_world" => "overworld".into(),
+            "tabasco_tps" => "20.0".into(),
+            "tabasco_mspt" => "12.3".into(),
+            "tabasco_world" => "overworld".into(),
             _ => "0".into(),
         };
         ValueReply::Value(value)

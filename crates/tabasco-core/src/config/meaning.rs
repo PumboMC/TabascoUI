@@ -163,7 +163,7 @@ mod tests {
         usize::from(c.style.font.is_some()) + c.extra.iter().map(fonts).sum::<usize>()
     }
 
-    const ADDRESS: &str = "[resource-pack]\nurl = \"https://example.com/pumbotabasco.zip\"\n";
+    const ADDRESS: &str = "[resource-pack]\nurl = \"https://example.com/tabasco.zip\"\n";
 
     #[test]
     fn image_becomes_a_white_glyph_in_the_pack_font() {
@@ -171,7 +171,7 @@ mod tests {
         let shown = header("&6Gold <img:coin> after", &["a_first", "coin"], ADDRESS).expect("good files");
         assert_eq!(shown.plain(), "Gold \u{E001} after");
         let glyph = part(shown.component(), "\u{E001}").expect("the glyph");
-        assert_eq!(glyph.style.font.as_deref(), Some("pumbotabasco:img"));
+        assert_eq!(glyph.style.font.as_deref(), Some("tabasco:img"));
         assert_eq!(glyph.style.color, Some(Color::Named(NamedColor::White)));
         let after = part(shown.component(), " after").expect("the text after it");
         assert_eq!((after.style.font.as_deref(), fonts(shown.component())), (None, 1), "{shown:?}");

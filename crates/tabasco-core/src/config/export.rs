@@ -14,7 +14,7 @@ use super::read::Problem;
 
 /// The format of the document this version writes and reads.
 pub const FORMAT: u64 = 1;
-const PLUGIN: &str = "PumboTabasco";
+const PLUGIN: &str = "TabascoUI";
 
 fn problem(file: &str, key: impl Into<String>, message: impl Into<String>) -> Problem {
     Problem { file: file.into(), key: key.into(), message: message.into(), line: None, warning: false }
@@ -134,7 +134,7 @@ mod tests {
         ),
         ("chat.toml", "[mentions]\nhighlight = \"\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n"),
         ("animations.toml", "[wave]\ninterval-ms = 200\nframes = [\"a\", \"b\"]\n"),
-        ("conditions.toml", "[slow]\nall = [\"%pumbotabasco_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n"),
+        ("conditions.toml", "[slow]\nall = [\"%tabasco_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n"),
     ];
 
     fn texts() -> Vec<(String, String)> {
@@ -196,7 +196,7 @@ mod tests {
         let document = exported(&BTreeMap::from([("coin".to_string(), png.clone())]));
         assert_eq!(
             (&document["format"], &document["plugin"], &document["version"]),
-            (&json!(1), &json!("PumboTabasco"), &json!("1.2.3"))
+            (&json!(1), &json!("TabascoUI"), &json!("1.2.3"))
         );
         assert_eq!(document["schema"]["config.toml"], schema::settings());
         assert_eq!(
@@ -217,21 +217,18 @@ mod tests {
         };
         let mut other = document.clone();
         other["format"] = json!(2);
-        assert_eq!(refused(&other), ["import/x.json: format: is 2; this version of PumboTabasco reads format 1"]);
+        assert_eq!(refused(&other), ["import/x.json: format: is 2; this version of TabascoUI reads format 1"]);
         let mut other = document.clone();
         other["plugin"] = json!("PumboPerms");
-        assert_eq!(refused(&other), ["import/x.json: plugin: is PumboPerms; this is no document of PumboTabasco"]);
+        assert_eq!(refused(&other), ["import/x.json: plugin: is PumboPerms; this is no document of TabascoUI"]);
         let mut other = document.clone();
         other["files"]["sidebar.toml"] = json!({});
         let problems = refused(&other);
-        assert!(problems[0].starts_with("import/x.json: files.sidebar.toml: no file of PumboTabasco"), "{problems:?}");
+        assert!(problems[0].starts_with("import/x.json: files.sidebar.toml: no file of TabascoUI"), "{problems:?}");
         let mut other = document.clone();
         other["files"]["tablist.toml"]["header"][1] = Value::Null;
         assert_eq!(refused(&other), ["tablist.toml: header: null is no value a file can hold"]);
-        assert_eq!(
-            refused(&json!("a text")),
-            ["import/x.json: plugin: is missing; this is no document of PumboTabasco"]
-        );
+        assert_eq!(refused(&json!("a text")), ["import/x.json: plugin: is missing; this is no document of TabascoUI"]);
         let schemas = schema::files(&crate::modules::all());
         let problems = read("import/x.json", "{ \"format\": 1,", &templates(), &schemas).expect_err("no JSON");
         assert_eq!(problems.len(), 1, "{problems:?}");

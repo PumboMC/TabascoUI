@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to PumboTabasco, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Before a release the section below gets the version and the date.
+All notable changes to TabascoUI, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Before a release the section below gets the version and the date.
 
 ## [Unreleased]
 
@@ -27,11 +27,11 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
 - The action bar (off until `features.actionbar = true`): a line above the hotbar chosen by condition, sent again every 1.5 seconds so it never fades, and exactly as written, so a core shader of a resource pack can find it and move it for a HUD. Nothing is sent when it ends. `/pt toggle actionbar` hides it.
 - Every message of the plugin in `lang/en.toml` and `lang/pl.toml` of the data folder, the prefix of replies too (`prefix = ""` drops it). An update adds new messages at the end of the file and keeps the texts you changed.
-- `actionbar-pause` for other plugins: PumboTabasco leaves the action bar of a player alone for some seconds while another plugin shows its own.
-- Every player has `pumbotabasco:command` and `pumbotabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3, and `/pt export` and `/pt import` with operators of level 4.
+- `actionbar-pause` for other plugins: TabascoUI leaves the action bar of a player alone for some seconds while another plugin shows its own.
+- Every player has `tabasco:command` and `tabasco:toggle`, so `/pt`, `/pt version` and `/pt toggle` are open to all players; the other commands stay with operators of level 3, and `/pt export` and `/pt import` with operators of level 4.
 - `/pt cpu`: where the time of the plugin goes and what waits to be sent.
 - Under load animations drop frames instead of the tick running late, and `/ui cpu` says how many were shown. The reload warns about an animation faster than 250 ms in a header, a footer, a scoreboard or an action bar.
-- `commands.aliases` in `config.toml`: the short names of `/pumbotabasco`, `/pt` in the shipped file. Change the list or clear it; `/pumbotabasco` always works. A change applies after a server restart.
+- `commands.aliases` in `config.toml`: the short names of `/tabasco`, `/pt` in the shipped file. Change the list or clear it; `/tabasco` always works. A change applies after a server restart.
 - `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
 - Chat, on in the shipped file: a format chosen by a condition, with the rank texts and values of the sender, hovers and clicks, sent as one line to every player whose chat setting shows chat.
 - Color codes, style codes and clickable links in chat, each with a permission of its own; tags a player writes stay text, and the characters servers draw rank badges with need the permission of styles.
@@ -49,4 +49,4 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - New chat look, the same as the other Pumbo plugins in TabascoUI's own colours: replies to `/ui` start with `[UI]`, the help is one panel with the name in a flame, the version and `/ui`, and `/ui version` is a panel. What a player hides or shows for himself starts with a dot, or with the server's own `prefix` (empty by default).
 - `/ui dump` is a panel with fields, and a reload with warnings answers in one line.
 - `/ui cpu` is a panel: the share of each part of the work as a meter from yellow to red, and what waits by class, with the oldest in the hover.
-- A new install gets `/ui` as the short name of `/pumbotabasco` instead of `/pt`; a server whose `config.toml` already lists `pt` keeps `/pt` until the list changes.
+- A new install gets `/ui` as the short name of `/tabasco` instead of `/pt`; a server whose `config.toml` already lists `pt` keeps `/pt` until the list changes.

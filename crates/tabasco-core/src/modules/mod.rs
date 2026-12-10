@@ -1,4 +1,4 @@
-//! The modules: what PumboTabasco shows. A module sees `crate::api` and
+//! The modules: what TabascoUI shows. A module sees `crate::api` and
 //! nothing else of the core (`tests/boundaries.rs`).
 
 pub mod actionbar;

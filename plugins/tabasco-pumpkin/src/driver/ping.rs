@@ -1,4 +1,4 @@
-//! The ping of every player, read every 5 s: for `%pumbotabasco_ping%`, and
+//! The ping of every player, read every 5 s: for `%tabasco_ping%`, and
 //! for the bars in the player list. Pumpkin sends the ping of a player only
 //! with its entry (`own_tab_latency`), so the plugin sends it again when the
 //! client would draw other bars.
