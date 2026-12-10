@@ -2,7 +2,6 @@
 //! replies to `/ui` for staff and for a player, and the console. A screen
 //! starts with `== <screen> <who>: <command>`; every chat message is one line
 //! of its JSON text component, and the console gets its plain text indented.
-//! Each screen has a short number (T1-T3, S2-S4).
 //! `PUMBO_SNAPSHOT_WRITE=1` writes the file anew.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
@@ -121,56 +120,56 @@ fn replies(s: &mut Snapshot, code: &str) {
     let steve = Who::Staff("Steve");
     let alex = Who::Player("Alex");
     let steps = [
-        ("T1", steve, "help"),
-        ("T1", alex, "help"),
-        ("T2", steve, "dump Alex"),
-        ("T2", steve, "reload"),
-        ("T3", steve, "cpu"),
-        ("S2", steve, "version"),
-        ("S2", steve, "resync Alex"),
-        ("S2", steve, "parse Alex Hello %player_name%"),
-        ("S2", steve, "pack"),
-        ("S2", steve, "import nope"),
-        ("S2", steve, "dump"),
-        ("S2", steve, "dump Nobody"),
-        ("S2", steve, "nope"),
-        ("S2", alex, "reload"),
-        ("S2", alex, "toggle scoreboard"),
-        ("S2", alex, "toggle scoreboard"),
-        ("S2", alex, "toggle nope"),
-        ("S2", steve, "toggle actionbar Alex"),
-        ("S2", Who::Console, "toggle scoreboard"),
-        ("T1", Who::Console, "help"),
-        ("T3", Who::Console, "cpu"),
+        ("help", steve, "help"),
+        ("help", alex, "help"),
+        ("panel", steve, "dump Alex"),
+        ("done", steve, "reload"),
+        ("panel", steve, "cpu"),
+        ("panel", steve, "version"),
+        ("done", steve, "resync Alex"),
+        ("preview", steve, "parse Alex Hello %player_name%"),
+        ("done", steve, "pack"),
+        ("error", steve, "import nope"),
+        ("usage", steve, "dump"),
+        ("error", steve, "dump Nobody"),
+        ("unknown", steve, "nope"),
+        ("denied", alex, "reload"),
+        ("message", alex, "toggle scoreboard"),
+        ("message", alex, "toggle scoreboard"),
+        ("error", alex, "toggle nope"),
+        ("done", steve, "toggle actionbar Alex"),
+        ("usage", Who::Console, "toggle scoreboard"),
+        ("help", Who::Console, "help"),
+        ("panel", Who::Console, "cpu"),
     ];
     for step in steps {
         ui(s, &mut stack, &dir, code, step);
     }
     // a message to a player with a name of 16 characters still fits
     stack.host.join(LONG);
-    ui(s, &mut stack, &dir, code, ("S4", Who::Player(LONG), "toggle scoreboard"));
-    ui(s, &mut stack, &dir, code, ("S4", Who::Player(LONG), "toggle scoreboard"));
-    // T2: a reload with warnings (the short names change after a restart)
+    ui(s, &mut stack, &dir, code, ("long-name", Who::Player(LONG), "toggle scoreboard"));
+    ui(s, &mut stack, &dir, code, ("long-name", Who::Player(LONG), "toggle scoreboard"));
+    // a reload with warnings (the short names change after a restart)
     edit(&dir, "config.toml", "aliases = [\"ui\"]", "aliases = [\"tab\"]");
-    ui(s, &mut stack, &dir, code, ("T2", steve, "reload"));
-    ui(s, &mut stack, &dir, code, ("T2", Who::Console, "reload"));
+    ui(s, &mut stack, &dir, code, ("warnings", steve, "reload"));
+    ui(s, &mut stack, &dir, code, ("warnings", Who::Console, "reload"));
     // a broken file is refused
     edit(&dir, "config.toml", "aliases = [\"tab\"]", "aliases = [\"tab\"");
-    ui(s, &mut stack, &dir, code, ("S2", steve, "reload"));
+    ui(s, &mut stack, &dir, code, ("refused", steve, "reload"));
 }
 
-/// S4: the server's own prefix in front of what a player sees, and an empty one.
+/// The server's own prefix in front of what a player sees, and an empty one.
 fn own_prefix(s: &mut Snapshot) {
     let dir = folder("prefix");
     let mut stack = started(&dir);
     edit(&dir, "lang/en.toml", "prefix = \"\"", "prefix = \"&#7cc0ffSkyBlock &8» \"");
     reload(&mut stack, &dir);
-    ui(s, &mut stack, &dir, "en", ("S4", Who::Player("Alex"), "toggle scoreboard"));
-    ui(s, &mut stack, &dir, "en", ("S4", Who::Staff("Steve"), "resync Alex"));
+    ui(s, &mut stack, &dir, "en", ("prefix", Who::Player("Alex"), "toggle scoreboard"));
+    ui(s, &mut stack, &dir, "en", ("prefix", Who::Staff("Steve"), "resync Alex"));
     edit(&dir, "lang/en.toml", "prefix = \"&#7cc0ffSkyBlock &8» \"", "prefix = \"\"");
     reload(&mut stack, &dir);
-    ui(s, &mut stack, &dir, "en", ("S4", Who::Player("Alex"), "toggle scoreboard"));
-    ui(s, &mut stack, &dir, "en", ("S4", Who::Staff("Steve"), "resync Alex"));
+    ui(s, &mut stack, &dir, "en", ("no-prefix", Who::Player("Alex"), "toggle scoreboard"));
+    ui(s, &mut stack, &dir, "en", ("no-prefix", Who::Staff("Steve"), "resync Alex"));
 }
 
 #[test]
