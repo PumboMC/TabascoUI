@@ -9,8 +9,9 @@
 //! one; a color inside a gradient does not show, a decoration does, and a
 //! character of the private use areas (an image) keeps its own color. The
 //! phase moves the gradient along the text and back: 0 is the gradient as
-//! written, 1 the same backwards, 2 as written again. `<reset>` ends a
-//! gradient like `</gradient>`, and a gradient inside another ends it. A text
+//! written, 1 the same backwards, 2 as written again. `<reset>` ends every
+//! open gradient. A gradient inside another colors its own characters, and
+//! the outer one goes on around them as around an image. A text
 //! that would grow past [`MAX_BYTES`] gets the first color of each gradient
 //! instead. A gradient with fewer than two colors stays as written.
 
@@ -158,12 +159,15 @@ impl Gradient {
     }
 }
 
+/// The gradients that are open, the innermost last, each with the pieces it
+/// covers so far: whether a piece shows, and its markup.
+type Open = Vec<(Gradient, Vec<(bool, String)>)>;
+
 /// `first`: the first color of each gradient, for a text that would grow too long.
 fn walk(markup: &str, first: bool, depth: usize) -> String {
     let chars: Vec<char> = markup.chars().collect();
     let mut out = String::with_capacity(markup.len());
-    // The gradient that is open and the pieces it covers so far.
-    let mut open: Option<(Gradient, Vec<(bool, String)>)> = None;
+    let mut open: Open = Vec::new();
     let mut i = 0;
     while let Some(&c) = chars.get(i) {
         // A piece that shows or not; an escaped character is one with its backslash.
@@ -172,20 +176,20 @@ fn walk(markup: &str, first: bool, depth: usize) -> String {
         {
             let tag: String = chars.get(i..=end).unwrap_or_default().iter().collect();
             i = end + 1;
-            let reset = body.eq_ignore_ascii_case("reset");
-            let gradient = Gradient::parse(&body);
-            if gradient.is_some() || reset || body.eq_ignore_ascii_case("/gradient") {
-                // The open gradient ends here, and a new one may start.
-                let closed = open.take();
-                if let Some((g, pieces)) = &closed {
-                    g.paint(pieces, first, &mut out);
-                }
-                // `<reset>` stays, and so does a `</gradient>` that closes nothing.
-                if reset || (closed.is_none() && gradient.is_none()) {
-                    out.push_str(&tag);
-                }
-                open = gradient.map(|g| (g, Vec::new()));
+            if let Some(gradient) = Gradient::parse(&body) {
+                open.push((gradient, Vec::new()));
                 continue;
+            }
+            // A `</gradient>` that closes nothing stays, and so does `<reset>`
+            // after it ended every gradient.
+            if body.eq_ignore_ascii_case("/gradient") && !open.is_empty() {
+                close(&mut open, first, &mut out);
+                continue;
+            }
+            if body.eq_ignore_ascii_case("reset") {
+                while !open.is_empty() {
+                    close(&mut open, first, &mut out);
+                }
             }
             (false, hover(&body, first, depth).unwrap_or(tag))
         } else {
@@ -196,15 +200,27 @@ fn walk(markup: &str, first: bool, depth: usize) -> String {
             i += piece.chars().count();
             (!private_use(c), piece)
         };
-        match &mut open {
+        match open.last_mut() {
             Some((_, pieces)) => pieces.push((shows, piece)),
             None => out.push_str(&piece),
         }
     }
-    if let Some((g, pieces)) = open {
-        g.paint(&pieces, first, &mut out);
+    while !open.is_empty() {
+        close(&mut open, first, &mut out);
     }
     out
+}
+
+/// Ends the innermost open gradient. Its characters keep their colors, so in
+/// the gradient around it they count for nothing, like an image.
+fn close(open: &mut Open, first: bool, out: &mut String) {
+    let Some((gradient, pieces)) = open.pop() else { return };
+    let mut painted = String::new();
+    gradient.paint(&pieces, first, &mut painted);
+    match open.last_mut() {
+        Some((_, outer)) => outer.push((false, painted)),
+        None => out.push_str(&painted),
+    }
 }
 
 /// A hover text with its own gradients expanded.
@@ -272,6 +288,29 @@ pub(crate) mod tests {
         let mut shown = Vec::new();
         walk(hover, &mut shown);
         assert_eq!(shown, [('a', Some(0xFF0000), false), ('b', Some(0x0000FF), false)]);
+    }
+
+    #[test]
+    fn gradient_inside_a_gradient_keeps_the_outer_one() {
+        let t = Text::new("<gradient:#ff0000:#0000ff><gradient:#00ff00:#00ffff>VIP</gradient> Alfa</gradient>!")
+            .expect("a text");
+        assert_eq!(t.plain(), "VIP Alfa!");
+        let wanted = [
+            ('V', Some(0x00FF00), false),
+            ('I', Some(0x00FF80), false),
+            ('P', Some(0x00FFFF), false),
+            // The inner gradient counts for nothing in the outer one, like an image.
+            (' ', Some(0xFF0000), false),
+            ('A', Some(0xBF0040), false),
+            ('l', Some(0x800080), false),
+            ('f', Some(0x4000BF), false),
+            ('a', Some(0x0000FF), false),
+            ('!', None, false),
+        ];
+        assert_eq!(colors(&t), wanted);
+        // `<reset>` ends every gradient that is open.
+        let t = Text::new("<gradient:#ff0000:#0000ff>a<gradient:#00ff00:#00ffff>b<reset>c").expect("a text");
+        assert_eq!(colors(&t), [('a', Some(0xFF0000), false), ('b', Some(0x00FF00), false), ('c', None, false)]);
     }
 
     #[test]
