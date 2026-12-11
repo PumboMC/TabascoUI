@@ -4,9 +4,9 @@
 
 use super::{Fill, Template, compile};
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
-use crate::api::{PlayerId, Text};
+use crate::api::{PLAY, PlayerId, Text};
 use crate::config::types::Settings;
-use crate::derived::{Derived, Needs};
+use crate::derived::{Derived, Moment, Needs};
 use crate::values;
 
 /// A text of an admin with its questions for one player.
@@ -24,7 +24,7 @@ pub struct Parse {
 pub fn parse_plan(text: &str, player: PlayerId, settings: &Settings, derived: &Derived) -> Result<Parse, String> {
     let template = compile(text)?.template;
     let mut needs = Needs::default();
-    derived.needs(&template, false, &mut needs);
+    derived.needs(&template, false, PLAY, &mut needs);
     let mut requests: Vec<ValueRequest> = Vec::new();
     for (p, quiet) in needs.values {
         let player = values::key(settings, &p, Some(player)).player;
@@ -51,7 +51,7 @@ impl Parse {
             Some(i) if let Some(ValueReply::Value(value)) = replies.get(i) => Fill::Value(value.clone()),
             _ => Fill::Unresolved,
         };
-        let markup = derived.fill(&self.template, &[], keep, now_ms, &value);
+        let markup = derived.fill(&self.template, &[], keep, Moment { now_ms, still_below_ms: PLAY }, &value);
         let mut unresolved: Vec<String> = Vec::new();
         for (request, reply) in self.requests.iter().zip(replies) {
             let written = request.placeholder.written();

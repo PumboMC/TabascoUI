@@ -115,10 +115,11 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
         let section = tree(candidate, file, &mut problems);
         for (key, source) in module.templates(&section) {
             if let Some(template) = meaning::template(file, &key, &source, &names, &mut problems) {
+                let still_below_ms = module.still_below_ms(&key);
                 if module.slow(&key) {
-                    meaning::fast(file, &key, &template, &derived, &settings, &mut problems);
+                    meaning::fast(file, &key, &template, &derived, &settings, still_below_ms, &mut problems);
                 } else if module.each_viewer(&key) {
-                    meaning::frames(file, &key, &template, &derived, &mut problems);
+                    meaning::frames(file, &key, &template, &derived, still_below_ms, &mut problems);
                 }
                 templates.insert(source, template);
             }

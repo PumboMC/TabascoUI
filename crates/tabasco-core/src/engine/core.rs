@@ -199,8 +199,8 @@ impl Core {
                 }
                 for o in out {
                     match o {
-                        ModuleOut::Watch { slot, template, scope, args, quiet } => {
-                            let given = self.watch((i, slot, scope), template, args, quiet);
+                        ModuleOut::Watch { slot, template, scope, args, quiet, still_below_ms } => {
+                            let given = self.watch((i, slot, scope), template, args, quiet, still_below_ms);
                             queue.extend(given.into_iter().map(|message| (Some(i), message)));
                         }
                         ModuleOut::Choose { slot, when, scope } => {
@@ -226,7 +226,7 @@ mod tests {
     use pumbo_common::id::Uuid;
 
     use super::*;
-    use crate::api::{Edition, GameMode, ModuleIn, ModuleOut, Object, Player, PlayerChange, Scope};
+    use crate::api::{Edition, GameMode, ModuleIn, ModuleOut, Object, PLAY, Player, PlayerChange, Scope};
     use crate::view::Op;
 
     /// Watches one header for everyone at the first join and puts what comes back.
@@ -243,7 +243,8 @@ mod tests {
                     self.watching = true;
                     let template = "&6Hello {server}, %server_online% online".into();
                     let args = vec![("server".into(), "Pumbo".into())];
-                    out.push(ModuleOut::Watch { slot: 1, template, scope: Scope::Global, args, quiet: false });
+                    let scope = Scope::Global;
+                    out.push(ModuleOut::Watch { slot: 1, template, scope, args, quiet: false, still_below_ms: PLAY });
                 }
                 ModuleIn::Rendered { slot: 1, scope, text } => {
                     self.rendered += 1;

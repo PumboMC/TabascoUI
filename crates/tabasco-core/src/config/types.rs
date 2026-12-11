@@ -195,7 +195,8 @@ pub struct AnimationConfig {
     pub frames: Vec<String>,
     /// After the last frame the animation shows `rest` this long, in milliseconds, then starts again.
     pub pause_ms: u32,
-    /// The text while the animation stands, in its pause; without it the first frame.
+    /// The text while the animation stands: in its pause, in a chat line, and above heads when it is faster than a
+    /// second. Without it the first frame.
     pub rest: Option<String>,
     /// A plain text that moves through a window of `width` characters, in place of `frames`.
     pub scroll: Option<String>,

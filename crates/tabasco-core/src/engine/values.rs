@@ -10,8 +10,8 @@ use pumbo_text::template::escape_mini;
 use super::Core;
 use crate::api::text::MAX_BYTES;
 use crate::api::values::{Placeholder, ValueReply, ValueRequest};
-use crate::api::{Kind, ModuleIn, PlayerId, Scope, SlotId, Text};
-use crate::derived::Needs;
+use crate::api::{Kind, ModuleIn, PLAY, PlayerId, Scope, SlotId, Text};
+use crate::derived::{Moment, Needs};
 use crate::template::{Fill, Template, compile};
 use crate::values::{self, Key, Known, portion};
 
@@ -31,6 +31,8 @@ pub struct Watched {
     args: Vec<(String, String)>,
     /// For everyone, with a value of a player in it: one render per player.
     per_viewer: bool,
+    /// An animation faster than this shows its rest text in the renders.
+    still_below_ms: u64,
     /// The values its renders show, animations followed, and the animations.
     needs: Needs,
     /// The rows its renders use, and whether each one is quiet.
@@ -127,17 +129,18 @@ impl Core {
             None => Fill::Pending,
         };
         let keep = self.settings.placeholders.keep();
+        let at = Moment { now_ms: self.clock_ms, still_below_ms: watch.still_below_ms };
         match &watch.what {
             What::Text(template, source) => {
                 self.renders.set(self.renders.get() + 1);
                 let markup = match template {
-                    Some(template) => self.derived.fill(template, &slots, keep, self.clock_ms, &value)?,
+                    Some(template) => self.derived.fill(template, &slots, keep, at, &value)?,
                     None => escape_mini(source),
                 };
                 Some(ModuleIn::Rendered { slot, scope, text: Text::new(&markup).ok()? })
             }
             What::Choice(when) => {
-                let index = self.derived.first(when, &slots, keep, self.clock_ms, &value)?;
+                let index = self.derived.first(when, &slots, keep, at, &value)?;
                 Some(ModuleIn::Chosen { slot, scope, index })
             }
         }
@@ -182,13 +185,14 @@ impl Core {
         source: String,
         args: Vec<(String, String)>,
         quiet: bool,
+        still_below_ms: u64,
     ) -> Vec<ModuleIn> {
         let template = self.templates.get(&source).cloned().or_else(|| compile(&source).ok().map(|c| c.template));
         let mut needs = Needs::default();
         if let Some(template) = &template {
-            self.derived.needs(template, quiet, &mut needs);
+            self.derived.needs(template, quiet, still_below_ms, &mut needs);
         }
-        self.store(at, What::Text(template, source), args, needs)
+        self.store(at, What::Text(template, source), args, needs, still_below_ms)
     }
 
     /// `ModuleOut::Choose`: kept like a watch, its values taken into use,
@@ -196,15 +200,23 @@ impl Core {
     pub(super) fn choose(&mut self, at: WatchKey, when: Vec<String>) -> Vec<ModuleIn> {
         let mut needs = Needs::default();
         self.derived.choice_needs(&when, &mut needs);
-        self.store(at, What::Choice(when), Vec::new(), needs)
+        self.store(at, What::Choice(when), Vec::new(), needs, PLAY)
     }
 
     /// A watch in place of the one before on its slot and scope, with its
     /// values taken into use; what it gives now.
-    fn store(&mut self, at: WatchKey, what: What, args: Vec<(String, String)>, needs: Needs) -> Vec<ModuleIn> {
+    fn store(
+        &mut self,
+        at: WatchKey,
+        what: What,
+        args: Vec<(String, String)>,
+        needs: Needs,
+        still_below_ms: u64,
+    ) -> Vec<ModuleIn> {
         let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
         let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
-        let mut watch = Watched { what, args, per_viewer, needs, taken: Vec::new(), shown: Default::default() };
+        let shown = Default::default();
+        let mut watch = Watched { what, args, per_viewer, still_below_ms, needs, taken: Vec::new(), shown };
         let mut out = Vec::new();
         for scope in self.renders(at, &watch) {
             self.take(&mut watch, owner(scope));

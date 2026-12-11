@@ -26,7 +26,8 @@ const MAX_WIDTH: usize = 256;
 pub struct Animation {
     interval_ms: u64,
     frames: Vec<Template>,
-    /// The text while it stands: in its pause.
+    /// The text while it stands: in its pause, and where the place of a text
+    /// holds it still.
     rest: Template,
     /// How long it rests after the last frame.
     pause_ms: u64,
@@ -39,6 +40,11 @@ impl Animation {
     /// Every text it shows: the frames, then the rest text.
     pub fn texts(&self) -> impl Iterator<Item = &Template> {
         self.frames.iter().chain([&self.rest])
+    }
+
+    /// The text while it stands still.
+    pub fn rest(&self) -> &Template {
+        &self.rest
     }
 
     pub fn interval_ms(&self) -> u64 {
@@ -201,10 +207,15 @@ mod tests {
 
     use pumbo_common::id::Uuid;
 
+    use serde_json::json;
+
     use crate::api::config::{Candidate, Problem};
-    use crate::api::{Caps, Edition, GameMode, Player, PlayerEvent, ValueReply};
+    use crate::api::{Caps, Edition, GameMode, PLAY, Player, PlayerEvent, STILL, ValueReply};
+    use crate::config::meaning::Names;
+    use crate::derived::Moment;
     use crate::engine::Core;
     use crate::modules::tablist::Tablist;
+    use crate::template::{Fill, compile};
     use crate::view::Op;
 
     /// The tablist module with a header of one line and `animations.toml`.
@@ -424,5 +435,32 @@ mod tests {
     fn scroll_needs_a_width() {
         assert_eq!(keys(errors(commit("ok", "[news]\nscroll = \"abc\"\n"))), ["news.width"]);
         assert_eq!(keys(errors(commit("ok", "[news]\nscroll = \"abc\"\nwidth = 0\n"))), ["news.width"]);
+    }
+
+    /// `%animation:a%` of `file` filled at `now_ms` where animations faster than `still_below_ms` stand still.
+    fn filled(file: &str, now_ms: u64, still_below_ms: u64) -> String {
+        let tree = crate::config::format::parse(file).expect("a tree");
+        let animations = tree.as_object().map(|tables| tables.keys().cloned().collect()).unwrap_or_default();
+        let mut problems = Vec::new();
+        let derived = crate::derived::read(&tree, &json!({}), &Names { animations, ..Names::default() }, &mut problems);
+        assert_eq!(problems, Vec::new());
+        let template = compile("%animation:a%").expect("compiles").template;
+        let at = Moment { now_ms, still_below_ms };
+        derived.fill(&template, &[], true, at, &|_| Fill::Unresolved).expect("nothing waits")
+    }
+
+    #[test]
+    fn fast_animation_rests_where_it_stands() {
+        let file = "[a]\ninterval-ms = 80\nframes = [\"1\", \"2\", \"3\"]\nrest = \"R\"\n";
+        for now_ms in [0, 80, 160, 1_000] {
+            assert_eq!([filled(file, now_ms, 1_000), filled(file, now_ms, STILL)], ["R", "R"], "{now_ms}");
+        }
+        assert_eq!([0, 80, 160].map(|now_ms| filled(file, now_ms, PLAY)), ["1", "2", "3"]);
+    }
+
+    #[test]
+    fn animation_of_a_second_plays_under_the_tag_rule() {
+        let file = "[a]\ninterval-ms = 1000\nframes = [\"1\", \"2\"]\nrest = \"R\"\n";
+        assert_eq!([0, 1_000, 2_000].map(|now_ms| filled(file, now_ms, 1_000)), ["1", "2", "1"]);
     }
 }

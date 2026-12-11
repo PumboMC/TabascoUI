@@ -19,6 +19,9 @@ const FILE: &str = "nametags.toml";
 /// The slots of the two texts of a player.
 const PREFIX: SlotId = 0;
 const SUFFIX: SlotId = 1;
+/// An animation faster than a second stands still above heads: each change
+/// goes to every player on the server.
+const STILL_BELOW_MS: u64 = 1_000;
 
 #[derive(Debug, Default)]
 pub struct Nametags {
@@ -52,6 +55,10 @@ impl Module for Nametags {
     /// Both texts go to every player on the server with each change.
     fn slow(&self, key: &str) -> bool {
         matches!(key, "prefix" | "suffix")
+    }
+
+    fn still_below_ms(&self, _key: &str) -> u64 {
+        STILL_BELOW_MS
     }
 
     fn check(&self, section: &Value) -> Vec<Problem> {
@@ -139,6 +146,7 @@ impl Nametags {
                 scope: Scope::Target(id),
                 args,
                 quiet: false,
+                still_below_ms: STILL_BELOW_MS,
             });
         }
     }
@@ -352,5 +360,58 @@ mod tests {
             c.style.color == Some(Color::Rgb(0xFF5555)) || c.extra.iter().any(red)
         }
         assert!(red(tag.prefix.component()), "the code of the rank colors it: {tag:?}");
+    }
+
+    /// The module alone with `nametags.toml` and `animations.toml`, and the warnings of the commit.
+    fn core_with(nametags: &str, animations: &str) -> (Core, Vec<String>) {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Nametags::default())]);
+        let files = [("nametags.toml", nametags), ("animations.toml", animations)];
+        let candidate = Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())));
+        let summary = core.commit(candidate).expect("good files");
+        (core, summary.warnings.into_iter().map(|w| format!("{}: {}", w.key, w.message)).collect())
+    }
+
+    /// The prefix of Alfa after a step at each of `times`: the last one sent stays until another comes.
+    fn prefixes(core: &mut Core, times: &[u64]) -> Vec<String> {
+        let mut last = String::new();
+        let mut out = Vec::new();
+        for now_ms in times {
+            core.step(*now_ms, 0, true);
+            for op in flush(core) {
+                if let Op::TeamCreate { team, tag, .. } | Op::TeamUpdate { team, tag, .. } = op
+                    && team == "tb_nalfa"
+                {
+                    last = tag.prefix.plain();
+                }
+            }
+            out.push(last.clone());
+        }
+        out
+    }
+
+    #[test]
+    fn fast_animation_stands_in_a_name_tag() {
+        let tag = "prefix = \"%animation:shine%\"\nsuffix = \"\"\n";
+        let fast = "[shine]\ninterval-ms = 80\nframes = [\"1\", \"2\", \"3\"]\nrest = \"R\"\n";
+        let (mut core, warnings) = core_with(tag, fast);
+        assert_eq!(warnings, Vec::<String>::new(), "a text that stands changes nothing");
+        join(&mut core, "Alfa");
+        assert_eq!(prefixes(&mut core, &[0, 80, 160, 2_000]), ["R", "R", "R", "R"]);
+        // A frame of a second plays, and the reload says what it costs.
+        let slow = "[shine]\ninterval-ms = 1000\nframes = [\"1\", \"2\"]\nrest = \"R\"\n";
+        let (mut core, warnings) = core_with(tag, slow);
+        let warned = matches!(warnings.as_slice(), [one] if one.starts_with("prefix: ") && one.contains("every 5 s"));
+        assert!(warned, "{warnings:?}");
+        join(&mut core, "Alfa");
+        assert_eq!(prefixes(&mut core, &[0, 1_000, 2_000]), ["1", "2", "1"]);
+    }
+
+    #[test]
+    fn nested_animation_rests_inside_a_slow_one() {
+        let animations = "[slow]\ninterval-ms = 1000\nframes = [\"a%animation:fast%\", \"b%animation:fast%\"]\n\
+                          [fast]\ninterval-ms = 80\nframes = [\"1\", \"2\"]\nrest = \"R\"\n";
+        let (mut core, _) = core_with("prefix = \"%animation:slow%\"\nsuffix = \"\"\n", animations);
+        join(&mut core, "Alfa");
+        assert_eq!(prefixes(&mut core, &[0, 80, 1_000, 1_080]), ["aR", "aR", "bR", "bR"]);
     }
 }

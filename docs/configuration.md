@@ -214,13 +214,21 @@ Each table is an animation. Use it as `%animation:<name>%`.
 | `interval-ms` | `1000`, `250` with `scroll` | How long one frame shows, in ms. At least 50. |
 | `frames` | none | The texts, shown in turn. |
 | `pause-ms` | `0` | How long `rest` shows after the last frame, in ms, before the first frame comes again. |
-| `rest` | the first frame | The text while the animation stands, in its pause. |
+| `rest` | the first frame | The text while the animation stands: in its pause, in chat and above heads. |
 | `scroll` | none | In place of `frames`: a plain text that moves through a window, one character a frame. |
 | `width` | none | The width of the window of `scroll`, in characters, from 1 to 256. |
 | `gap` | `2` | Spaces between the end of the scrolled text and its start. |
 
 - `{1..9}` in a frame makes one frame for each number. `{9..1}` counts down, `{01..12}` keeps the zeros. One range in a frame, at most 256 numbers.
 - A `scroll` text takes no codes, tags or placeholders; color it where it shows, like `&e%animation:news%`.
+
+Where an animation plays:
+
+| Place | What shows |
+| --- | --- |
+| Names in the list, header, footer, scoreboard, action bar | every frame |
+| Name tags | every frame from `interval-ms = 1000`; a faster animation shows `rest` |
+| Chat | `rest`: a line stays as it was sent |
 
 ```toml
 [welcome]

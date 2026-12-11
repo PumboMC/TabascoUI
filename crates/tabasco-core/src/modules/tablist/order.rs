@@ -4,7 +4,7 @@
 //! them goes to the log, so a server without the source orders by name.
 
 use super::{SORT, Tablist};
-use crate::api::{ModuleOut, Object, ObjectKey, PlayerId, Scope};
+use crate::api::{ModuleOut, Object, ObjectKey, PLAY, PlayerId, Scope};
 
 /// `100`, `-5`; anything else is 0.
 pub fn number(text: &str) -> i32 {
@@ -21,7 +21,7 @@ impl Tablist {
             return;
         }
         let template = self.config.sort_by.clone();
-        out.push(ModuleOut::Watch { slot: SORT, template, scope, args: Vec::new(), quiet: true });
+        out.push(ModuleOut::Watch { slot: SORT, template, scope, args: Vec::new(), quiet: true, still_below_ms: PLAY });
     }
 
     /// The order of `id` from its last value; none in a disabled world.

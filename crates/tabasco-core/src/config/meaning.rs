@@ -100,17 +100,18 @@ pub fn when(file: &str, key: &str, name: &str, names: &Names, problems: &mut Vec
 
 /// A warning for a text at `key` that goes to many players with each change
 /// when an animation or a placeholder in it changes more often than every
-/// 5 s.
+/// 5 s; an animation faster than `still_below_ms` stands still there.
 pub fn fast(
     file: &str,
     key: &str,
     template: &Template,
     derived: &Derived,
     settings: &Settings,
+    still_below_ms: u64,
     problems: &mut Vec<Problem>,
 ) {
     let mut needs = Needs::default();
-    derived.needs(template, false, &mut needs);
+    derived.needs(template, false, still_below_ms, &mut needs);
     let values = needs.values.iter().filter_map(|(p, _)| {
         let every = values::interval_ms(settings, p);
         (every < CALM_MS).then(|| format!("{} every {every} ms", p.written()))
@@ -127,10 +128,18 @@ pub fn fast(
 }
 
 /// A warning for a text at `key` that each player gets on his own when an
-/// animation in it shows a new frame more often than every 250 ms.
-pub fn frames(file: &str, key: &str, template: &Template, derived: &Derived, problems: &mut Vec<Problem>) {
+/// animation in it shows a new frame more often than every 250 ms; an
+/// animation faster than `still_below_ms` stands still there.
+pub fn frames(
+    file: &str,
+    key: &str,
+    template: &Template,
+    derived: &Derived,
+    still_below_ms: u64,
+    problems: &mut Vec<Problem>,
+) {
     let mut needs = Needs::default();
-    derived.needs(template, false, &mut needs);
+    derived.needs(template, false, still_below_ms, &mut needs);
     let quick: Vec<String> = quicker(&needs, derived, FRAME_MS).collect();
     if !quick.is_empty() {
         let message = format!(

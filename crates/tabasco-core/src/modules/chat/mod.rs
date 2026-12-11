@@ -16,7 +16,7 @@ use serde_json::Value;
 pub use self::config::{ChatConfig, Format, Mentions};
 use self::message::Rights;
 use crate::api::config::{Problem, read_tree, schema_of};
-use crate::api::{Module, ModuleIn, ModuleOut, PlayerChange, PlayerId, Scope, SlotId, Text};
+use crate::api::{Module, ModuleIn, ModuleOut, PlayerChange, PlayerId, STILL, Scope, SlotId, Text};
 
 const FILE: &str = "chat.toml";
 /// The slot of the choice of a format; format `f` renders in slot `f + 1`.
@@ -62,6 +62,11 @@ impl Module for Chat {
     fn when(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
         config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].when"), f.when)).collect()
+    }
+
+    /// A line stays in chat as it was sent: every animation in it shows its rest text.
+    fn still_below_ms(&self, _key: &str) -> u64 {
+        STILL
     }
 
     /// Colors, styles, links and mentions of a message need a node of the sender.
@@ -151,8 +156,8 @@ impl Chat {
     fn watch(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
         let Some(nick) = self.players.get(&id) else { return };
         for (i, f) in self.config.formats.iter().enumerate() {
-            let (template, args) = (f.format.clone(), format::args(nick));
-            out.push(ModuleOut::Watch { slot: slot(i), template, scope: Scope::Target(id), args, quiet: false });
+            let (template, args, scope) = (f.format.clone(), format::args(nick), Scope::Target(id));
+            out.push(ModuleOut::Watch { slot: slot(i), template, scope, args, quiet: false, still_below_ms: STILL });
         }
     }
 
@@ -457,5 +462,25 @@ mod tests {
         // Without PumboPerms the slots are empty and nothing waits.
         let beta = core.roster().iter().find(|(_, p)| p.name == "Beta").map(|(id, _)| id).expect("Beta");
         assert_eq!(line(&mut core, beta, "hi"), "Beta » hi");
+    }
+
+    #[test]
+    fn chat_line_shows_the_rest_text() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Chat::default())]);
+        let files = [
+            ("chat.toml", "[[formats]]\nformat = \"%animation:wave% {name}: {message}\"\n"),
+            ("animations.toml", "[wave]\ninterval-ms = 300\nframes = [\"A\", \"B\", \"C\"]\nrest = \"X\"\n"),
+            ("config.toml", "[features]\nchat = true\n"),
+        ];
+        core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
+        let alfa = join(&mut core, "Alfa");
+        core.serve(u32::MAX);
+        let renders = core.render_count();
+        for now_ms in [0, 350, 700] {
+            core.step(now_ms, 0, true);
+            core.serve(u32::MAX);
+            assert_eq!(line(&mut core, alfa, "hi"), "X Alfa: hi", "{now_ms}");
+        }
+        assert_eq!(core.render_count(), renders, "a new frame renders no format");
     }
 }

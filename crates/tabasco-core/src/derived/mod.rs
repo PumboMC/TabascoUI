@@ -3,7 +3,9 @@
 //! its first case that holds by the values and permissions of a player.
 //! Frames, sides of expressions and the texts of a condition are templates
 //! like any other: the values in them are watched and asked with the text
-//! that shows them, and the text waits for them as for its own.
+//! that shows them, and the text waits for them as for its own. Where a
+//! text stands still, an animation faster than the place allows shows its
+//! rest text.
 
 pub mod animation;
 pub mod condition;
@@ -41,6 +43,16 @@ pub struct Needs {
     pub animations: BTreeSet<String>,
     /// The conditions it shows.
     pub conditions: BTreeSet<String>,
+    /// The animations that show their rest text in it.
+    resting: BTreeSet<String>,
+}
+
+/// When a text is rendered and how much of its motion shows: an animation
+/// faster than `still_below_ms` shows its rest text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moment {
+    pub now_ms: u64,
+    pub still_below_ms: u64,
 }
 
 impl Needs {
@@ -52,23 +64,34 @@ impl Needs {
 }
 
 impl Derived {
-    /// What the renders of `template` need. Its own values are quiet when
-    /// `quiet` is set; `{prefix}`, `{suffix}` and permissions always are.
-    pub fn needs(&self, template: &Template, quiet: bool, needs: &mut Needs) {
+    /// What the renders of `template` need where animations faster than
+    /// `still_below_ms` stand still: such an animation needs only its rest
+    /// text. Its own values are quiet when `quiet` is set; `{prefix}`,
+    /// `{suffix}` and permissions always are.
+    pub fn needs(&self, template: &Template, quiet: bool, still_below_ms: u64, needs: &mut Needs) {
         template.placeholders().for_each(|p| needs.add(p, quiet));
         template.soft().for_each(|p| needs.add(p, true));
         for reference in template.references() {
             match reference {
-                Reference::Animation(name) if needs.animations.insert(name.to_string()) => {
-                    for text in self.animations.get(name).into_iter().flat_map(Animation::texts) {
-                        self.needs(text, quiet, needs);
+                Reference::Animation(name) => match self.animations.get(name) {
+                    Some(animation) if animation.interval_ms() < still_below_ms => {
+                        if needs.resting.insert(name.to_string()) {
+                            self.needs(animation.rest(), quiet, still_below_ms, needs);
+                        }
                     }
-                }
+                    animation => {
+                        if needs.animations.insert(name.to_string()) {
+                            for text in animation.into_iter().flat_map(Animation::texts) {
+                                self.needs(text, quiet, still_below_ms, needs);
+                            }
+                        }
+                    }
+                },
                 Reference::Condition(name) if needs.conditions.insert(name.to_string()) => {
                     let Some(condition) = self.conditions.get(name) else { continue };
                     condition.permissions().for_each(|node| needs.add(&values::permission(node), true));
                     for text in condition.texts() {
-                        self.needs(text, quiet, needs);
+                        self.needs(text, quiet, still_below_ms, needs);
                     }
                 }
                 _ => {}
@@ -78,26 +101,28 @@ impl Derived {
 
     /// `template` filled for one render, or `None` while a value is pending:
     /// `value` tells what is known of a placeholder, an animation shows its
-    /// frame of `now_ms`, a condition the text of its outcome.
+    /// frame at `at`, or its rest text where it stands still, a condition the
+    /// text of its outcome.
     pub fn fill(
         &self,
         template: &Template,
         slots: &[(&str, &str)],
         keep: bool,
-        now_ms: u64,
+        at: Moment,
         value: &dyn Fn(&Placeholder) -> Fill,
     ) -> Option<String> {
-        let shown = |text: &Template| self.fill(text, slots, keep, now_ms, value).map_or(Fill::Pending, Fill::Value);
+        let shown = |text: &Template| self.fill(text, slots, keep, at, value).map_or(Fill::Pending, Fill::Value);
         template.fill(slots, keep, |ask| match ask {
             Ask::Value(placeholder) => value(placeholder),
             Ask::Animation(name) => match self.animations.get(name) {
+                Some(animation) if animation.interval_ms() < at.still_below_ms => shown(animation.rest()),
                 Some(animation) => {
                     self.shown.set(self.shown.get() | animation.bit());
-                    shown(animation.frame(now_ms))
+                    shown(animation.frame(at.now_ms))
                 }
                 None => Fill::Unresolved,
             },
-            Ask::Condition(name) => match self.pick(name, slots, keep, now_ms, value) {
+            Ask::Condition(name) => match self.pick(name, slots, keep, at, value) {
                 Some((condition, picked)) => condition.text(picked).map_or(Fill::Pending, shown),
                 None => Fill::Unresolved,
             },
@@ -112,11 +137,11 @@ impl Derived {
         name: &str,
         slots: &[(&str, &str)],
         keep: bool,
-        now_ms: u64,
+        at: Moment,
         value: &dyn Fn(&Placeholder) -> Fill,
     ) -> Option<(&Condition, Picked)> {
         let side = |text: &Template| {
-            let markup = self.fill(text, slots, keep, now_ms, value)?;
+            let markup = self.fill(text, slots, keep, at, value)?;
             Some(pumbo_text::parse_mini(&markup).plain_text().trim().to_string())
         };
         let allowed = |node: &str| match value(&values::permission(node)) {
@@ -136,10 +161,10 @@ impl Derived {
         name: &str,
         slots: &[(&str, &str)],
         keep: bool,
-        now_ms: u64,
+        at: Moment,
         value: &dyn Fn(&Placeholder) -> Fill,
     ) -> Option<Option<bool>> {
-        Some(match self.pick(name, slots, keep, now_ms, value)?.1 {
+        Some(match self.pick(name, slots, keep, at, value)?.1 {
             Picked::Pending => None,
             Picked::Case(_) => Some(true),
             Picked::Else => Some(false),

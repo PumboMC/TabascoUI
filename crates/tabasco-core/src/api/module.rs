@@ -15,6 +15,11 @@ use super::view::{Kind, Object, ObjectKey, Scope};
 /// A text a module watches, by a number the module picks.
 pub type SlotId = u32;
 
+/// Animations play at their own pace.
+pub const PLAY: u64 = 0;
+/// Every animation shows its rest text.
+pub const STILL: u64 = u64::MAX;
+
 pub trait Module: Debug {
     /// The file of the module next to `config.toml` (`tablist.toml`); its tree
     /// comes in [`ModuleIn::Configure`].
@@ -52,6 +57,13 @@ pub trait Module: Debug {
     /// of `conditions.toml`, checked before anything changes.
     fn when(&self, _section: &Value) -> Vec<(String, String)> {
         Vec::new()
+    }
+
+    /// An animation faster than this, in milliseconds, shows its rest text
+    /// in the text at `key` of [`Module::templates`]: [`PLAY`] for none,
+    /// [`STILL`] for every one. The module watches the text the same way.
+    fn still_below_ms(&self, _key: &str) -> u64 {
+        PLAY
     }
 
     /// The kind of object a player may hide with `/ui toggle`. While he hides
@@ -125,13 +137,16 @@ pub enum ModuleOut {
     /// Render `template` for `scope`, with `args` in its slots (`{name}`); the
     /// text comes back as [`ModuleIn::Rendered`], again whenever a value in it
     /// changes. A `quiet` watch writes no line about a placeholder nobody
-    /// answers (a value that orders the list, not one that is shown).
+    /// answers (a value that orders the list, not one that is shown). An
+    /// animation faster than `still_below_ms` shows its rest text and asks
+    /// for no render with its frames.
     Watch {
         slot: SlotId,
         template: String,
         scope: Scope,
         args: Vec<(String, String)>,
         quiet: bool,
+        still_below_ms: u64,
     },
     /// Choose a variant by `when`: names of conditions,
     /// top first; an empty name always holds. The answer comes as

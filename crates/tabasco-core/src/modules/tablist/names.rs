@@ -3,7 +3,7 @@
 //! brings it to the world of the player, and again after a world change.
 
 use super::{NAME, Tablist};
-use crate::api::{ModuleOut, Object, ObjectKey, PlayerId, Scope};
+use crate::api::{ModuleOut, Object, ObjectKey, PLAY, PlayerId, Scope};
 
 impl Tablist {
     /// Watches the name of `id`; an empty `name` gives the plain one back.
@@ -16,7 +16,8 @@ impl Tablist {
             return;
         }
         let args = vec![("name".to_string(), seen.name.clone())];
-        out.push(ModuleOut::Watch { slot: NAME, template: self.config.name.clone(), scope, args, quiet: false });
+        let template = self.config.name.clone();
+        out.push(ModuleOut::Watch { slot: NAME, template, scope, args, quiet: false, still_below_ms: PLAY });
     }
 
     /// The name of `id` as rendered last; the plain one in a disabled world.

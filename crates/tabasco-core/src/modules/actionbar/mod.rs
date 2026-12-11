@@ -12,7 +12,9 @@ use serde_json::Value;
 
 pub use self::config::{ActionbarConfig, Bar};
 use crate::api::config::{Problem, read_tree, schema_of};
-use crate::api::{Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
+use crate::api::{
+    Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PLAY, PlayerChange, PlayerId, Scope, SlotId, Text,
+};
 
 const FILE: &str = "actionbar.toml";
 /// The slot of the choice of a bar; the text of bar `b` is slot `b + 1`.
@@ -125,6 +127,7 @@ impl Actionbar {
                 scope: Scope::Global,
                 args: Vec::new(),
                 quiet: false,
+                still_below_ms: PLAY,
             });
         }
         self.show(Scope::Global, out);

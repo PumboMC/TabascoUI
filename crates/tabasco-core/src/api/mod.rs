@@ -8,7 +8,7 @@ pub mod text;
 pub mod values;
 pub mod view;
 
-pub use module::{Module, ModuleIn, ModuleOut, PlayerChange, SlotId};
+pub use module::{Module, ModuleIn, ModuleOut, PLAY, PlayerChange, STILL, SlotId};
 pub use player::{Edition, GameMode, Player, PlayerEvent, PlayerId};
 pub use step::Step;
 pub use text::{Text, TextError};

@@ -13,7 +13,9 @@ use serde_json::Value;
 pub use self::config::{Board, ScoreboardConfig};
 use crate::api::config::{Problem, read_tree, schema_of};
 use crate::api::view::MAX_LINES;
-use crate::api::{Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
+use crate::api::{
+    Kind, Module, ModuleIn, ModuleOut, Object, ObjectKey, PLAY, PlayerChange, PlayerId, Scope, SlotId, Text,
+};
 
 const FILE: &str = "scoreboard.toml";
 /// The slot of the choice of a board; the texts of board `b` start at `(b + 1) << 16`.
@@ -136,7 +138,8 @@ impl Scoreboard {
             let lines = board.lines.iter().enumerate().map(|(i, line)| (Some(i), line));
             for (line, template) in std::iter::once((None, &board.title)).chain(lines) {
                 let (slot, template) = (slot(b, line), template.clone());
-                out.push(ModuleOut::Watch { slot, template, scope: Scope::Global, args: Vec::new(), quiet: false });
+                let (scope, args) = (Scope::Global, Vec::new());
+                out.push(ModuleOut::Watch { slot, template, scope, args, quiet: false, still_below_ms: PLAY });
             }
         }
         self.show_all(out);

@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 
 use pumbo_text::NamedColor;
 use pumbo_text::template::escape_mini;
-use tabasco_core::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, Tag, Text};
+use tabasco_core::api::{
+    Module, ModuleIn, ModuleOut, Object, ObjectKey, PLAY, PlayerChange, PlayerId, Scope, Tag, Text,
+};
 
 pub const NETHER: &str = "minecraft:the_nether";
 
@@ -105,6 +107,7 @@ impl Probe {
                 template: "&7[{world}] {name} %player_ping% %pumboperms_prefix%".into(),
                 scope: Scope::Target(*id),
                 args,
+                still_below_ms: PLAY,
             });
         }
         out.extend(put.into_iter().map(|(object, scope)| ModuleOut::Put { object, scope }));

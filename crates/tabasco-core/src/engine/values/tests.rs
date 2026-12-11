@@ -23,6 +23,7 @@ impl Module for Watcher {
                 scope: Scope::Target(*id),
                 args: Vec::new(),
                 quiet: false,
+                still_below_ms: PLAY,
             }),
             ModuleIn::Player(PlayerChange::GameMode { id, .. }) => {
                 out.push(ModuleOut::Unwatch { slot: 1, scope: Scope::Target(*id) })

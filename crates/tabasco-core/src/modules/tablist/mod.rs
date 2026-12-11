@@ -15,7 +15,7 @@ use serde_json::Value;
 pub use self::config::{Design, TablistConfig};
 use crate::api::config::{Problem, read_tree, schema_of};
 use crate::api::text::MAX_BYTES;
-use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PlayerChange, PlayerId, Scope, SlotId, Text};
+use crate::api::{Module, ModuleIn, ModuleOut, Object, ObjectKey, PLAY, PlayerChange, PlayerId, Scope, SlotId, Text};
 
 const FILE: &str = "tablist.toml";
 /// Between two lines of the header or the footer.
@@ -289,6 +289,7 @@ impl Tablist {
                 template: line.clone(),
                 scope: Scope::Global,
                 args: Vec::new(),
+                still_below_ms: PLAY,
             })
             .collect();
         out.extend(watches);
