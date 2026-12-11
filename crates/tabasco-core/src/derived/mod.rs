@@ -60,8 +60,8 @@ impl Derived {
         for reference in template.references() {
             match reference {
                 Reference::Animation(name) if needs.animations.insert(name.to_string()) => {
-                    for frame in self.animations.get(name).into_iter().flat_map(Animation::frames) {
-                        self.needs(frame, quiet, needs);
+                    for text in self.animations.get(name).into_iter().flat_map(Animation::texts) {
+                        self.needs(text, quiet, needs);
                     }
                 }
                 Reference::Condition(name) if needs.conditions.insert(name.to_string()) => {
@@ -93,7 +93,7 @@ impl Derived {
             Ask::Animation(name) => match self.animations.get(name) {
                 Some(animation) => {
                     self.shown.set(self.shown.get() | animation.bit());
-                    animation.frame(now_ms).map_or(Fill::Unresolved, shown)
+                    shown(animation.frame(now_ms))
                 }
                 None => Fill::Unresolved,
             },
@@ -171,7 +171,7 @@ impl Derived {
     /// The references of the texts of an animation or a condition.
     fn edges(&self, from: Reference<'_>) -> Vec<Reference<'_>> {
         let texts: Vec<&Template> = match from {
-            Reference::Animation(name) => self.animations.get(name).into_iter().flat_map(Animation::frames).collect(),
+            Reference::Animation(name) => self.animations.get(name).into_iter().flat_map(Animation::texts).collect(),
             Reference::Condition(name) => self.conditions.get(name).into_iter().flat_map(Condition::texts).collect(),
             Reference::Image(_) => Vec::new(),
         };

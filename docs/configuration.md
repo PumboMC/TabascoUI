@@ -213,11 +213,21 @@ Each table is an animation. Use it as `%animation:<name>%`.
 | --- | --- | --- |
 | `interval-ms` | `1000` | How long one frame shows, in ms. At least 50. |
 | `frames` | none | The texts, shown in turn. |
+| `pause-ms` | `0` | How long `rest` shows after the last frame, in ms, before the first frame comes again. |
+| `rest` | the first frame | The text while the animation stands, in its pause. |
+
+- `{1..9}` in a frame makes one frame for each number. `{9..1}` counts down, `{01..12}` keeps the zeros. One range in a frame, at most 256 numbers.
 
 ```toml
 [welcome]
 interval-ms = 400
 frames = ["&6Welcome", "&eWelcome", "&fWelcome"]
+
+[shine]
+interval-ms = 80
+frames = ["<img:shine{1..9}>"]
+pause-ms = 2000
+rest = "<img:badge>"
 ```
 
 ## conditions.toml

@@ -15,8 +15,8 @@ pub use compile::{Compiled, compile, compile_with};
 pub use pumbo_text::template::Placeholder;
 pub use render::Fill;
 
-/// A compiled template.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A compiled template; the default one is empty.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Template {
     parts: Vec<Part>,
 }

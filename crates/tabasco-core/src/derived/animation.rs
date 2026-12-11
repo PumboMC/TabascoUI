@@ -1,5 +1,7 @@
 //! `animations.toml`: texts shown in turn. The frame is the time divided by
 //! the interval, so every player sees the same frame, whenever he joined.
+//! After the last frame an animation may rest for a while, showing its rest
+//! text, before it starts again.
 
 use std::collections::BTreeMap;
 
@@ -12,19 +14,27 @@ use crate::template::Template;
 
 pub const FILE: &str = "animations.toml";
 
+/// The frames one range `{a..b}` makes at most.
+const MAX_FRAMES: u64 = 256;
+
 /// An animation, compiled.
 #[derive(Debug, Clone)]
 pub struct Animation {
     interval_ms: u64,
     frames: Vec<Template>,
+    /// The text while it stands: in its pause.
+    rest: Template,
+    /// How long it rests after the last frame.
+    pause_ms: u64,
     /// Its bit in the animations a render showed; the 64th bit stands for
     /// every animation from the 64th on.
     bit: u64,
 }
 
 impl Animation {
-    pub fn frames(&self) -> impl Iterator<Item = &Template> {
-        self.frames.iter()
+    /// Every text it shows: the frames, then the rest text.
+    pub fn texts(&self) -> impl Iterator<Item = &Template> {
+        self.frames.iter().chain([&self.rest])
     }
 
     pub fn interval_ms(&self) -> u64 {
@@ -35,15 +45,18 @@ impl Animation {
         self.bit
     }
 
-    /// The number of the frame shown at `now_ms`.
+    /// The number of the frame shown at `now_ms`; the number after the last
+    /// frame while it rests.
     pub fn index(&self, now_ms: u64) -> usize {
         let frames = u64::try_from(self.frames.len()).unwrap_or(u64::MAX).max(1);
-        usize::try_from(now_ms / self.interval_ms.max(1) % frames).unwrap_or(0)
+        let run = frames.saturating_mul(self.interval_ms.max(1));
+        let at = now_ms % run.saturating_add(self.pause_ms);
+        usize::try_from(if at < run { at / self.interval_ms.max(1) } else { frames }).unwrap_or(0)
     }
 
-    /// The frame shown at `now_ms`.
-    pub fn frame(&self, now_ms: u64) -> Option<&Template> {
-        self.frames.get(self.index(now_ms))
+    /// The text shown at `now_ms`: a frame, or the rest text while it rests.
+    pub fn frame(&self, now_ms: u64) -> &Template {
+        self.frames.get(self.index(now_ms)).unwrap_or(&self.rest)
     }
 }
 
@@ -68,16 +81,59 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
         if config.frames.is_empty() {
             problems.push(error(format!("{name}.frames"), "an animation needs at least one frame".into()));
         }
-        let frames = config.frames.iter().enumerate();
-        let frames = frames
-            .filter_map(|(i, frame)| meaning::template(FILE, &format!("{name}.frames[{i}]"), frame, names, problems))
-            .collect();
-        out.insert(name, Animation { interval_ms: u64::from(config.interval_ms), frames, bit: 0 });
+        let mut frames = Vec::new();
+        for (i, written) in config.frames.iter().enumerate() {
+            let key = format!("{name}.frames[{i}]");
+            match range(written) {
+                Ok(texts) => {
+                    // A range makes frames alike: each of their problems once.
+                    let mut found = Vec::new();
+                    frames
+                        .extend(texts.iter().filter_map(|text| meaning::template(FILE, &key, text, names, &mut found)));
+                    found.dedup();
+                    problems.extend(found);
+                }
+                Err(why) => problems.push(error(key, why)),
+            }
+        }
+        let rest = config
+            .rest
+            .as_deref()
+            .and_then(|rest| meaning::template(FILE, &format!("{name}.rest"), rest, names, problems));
+        let rest = rest.or_else(|| frames.first().cloned()).unwrap_or_default();
+        let (interval_ms, pause_ms) = (u64::from(config.interval_ms), u64::from(config.pause_ms));
+        out.insert(name, Animation { interval_ms, frames, rest, pause_ms, bit: 0 });
     }
     for (i, animation) in out.values_mut().enumerate() {
         animation.bit = 1 << i.min(63);
     }
     out
+}
+
+/// The frames `frame` stands for: one for each number of its range `{a..b}`,
+/// up or down, or the text alone without one. A side of more than one digit
+/// that starts with `0` makes every number as wide as the wider side.
+fn range(frame: &str) -> Result<Vec<String>, String> {
+    let mut found = frame.match_indices('{').filter_map(|(at, _)| {
+        let (inside, _) = frame.get(at + 1..)?.split_once('}')?;
+        let (from, to) = inside.split_once("..")?;
+        let digits = |side: &str| !side.is_empty() && side.bytes().all(|b| b.is_ascii_digit());
+        (digits(from) && digits(to)).then(|| (at, at + inside.len() + 2, from, to))
+    });
+    let Some((start, end, from, to)) = found.next() else { return Ok(vec![frame.to_string()]) };
+    if found.next().is_some() {
+        return Err("one range `{a..b}` in a frame at most".into());
+    }
+    let too_many = format!("{{{from}..{to}}} makes more than {MAX_FRAMES} frames");
+    let (Ok(a), Ok(b)) = (from.parse::<u64>(), to.parse::<u64>()) else { return Err(too_many) };
+    if a.abs_diff(b) >= MAX_FRAMES {
+        return Err(too_many);
+    }
+    let zeros = [from, to].iter().any(|side| side.len() > 1 && side.starts_with('0'));
+    let width = if zeros { from.len().max(to.len()) } else { 0 };
+    let numbers: Vec<u64> = if a <= b { (a..=b).collect() } else { (b..=a).rev().collect() };
+    let (before, after) = (frame.get(..start).unwrap_or_default(), frame.get(end..).unwrap_or_default());
+    Ok(numbers.into_iter().map(|n| format!("{before}{n:0width$}{after}")).collect())
 }
 
 #[cfg(test)]
@@ -94,10 +150,18 @@ mod tests {
 
     /// The tablist module with a header of one line and `animations.toml`.
     fn commit(header: &str, animations: &str) -> Result<Core, Vec<Problem>> {
+        commit_with_images(header, animations, &[])
+    }
+
+    /// The same with the images `images` and the address of a pack.
+    fn commit_with_images(header: &str, animations: &str, images: &[&str]) -> Result<Core, Vec<Problem>> {
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         let tablist = format!("header = [\"{header}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
-        let files = [("tablist.toml".to_string(), tablist), ("animations.toml".to_string(), animations.to_string())];
-        core.commit(Candidate::from_texts(files)).map(|_| core)
+        let config = "[resource-pack]\nurl = \"https://example.com/tabasco.zip\"\n";
+        let files = [("tablist.toml", tablist.as_str()), ("animations.toml", animations), ("config.toml", config)];
+        let candidate = Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))
+            .with_images(images.iter().map(|name| name.to_string()));
+        core.commit(candidate).map(|_| core)
     }
 
     fn join(core: &mut Core, name: &str) {
@@ -127,6 +191,19 @@ mod tests {
 
     fn seen(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
         pairs.iter().map(|(nick, header)| (nick.to_string(), header.to_string())).collect()
+    }
+
+    /// The header Alfa has at each of `times`: the last one sent stays until another comes.
+    fn shown_at(core: &mut Core, times: &[u64]) -> Vec<String> {
+        let mut last = String::new();
+        let mut out = Vec::new();
+        for now_ms in times {
+            if let Some(header) = headers(core, *now_ms).remove("Alfa") {
+                last = header;
+            }
+            out.push(last.clone());
+        }
+        out
     }
 
     const WAVE: &str = "[wave]\ninterval-ms = 200\nframes = [\"A\", \"B\", \"C\"]\n";
@@ -199,5 +276,52 @@ mod tests {
         assert_eq!(keys, ["a.frames[1]", "b.interval-ms", "c.frames", "d", "e"], "{found:?}");
         assert!(found.iter().all(|(file, _)| file == "animations.toml"), "{found:?}");
         assert!(commit("%animation:wave%", WAVE).is_ok());
+    }
+
+    /// The keys of errors.
+    fn keys(found: Vec<(String, String)>) -> Vec<String> {
+        found.into_iter().map(|(_, key)| key).collect()
+    }
+
+    #[test]
+    fn pause_shows_rest_between_runs() {
+        let badge = "[badge_owner]\ninterval-ms = 80\nframes = [\"<img:owner_shine{1..9}>\"]\npause-ms = 2160\n\
+                     rest = \"<img:owner>\"\n";
+        let images: Vec<String> =
+            std::iter::once("owner".to_string()).chain((1..=9).map(|i| format!("owner_shine{i}"))).collect();
+        let images: Vec<&str> = images.iter().map(String::as_str).collect();
+        let mut core = commit_with_images("%animation:badge_owner%", badge, &images).expect("good files");
+        join(&mut core, "Alfa");
+        // The images take the characters from U+E000 in the order of their names, `owner` first.
+        let glyph = |n: u32| char::from_u32(0xE000 + n).map(String::from).unwrap_or_default();
+        let shown = shown_at(&mut core, &[0, 640, 720, 2_879, 2_880]);
+        assert_eq!(shown, [glyph(1), glyph(9), glyph(0), glyph(0), glyph(1)]);
+    }
+
+    #[test]
+    fn range_makes_a_frame_for_each_number() {
+        let numbered = |from: u32, to: u32, frame: &dyn Fn(u32) -> String| (from..=to).map(frame).collect::<Vec<_>>();
+        assert_eq!(super::range("<img:a{1..9}>"), Ok(numbered(1, 9, &|i| format!("<img:a{i}>"))));
+        assert_eq!(super::range("{01..09}"), Ok(numbered(1, 9, &|i| format!("0{i}"))));
+        assert_eq!(super::range("x{9..7}"), Ok(vec!["x9".to_string(), "x8".into(), "x7".into()]));
+        assert_eq!(super::range("{0..10}"), Ok(numbered(0, 10, &|i| i.to_string())));
+        assert_eq!(super::range("{8..012}"), Ok(numbered(8, 12, &|i| format!("{i:03}"))));
+        assert_eq!(super::range("{a..b} {1.9} {name}"), Ok(vec!["{a..b} {1.9} {name}".to_string()]));
+        assert_eq!(super::range("{1..256}").map(|frames| frames.len()), Ok(256));
+        // More than 256 numbers, or two ranges in one frame, is an error of that frame.
+        let file = "[a]\nframes = [\"x\", \"{1..257}\"]\n[b]\nframes = [\"{1..2}{3..4}\"]\n";
+        assert_eq!(keys(errors(commit("ok", file))), ["a.frames[1]", "b.frames[0]"]);
+        // Outside the frames a range is text.
+        let mut core = commit("{1..3} %animation:n%", "[n]\nframes = [\"{1..3}\"]\n").expect("good files");
+        join(&mut core, "Alfa");
+        assert_eq!(shown_at(&mut core, &[0, 1_000, 2_000]), ["{1..3} 1", "{1..3} 2", "{1..3} 3"]);
+    }
+
+    #[test]
+    fn rest_is_the_first_frame_without_one() {
+        let file = "[wave]\ninterval-ms = 100\nframes = [\"A\", \"B\"]\npause-ms = 1000\n";
+        let mut core = commit("%animation:wave%", file).expect("good files");
+        join(&mut core, "Alfa");
+        assert_eq!(shown_at(&mut core, &[0, 100, 200, 1_199, 1_200, 1_300]), ["A", "B", "A", "A", "A", "B"]);
     }
 }
