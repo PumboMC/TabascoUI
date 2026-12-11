@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use tabasco_core::config::schema;
-use tabasco_core::config::types::{AnimationConfig, ConditionConfig};
+use tabasco_core::config::types::{AnimationConfig, Case, ConditionConfig};
 use tabasco_core::modules::actionbar::{ActionbarConfig, Bar};
 use tabasco_core::modules::chat::{ChatConfig, Format, Mentions};
 use tabasco_core::modules::nametags::NametagsConfig;
@@ -30,7 +30,7 @@ fn docs_name_every_command_and_key() {
         schema::keys(&schema::settings()).into_iter().filter(|k| !k.table).map(|k| k.path).collect();
     // The keys of `tablist.toml` and one of its designs, of `nametags.toml`, of `scoreboard.toml` and one of its
     // boards, of `actionbar.toml` and one of its bars, of `chat.toml` with one of its formats and its mentions, of
-    // one animation and of one condition.
+    // one animation and of one condition with one of its cases.
     let files = [
         serde_json::to_value(TablistConfig::default()),
         serde_json::to_value(Design::default()),
@@ -44,6 +44,7 @@ fn docs_name_every_command_and_key() {
         serde_json::to_value(Mentions::default()),
         serde_json::to_value(AnimationConfig::default()),
         serde_json::to_value(ConditionConfig::default()),
+        serde_json::to_value(Case::default()),
     ];
     for file in files.into_iter().flatten() {
         keys.extend(file.as_object().into_iter().flat_map(|o| o.keys().cloned()));

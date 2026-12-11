@@ -201,7 +201,8 @@ impl Default for AnimationConfig {
 }
 
 /// A condition of `conditions.toml`: expressions about values and
-/// permissions, and a text for each outcome.
+/// permissions, and a text for each outcome. A table takes `all`, `any`,
+/// `yes` and `no`, or `cases` and `else`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ConditionConfig {
@@ -213,6 +214,36 @@ pub struct ConditionConfig {
     pub yes: String,
     /// The text while it does not.
     pub no: String,
+    /// Outcomes checked from the top: the first case whose `if` holds shows its text.
+    pub cases: Vec<Case>,
+    /// The text while no case holds.
+    #[serde(rename = "else")]
+    pub otherwise: String,
+}
+
+/// A case of a condition.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct Case {
+    /// One expression, or a list of expressions that all have to hold.
+    #[serde(rename = "if")]
+    pub when: OneOrMany,
+    /// The text while this case is the first one that holds.
+    pub show: String,
+}
+
+/// One text, or a list of texts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged, expecting = "a text or a list of texts")]
+pub enum OneOrMany {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Default for OneOrMany {
+    fn default() -> Self {
+        OneOrMany::Many(Vec::new())
+    }
 }
 
 impl Placeholders {

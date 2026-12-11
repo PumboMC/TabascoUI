@@ -66,7 +66,10 @@ pub fn read_tree<T: DeserializeOwned + Serialize + Default + JsonSchema>(file: &
         Ok(Value::Object(map)) => map.into_iter().map(|(key, _)| key).collect(),
         _ => BTreeSet::new(),
     };
-    let named: BTreeSet<String> = problems.iter().map(|p| p.key.clone()).collect();
+    let mut shared = Vec::new();
+    shared_under_last(&schema, &schema, tree, "", &mut shared);
+    let named: BTreeSet<String> =
+        problems.iter().map(|p| p.key.clone()).chain(shared.iter().map(|(k, _)| k.clone())).collect();
     for key in unknown.into_iter().filter(|key| !named.contains(key)) {
         let last = key.rsplit('.').next().unwrap_or(&key).to_string();
         let message = if let Some((_, new)) = RENAMED.iter().find(|(old, _)| *old == key) {
@@ -80,10 +83,7 @@ pub fn read_tree<T: DeserializeOwned + Serialize + Default + JsonSchema>(file: &
         };
         problems.push(problem(key, message, true));
     }
-    for (key, list) in shared_under_last(tree, &top) {
-        let message = format!(
-            "this stands under the last [[{list}]] and belongs to it; for the whole file it goes to the top, before the first table"
-        );
+    for (key, message) in shared {
         problems.push(problem(key, message, true));
     }
     match read {
@@ -158,29 +158,45 @@ fn placeholder(key: &str) -> bool {
     name.contains('_') && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-/// Keys of the file that a list of tables took: TOML puts a key written after
-/// `[[designs]]` into the last design, so `footer` meant for the file is gone
-/// from the top.
-fn shared_under_last(tree: &Value, top: &BTreeSet<String>) -> Vec<(String, String)> {
-    let Value::Object(map) = tree else { return Vec::new() };
-    let mut out = Vec::new();
-    for (list, value) in map {
+/// Keys that a list of tables took from the table around it, each with a
+/// hint: TOML puts a key written after `[[designs]]` into the last design, so
+/// `footer` meant for the file is gone from the top, and `else` written after
+/// the last `[[ping.cases]]` is gone from `[ping]`. `node` describes the
+/// table `tree` at `at`.
+fn shared_under_last(schema: &Value, node: &Value, tree: &Value, at: &str, out: &mut Vec<(String, String)>) {
+    let Value::Object(map) = tree else { return };
+    let own = resolve(schema, node).get("properties").and_then(Value::as_object);
+    for (name, value) in map {
+        let path = if at.is_empty() { name.clone() } else { format!("{at}.{name}") };
+        if value.is_object() {
+            if let Some(inner) = super::schema::child(schema, node, name) {
+                shared_under_last(schema, inner, value, &path, out);
+            }
+            continue;
+        }
         let Some(items) = value.as_array().filter(|items| items.iter().all(Value::is_object)) else { continue };
         let Some(Value::Object(last)) = items.last() else { continue };
-        for key in last.keys().filter(|key| top.contains(*key) && !map.contains_key(*key)) {
-            out.push((format!("{list}[{}].{key}", items.len() - 1), list.clone()));
+        let place = if at.is_empty() {
+            "for the whole file it goes to the top, before the first table".to_string()
+        } else {
+            format!("for [{at}] it goes above the first [[{path}]]")
+        };
+        for key in last.keys().filter(|key| own.is_some_and(|own| own.contains_key(*key)) && !map.contains_key(*key)) {
+            let message = format!("this stands under the last [[{path}]] and belongs to it; {place}");
+            out.push((format!("{path}[{}].{key}", items.len() - 1), message));
         }
     }
-    out
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use schemars::JsonSchema;
     use serde::{Deserialize, Serialize};
 
     use super::*;
-    use crate::config::types::Settings;
+    use crate::config::types::{ConditionConfig, Settings};
 
     #[derive(Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
     #[serde(default)]
@@ -285,6 +301,18 @@ mod tests {
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert_eq!(warnings[0].key, "designs[0].footer");
         assert!(warnings[0].message.contains("[[designs]]"), "{}", warnings[0].message);
+    }
+
+    #[test]
+    fn key_under_the_last_case_gets_a_hint() {
+        let text = "[ping]\n\n[[ping.cases]]\nif = \"%tabasco_ping% < 80\"\nshow = \"&a\"\n\n\
+                    [[ping.cases]]\nif = \"%tabasco_ping% < 200\"\nshow = \"&e\"\nelse = \"&c\"\n";
+        let (conditions, warnings) = warnings(read::<BTreeMap<String, ConditionConfig>>("conditions.toml", text));
+        let ping = conditions.get("ping").map(|c| (c.cases.len(), c.otherwise.as_str()));
+        assert_eq!(ping, Some((2, "")), "`else` went to the last case");
+        assert_eq!(warnings.iter().map(|w| w.key.as_str()).collect::<Vec<_>>(), ["ping.cases[1].else"]);
+        let message = &warnings[0].message;
+        assert!(message.contains("[[ping.cases]]") && message.contains("[ping]"), "{message}");
     }
 
     #[test]

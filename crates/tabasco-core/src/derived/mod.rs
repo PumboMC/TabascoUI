@@ -1,9 +1,9 @@
 //! Values made of other values. An animation shows its
-//! frames in turn, in step for every player; a condition shows one of two
-//! texts by the values and permissions of a player. Frames, sides of
-//! expressions and the texts of a condition are templates like any other:
-//! the values in them are watched and asked with the text that shows them,
-//! and the text waits for them as for its own.
+//! frames in turn, in step for every player; a condition shows the text of
+//! its first case that holds by the values and permissions of a player.
+//! Frames, sides of expressions and the texts of a condition are templates
+//! like any other: the values in them are watched and asked with the text
+//! that shows them, and the text waits for them as for its own.
 
 pub mod animation;
 pub mod condition;
@@ -15,6 +15,7 @@ use serde_json::Value;
 
 pub use self::animation::Animation;
 pub use self::condition::Condition;
+use self::condition::Picked;
 use crate::api::values::Placeholder;
 use crate::config::meaning::Names;
 use crate::config::read::Problem;
@@ -96,25 +97,24 @@ impl Derived {
                 }
                 None => Fill::Unresolved,
             },
-            Ask::Condition(name) => match (self.conditions.get(name), self.holds(name, slots, keep, now_ms, value)) {
-                (Some(condition), Some(Some(holds))) => shown(condition.text(holds)),
-                (Some(_), Some(None)) => Fill::Pending,
-                _ => Fill::Unresolved,
+            Ask::Condition(name) => match self.pick(name, slots, keep, now_ms, value) {
+                Some((condition, picked)) => condition.text(picked).map_or(Fill::Pending, shown),
+                None => Fill::Unresolved,
             },
         })
     }
 
-    /// Whether condition `name` holds for one render, `Some(None)` while a
-    /// value is pending, `None` without such a condition. The sides of its
-    /// expressions are compared as a player reads them.
-    pub fn holds(
+    /// Condition `name` and its outcome for one render; `None` without such
+    /// a condition. The sides of its expressions are compared as a player
+    /// reads them.
+    fn pick(
         &self,
         name: &str,
         slots: &[(&str, &str)],
         keep: bool,
         now_ms: u64,
         value: &dyn Fn(&Placeholder) -> Fill,
-    ) -> Option<Option<bool>> {
+    ) -> Option<(&Condition, Picked)> {
         let side = |text: &Template| {
             let markup = self.fill(text, slots, keep, now_ms, value)?;
             Some(pumbo_text::parse_mini(&markup).plain_text().trim().to_string())
@@ -124,7 +124,26 @@ impl Derived {
             Fill::Unresolved => Some(false),
             Fill::Pending => None,
         };
-        Some(self.conditions.get(name)?.holds(side, allowed))
+        let condition = self.conditions.get(name)?;
+        Some((condition, condition.pick(side, allowed)))
+    }
+
+    /// Whether condition `name` holds for one render, which is when one of
+    /// its cases does; `Some(None)` while a value is pending, `None` without
+    /// such a condition.
+    pub fn holds(
+        &self,
+        name: &str,
+        slots: &[(&str, &str)],
+        keep: bool,
+        now_ms: u64,
+        value: &dyn Fn(&Placeholder) -> Fill,
+    ) -> Option<Option<bool>> {
+        Some(match self.pick(name, slots, keep, now_ms, value)?.1 {
+            Picked::Pending => None,
+            Picked::Case(_) => Some(true),
+            Picked::Else => Some(false),
+        })
     }
 
     pub fn animation(&self, name: &str) -> Option<&Animation> {

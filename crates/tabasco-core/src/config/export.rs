@@ -117,7 +117,8 @@ mod tests {
     use crate::engine::Core;
 
     /// Something in every file: a key with a colon, a text with a backslash
-    /// and quotes, a design, two boards, a format, an animation and a condition.
+    /// and quotes, a design, two boards, a format, an animation and two
+    /// conditions, one of them with cases.
     const FILES: &[(&str, &str)] = &[
         (
             "config.toml",
@@ -134,7 +135,11 @@ mod tests {
         ),
         ("chat.toml", "[mentions]\nhighlight = \"\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n"),
         ("animations.toml", "[wave]\ninterval-ms = 200\nframes = [\"a\", \"b\"]\n"),
-        ("conditions.toml", "[slow]\nall = [\"%tabasco_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n"),
+        (
+            "conditions.toml",
+            "[slow]\nall = [\"%tabasco_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n\n\
+             [ping]\ncases = [{ if = \"%tabasco_ping% < 80\", show = \"&a\" }, { if = [\"%tabasco_ping% < 200\"], show = \"&e\" }]\nelse = \"&c\"\n",
+        ),
     ];
 
     fn texts() -> Vec<(String, String)> {

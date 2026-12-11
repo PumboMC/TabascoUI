@@ -230,6 +230,10 @@ Each table is a condition. Use it as `%condition:<name>%`, or by its name in `wh
 | `any` | Expressions of which one has to hold. |
 | `yes` | The text while the condition holds. |
 | `no` | The text while it does not. |
+| `cases` | In place of the four keys above: cases checked from the top, each with `if` and `show`. |
+| `if` | One expression of a case, or a list of them that all have to hold. |
+| `show` | The text while its case is the first one that holds. |
+| `else` | The text while no case holds. |
 
 ```toml
 [slow]
