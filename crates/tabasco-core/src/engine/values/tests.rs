@@ -487,3 +487,23 @@ fn frames_of_a_branch_nobody_sees_ask_for_no_render() {
     // Ten frames, each a render for Alfa alone.
     assert_eq!(core.frames(1_000).asked, 10);
 }
+
+#[test]
+fn flowing_gradient_renders_at_each_step() {
+    let tablist = "header = [\"<gradient:#ff0000:#0000ff:flow=2s>Pumbo\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+    core.commit(Candidate::from_texts([("tablist.toml".to_string(), tablist.to_string())])).expect("a good file");
+    join(&mut core, "Alfa", 1);
+    let headers = |core: &mut Core, now_ms: u64| {
+        core.step(now_ms, 0, true);
+        core.serve(u32::MAX).into_iter().filter(|op| matches!(op, Op::HeaderFooter { .. })).count()
+    };
+    assert_eq!(headers(&mut core, 0), 1);
+    // A step is 200 ms: a new header at each one, none between.
+    assert_eq!([200, 250, 400].map(|now_ms| headers(&mut core, now_ms)), [1, 0, 1]);
+    // After a reload to a header that stands, no step looks for gradients any more.
+    let still = "header = [\"Pumbo\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+    core.commit(Candidate::from_texts([("tablist.toml".to_string(), still.to_string())])).expect("a good file");
+    assert_eq!(headers(&mut core, 600), 1);
+    assert!(!core.moving.get());
+}

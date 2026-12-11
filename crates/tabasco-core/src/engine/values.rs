@@ -13,6 +13,7 @@ use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{Kind, ModuleIn, PLAY, PlayerId, Scope, SlotId, Text};
 use crate::derived::{Moment, Needs};
 use crate::template::{Fill, Template, compile};
+use crate::text::motion::{self, Motion};
 use crate::values::{self, Key, Known, portion};
 
 /// A question without an answer this long is lost and its values may go out again.
@@ -41,6 +42,9 @@ pub struct Watched {
     /// frame of another animation (one in a branch the player does not see)
     /// asks for no render there.
     shown: std::cell::RefCell<std::collections::BTreeMap<Scope, u64>>,
+    /// The gradients that moved in the last render in each scope: a new step
+    /// of one asks for a render there.
+    motions: std::cell::RefCell<std::collections::BTreeMap<Scope, Vec<Motion>>>,
 }
 
 /// What a watch gives back.
@@ -113,15 +117,28 @@ impl Core {
         self.derived.take_shown();
         let given = self.render_of(watch, slot, scope);
         let shown = self.derived.take_shown();
-        let mut frames = watch.shown.borrow_mut();
+        let (mut frames, mut steps) = (watch.shown.borrow_mut(), watch.motions.borrow_mut());
         match given {
-            Some(_) => frames.insert(scope, shown),
-            None => frames.remove(&scope),
-        };
-        given
+            Some((given, moving)) => {
+                frames.insert(scope, shown);
+                if moving.is_empty() {
+                    steps.remove(&scope);
+                } else {
+                    self.moving.set(true);
+                    steps.insert(scope, moving);
+                }
+                Some(given)
+            }
+            None => {
+                frames.remove(&scope);
+                steps.remove(&scope);
+                None
+            }
+        }
     }
 
-    fn render_of(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<ModuleIn> {
+    /// A render or a choice, with the gradients that move in the render.
+    fn render_of(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<(ModuleIn, Vec<Motion>)> {
         let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
         let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, owner(scope))) {
             Some(Known::Value(value)) => Fill::Value(value.clone()),
@@ -137,11 +154,12 @@ impl Core {
                     Some(template) => self.derived.fill(template, &slots, keep, at, &value)?,
                     None => escape_mini(source),
                 };
-                Some(ModuleIn::Rendered { slot, scope, text: Text::new(&markup).ok()? })
+                let (markup, moving) = motion::settle(&markup, at.now_ms, at.still_below_ms);
+                Some((ModuleIn::Rendered { slot, scope, text: Text::new(&markup).ok()? }, moving))
             }
             What::Choice(when) => {
                 let index = self.derived.first(when, &slots, keep, at, &value)?;
-                Some(ModuleIn::Chosen { slot, scope, index })
+                Some((ModuleIn::Chosen { slot, scope, index }, Vec::new()))
             }
         }
     }
@@ -215,8 +233,8 @@ impl Core {
     ) -> Vec<ModuleIn> {
         let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
         let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
-        let shown = Default::default();
-        let mut watch = Watched { what, args, per_viewer, still_below_ms, needs, taken: Vec::new(), shown };
+        let (shown, motions) = Default::default();
+        let mut watch = Watched { what, args, per_viewer, still_below_ms, needs, taken: Vec::new(), shown, motions };
         let mut out = Vec::new();
         for scope in self.renders(at, &watch) {
             self.take(&mut watch, owner(scope));
@@ -284,13 +302,15 @@ impl Core {
     }
 
     /// Texts that show an animation whose frame changed since `before_ms`
-    /// ask for a render, for every player.
+    /// ask for a render, for every player, and so do the renders whose
+    /// gradient took a new step.
     pub(super) fn animate(&mut self, before_ms: u64) {
         let moved = self.derived.moved(before_ms, self.clock_ms);
-        if moved.is_empty() {
+        if moved.is_empty() && !self.moving.get() {
             return;
         }
         let bits = self.derived.moved_bits(before_ms, self.clock_ms);
+        let now_ms = self.clock_ms;
         let mut asked = Vec::new();
         for (at, watch) in &self.watches {
             if watch.needs.animations.iter().any(|name| moved.contains(name.as_str())) {
@@ -298,9 +318,18 @@ impl Core {
                 let shows = |scope: &Scope| frames.get(scope).is_none_or(|shown| shown & bits != 0);
                 asked.extend(self.renders(*at, watch).into_iter().filter(shows).map(|scope| (*at, scope)));
             }
+            let steps = watch.motions.borrow();
+            let stepped =
+                steps.iter().filter(|(_, moving)| moving.iter().any(|m| m.state(before_ms) != m.state(now_ms)));
+            let stepped = stepped.filter(|(scope, _)| self.renders_in(*at, watch, **scope));
+            asked.extend(stepped.map(|(scope, _)| (*at, *scope)));
         }
+        // A render a frame and a step both asked for is one.
+        let mut seen = BTreeSet::new();
         for (at, scope) in asked {
-            self.ask_frame(at, scope);
+            if seen.insert((at, scope)) {
+                self.ask_frame(at, scope);
+            }
         }
     }
 
@@ -345,6 +374,7 @@ impl Core {
         for watch in self.watches.values_mut() {
             watch.taken.retain(|(key, _)| key.player != Some(id));
             watch.shown.get_mut().remove(&Scope::Viewer(id));
+            watch.motions.get_mut().remove(&Scope::Viewer(id));
         }
         self.values.forget(id);
     }

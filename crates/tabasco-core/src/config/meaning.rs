@@ -70,6 +70,13 @@ pub fn template(file: &str, key: &str, source: &str, names: &Names, problems: &m
             problems.push(problem(format!("there is no {what} `{name}` in {place}"), false));
         }
     }
+    for tag in crate::text::gradient::unread(source) {
+        let message = format!(
+            "{tag} is no gradient: it takes two colors or more, maybe a shift like `0.5`, then maybe `flow=2s`, \
+             or `sweep=0.9s` and maybe `every=2.7s`; a time ends in `ms` or `s`"
+        );
+        problems.push(problem(message, false));
+    }
     Some(compiled.template)
 }
 
@@ -99,8 +106,9 @@ pub fn when(file: &str, key: &str, name: &str, names: &Names, problems: &mut Vec
 }
 
 /// A warning for a text at `key` that goes to many players with each change
-/// when an animation or a placeholder in it changes more often than every
-/// 5 s; an animation faster than `still_below_ms` stands still there.
+/// when an animation, a moving gradient or a placeholder in it changes more
+/// often than every 5 s; an animation or a gradient faster than
+/// `still_below_ms` stands still there.
 pub fn fast(
     file: &str,
     key: &str,
@@ -128,8 +136,8 @@ pub fn fast(
 }
 
 /// A warning for a text at `key` that each player gets on his own when an
-/// animation in it shows a new frame more often than every 250 ms; an
-/// animation faster than `still_below_ms` stands still there.
+/// animation or a gradient in it moves more often than every 250 ms; one
+/// faster than `still_below_ms` stands still there.
 pub fn frames(
     file: &str,
     key: &str,
@@ -150,12 +158,15 @@ pub fn frames(
     }
 }
 
-/// The animations of `needs` that show a new frame more often than every `ms`.
+/// The animations and gradients of `needs` that show a new frame or step
+/// more often than every `ms`.
 fn quicker<'a>(needs: &'a Needs, derived: &'a Derived, ms: u64) -> impl Iterator<Item = String> + 'a {
-    needs.animations.iter().filter_map(move |name| {
+    let animations = needs.animations.iter().filter_map(move |name| {
         let every = derived.animation(name)?.interval_ms();
         (every < ms).then(|| format!("%animation:{name}% every {every} ms"))
-    })
+    });
+    let gradients = needs.motions.iter().filter(move |(_, every)| *every < ms);
+    animations.chain(gradients.map(|(tag, every)| format!("{tag} every {every} ms")))
 }
 
 #[cfg(test)]
@@ -272,6 +283,39 @@ mod tests {
         // A name has the warning of 5 s, which says it already.
         let name = warnings("%animation:blink%{name}", "", "");
         assert!(matches!(name.as_slice(), [one] if one.contains("every 5 s")), "{name:?}");
+    }
+
+    #[test]
+    fn gradient_it_cannot_read_is_a_config_error() {
+        for (written, tag) in [
+            ("<gradient:red:blue:flow=2>Hi", "<gradient:red:blue:flow=2>"),
+            ("<gradient:red:blue:flow=2s:every=1s>Hi", "<gradient:red:blue:flow=2s:every=1s>"),
+            ("<gradient:red:flow=2s>Hi", "<gradient:red:flow=2s>"),
+            ("<hover:show_text:'<gradient:red:blue:sweep=fast>a'>Hi", "<gradient:red:blue:sweep=fast>"),
+        ] {
+            let refused = header(written, &[], "").map(|_| ()).expect_err(written);
+            let errors: Vec<String> =
+                refused.iter().filter(|p| !p.warning).map(|p| format!("{}: {}", p.key, p.message)).collect();
+            let start = format!("header[0]: {tag} is no gradient: ");
+            assert!(matches!(errors.as_slice(), [one] if one.starts_with(&start)), "{written}: {errors:?}");
+        }
+        // Written as text, or with a value that a render fills in, it is no error.
+        for written in ["\\\\<gradient:red:flow=2>Hi", "<gradient:red:blue:%x_y%>Hi"] {
+            assert_eq!(warnings("{name}", written, ""), Vec::<String>::new(), "{written}");
+        }
+    }
+
+    #[test]
+    fn moving_gradient_warns_like_an_animation() {
+        let flow = "<gradient:#ff0000:#0000ff:flow=2s>";
+        let header = warnings("{name}", &format!("{flow}Hi"), "");
+        let named = |w: &String, key: &str| w.starts_with(key) && w.contains(&format!("{flow} every 200 ms"));
+        assert!(
+            matches!(header.as_slice(), [one] if named(one, "header[0]: ") && one.contains("every 250 ms")),
+            "{header:?}"
+        );
+        let name = warnings(&format!("{flow}{{name}}"), "", "");
+        assert!(matches!(name.as_slice(), [one] if named(one, "name: ") && one.contains("every 5 s")), "{name:?}");
     }
 
     /// The warnings of a commit of `files`, as `file: key: message`.

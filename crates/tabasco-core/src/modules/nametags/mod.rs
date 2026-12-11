@@ -372,8 +372,8 @@ mod tests {
     }
 
     /// The prefix of Alfa after a step at each of `times`: the last one sent stays until another comes.
-    fn prefixes(core: &mut Core, times: &[u64]) -> Vec<String> {
-        let mut last = String::new();
+    fn prefix_texts(core: &mut Core, times: &[u64]) -> Vec<Text> {
+        let mut last = None;
         let mut out = Vec::new();
         for now_ms in times {
             core.step(*now_ms, 0, true);
@@ -381,12 +381,16 @@ mod tests {
                 if let Op::TeamCreate { team, tag, .. } | Op::TeamUpdate { team, tag, .. } = op
                     && team == "tb_nalfa"
                 {
-                    last = tag.prefix.plain();
+                    last = Some(tag.prefix);
                 }
             }
-            out.push(last.clone());
+            out.extend(last.clone());
         }
         out
+    }
+
+    fn prefixes(core: &mut Core, times: &[u64]) -> Vec<String> {
+        prefix_texts(core, times).iter().map(Text::plain).collect()
     }
 
     #[test]
@@ -413,5 +417,25 @@ mod tests {
         let (mut core, _) = core_with("prefix = \"%animation:slow%\"\nsuffix = \"\"\n", animations);
         join(&mut core, "Alfa");
         assert_eq!(prefixes(&mut core, &[0, 80, 1_000, 1_080]), ["aR", "aR", "bR", "bR"]);
+    }
+
+    #[test]
+    fn name_tag_keeps_a_fast_gradient_still() {
+        let tag =
+            |time: &str| format!("prefix = \"<gradient:#ff0000:#0000ff:flow={time}>ab</gradient>\"\nsuffix = \"\"\n");
+        let first = |texts: Vec<Text>| -> Vec<Option<u32>> {
+            texts.iter().map(|t| crate::text::gradient::tests::colors(t).first().and_then(|(_, rgb, _)| *rgb)).collect()
+        };
+        // A step of 200 ms stands, and the reload has nothing to say.
+        let (mut core, warnings) = core_with(&tag("2s"), "");
+        assert_eq!(warnings, Vec::<String>::new());
+        join(&mut core, "Alfa");
+        assert_eq!(first(prefix_texts(&mut core, &[0, 1_000, 2_000])), [Some(0xFF0000); 3]);
+        // A step of a second plays, and the reload says what it costs.
+        let (mut core, warnings) = core_with(&tag("10s"), "");
+        let warned = matches!(warnings.as_slice(), [one] if one.starts_with("prefix: ") && one.contains("every 5 s"));
+        assert!(warned, "{warnings:?}");
+        join(&mut core, "Alfa");
+        assert_eq!(first(prefix_texts(&mut core, &[0, 10_000])), [Some(0xFF0000), Some(0x0000FF)]);
     }
 }

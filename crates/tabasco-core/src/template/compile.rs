@@ -6,7 +6,7 @@ use pumbo_text::template::{Segment, Template as Parsed};
 
 use super::{Part, Template, fallback, soft};
 use crate::pack::FONT;
-use crate::text::{codes, split_args, tag_at};
+use crate::text::{codes, motion, split_args, tag_at};
 
 /// A compiled template and what validation reports about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Com
             }
         }
     }
-    Ok(Compiled { template: Template { parts }, warnings })
+    Ok(Compiled { template: Template { parts, motions: motion::motions(source) }, warnings })
 }
 
 /// Characters PumpkinPIE takes in the argument of a placeholder.

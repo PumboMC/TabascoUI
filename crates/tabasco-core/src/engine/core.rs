@@ -58,6 +58,9 @@ pub struct Core {
     pub(super) logged: std::collections::BTreeSet<String>,
     /// Renders of watched templates since the start, for `/ui cpu`.
     pub(super) renders: std::cell::Cell<u64>,
+    /// A render since the last commit showed a moving gradient: each step
+    /// looks for the renders whose gradient took a step.
+    pub(super) moving: std::cell::Cell<bool>,
     /// The section of each module file in the running configuration.
     pub(super) sections: BTreeMap<&'static str, serde_json::Value>,
     /// The line a module made of the chat message in hand.
@@ -102,6 +105,7 @@ impl Core {
             notes: Vec::new(),
             logged: std::collections::BTreeSet::new(),
             renders: std::cell::Cell::new(0),
+            moving: std::cell::Cell::new(false),
             sections: BTreeMap::new(),
             delivered: None,
             rights: Vec::new(),

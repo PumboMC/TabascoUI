@@ -7,6 +7,7 @@ use crate::api::values::{Placeholder, ValueReply, ValueRequest};
 use crate::api::{PLAY, PlayerId, Text};
 use crate::config::types::Settings;
 use crate::derived::{Derived, Moment, Needs};
+use crate::text::motion;
 use crate::values;
 
 /// A text of an admin with its questions for one player.
@@ -52,6 +53,7 @@ impl Parse {
             _ => Fill::Unresolved,
         };
         let markup = derived.fill(&self.template, &[], keep, Moment { now_ms, still_below_ms: PLAY }, &value);
+        let markup = markup.map(|markup| motion::settle(&markup, now_ms, PLAY).0);
         let mut unresolved: Vec<String> = Vec::new();
         for (request, reply) in self.requests.iter().zip(replies) {
             let written = request.placeholder.written();

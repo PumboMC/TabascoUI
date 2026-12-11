@@ -8,6 +8,7 @@
 
 pub mod codes;
 pub mod gradient;
+pub mod motion;
 pub mod rules;
 pub mod uri;
 

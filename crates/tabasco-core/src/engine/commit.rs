@@ -20,6 +20,8 @@ impl Core {
         self.settings = checked.settings;
         self.templates = checked.templates;
         self.derived = checked.derived;
+        // Every render comes again, so the renders of moving gradients set it again.
+        self.moving.set(false);
         // The modules state everything again into a new state; clients keep
         // what they show until it is complete.
         self.view.begin(&self.roster);

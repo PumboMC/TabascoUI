@@ -483,4 +483,24 @@ mod tests {
         }
         assert_eq!(core.render_count(), renders, "a new frame renders no format");
     }
+
+    #[test]
+    fn chat_line_keeps_a_gradient_still() {
+        let format = "[[formats]]\nformat = \"<gradient:#ff0000:#0000ff:flow=2s>{name}</gradient>: {message}\"\n";
+        let mut core = core(format, "");
+        let alfa = join(&mut core, "Alfa");
+        core.serve(u32::MAX);
+        let renders = core.render_count();
+        for now_ms in [0, 200, 2_000] {
+            core.step(now_ms, 0, true);
+            core.serve(u32::MAX);
+            let lines = say(&mut core, alfa, "hi");
+            let [(_, text)] = lines.as_slice() else { panic!("one line: {lines:?}") };
+            let colors = crate::text::gradient::tests::colors(text);
+            let name: Vec<Option<u32>> = colors.iter().take(4).map(|(_, rgb, _)| *rgb).collect();
+            assert_eq!(name.first(), Some(&Some(0xFF0000)), "the gradient as written at {now_ms}: {text:?}");
+            assert_eq!(name.last(), Some(&Some(0x0000FF)), "{now_ms}");
+        }
+        assert_eq!(core.render_count(), renders, "a step of the gradient renders no format");
+    }
 }

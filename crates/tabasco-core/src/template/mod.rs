@@ -19,6 +19,9 @@ pub use render::Fill;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Template {
     parts: Vec<Part>,
+    /// The gradients of its text that move by themselves, as written, each
+    /// with its step in milliseconds.
+    motions: Vec<(String, u64)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,6 +94,12 @@ impl Template {
             Part::Value(placeholder, _) | Part::Style(placeholder, _) => Some(placeholder),
             _ => None,
         })
+    }
+
+    /// The gradients of its text that move by themselves, as written, each
+    /// with its step in milliseconds.
+    pub fn motions(&self) -> impl Iterator<Item = &(String, u64)> {
+        self.motions.iter()
     }
 
     /// The placeholders behind its `{prefix}` and `{suffix}`.

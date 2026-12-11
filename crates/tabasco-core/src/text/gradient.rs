@@ -1,5 +1,8 @@
 //! `<gradient:color:color[:…][:phase]>…</gradient>`: the characters between
-//! the tags in colors from the first to the last. The parser of `pumbo-text`
+//! the tags in colors from the first to the last. After the phase may come
+//! `flow=<time>`, or `sweep=<time>` and maybe `every=<time>`: the gradient
+//! moves by itself ([`super::motion`]); a text no render settled shows it
+//! standing in its phase. The parser of `pumbo-text`
 //! does not know the tag, so [`expand`] gives each character that shows a
 //! `<color:…>` of its own, in the text that goes to a client, after values
 //! and slots are in it. A tag counts for nothing and an escaped character for
@@ -13,6 +16,7 @@
 
 use pumbo_text::Color;
 
+use super::motion::duration_ms;
 use super::rules::{MAX_BYTES, MAX_HOVER_DEPTH, private_use};
 use super::{split_args, tag_at};
 
@@ -29,26 +33,89 @@ fn has_gradient(markup: &str) -> bool {
     markup.as_bytes().windows(9).any(|w| w.eq_ignore_ascii_case(b"<gradient"))
 }
 
-struct Gradient {
-    colors: Vec<u32>,
-    phase: f64,
+/// The gradient tags of the markup of an admin, hover texts too, that are
+/// no gradient and would show as written. A tag with a placeholder or a slot
+/// in it is whole only in a render, so it is left out.
+pub fn unread(markup: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    unread_at(markup, 0, &mut out);
+    out
+}
+
+fn unread_at(markup: &str, depth: usize, out: &mut Vec<String>) {
+    let chars: Vec<char> = markup.chars().collect();
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        if c == '\\' {
+            i += if matches!(chars.get(i + 1), Some('<' | '\\')) { 2 } else { 1 };
+            continue;
+        }
+        let Some((end, body)) = (c == '<').then(|| tag_at(&chars, i)).flatten() else {
+            i += 1;
+            continue;
+        };
+        let args = split_args(&body);
+        let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
+        if named(0, "gradient") && !body.contains(['%', '{']) && Gradient::parse(&body).is_none() {
+            out.push(chars.get(i..=end).unwrap_or_default().iter().collect());
+        } else if named(0, "hover") && named(1, "show_text") && args.len() > 2 && depth < MAX_HOVER_DEPTH {
+            unread_at(&args.get(2..).unwrap_or_default().join(":"), depth + 1, out);
+        }
+        i = end + 1;
+    }
+}
+
+pub(super) struct Gradient {
+    pub(super) colors: Vec<u32>,
+    pub(super) phase: f64,
+    pub(super) moves: Option<Moves>,
+}
+
+/// How a gradient moves by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Moves {
+    /// `flow=<time>`: the phase grows by one in this time.
+    Flow(u64),
+    /// `sweep=<time>`: the first color runs through the text in `run_ms`,
+    /// again after `every_ms` from the start of the run (0: at once).
+    Sweep { run_ms: u64, every_ms: u64 },
+}
+
+impl Moves {
+    /// The words after the colors and the phase: none, `flow=<time>`, or
+    /// `sweep=<time>` and maybe `every=<time>`; `None` for anything else.
+    fn parse(words: &[String]) -> Option<Option<Moves>> {
+        let time = |word: &String, key: &str| word.trim().strip_prefix(key).and_then(duration_ms);
+        Some(match words {
+            [] => None,
+            [one] => match time(one, "flow=") {
+                Some(ms) => Some(Moves::Flow(ms)),
+                None => Some(Moves::Sweep { run_ms: time(one, "sweep=")?, every_ms: 0 }),
+            },
+            [sweep, every] => Some(Moves::Sweep { run_ms: time(sweep, "sweep=")?, every_ms: time(every, "every=")? }),
+            _ => return None,
+        })
+    }
 }
 
 impl Gradient {
-    /// From the text between `<` and `>`: two colors or more, and a phase.
-    fn parse(body: &str) -> Option<Gradient> {
+    /// From the text between `<` and `>`: two colors or more, a phase, and
+    /// how it moves, in this order.
+    pub(super) fn parse(body: &str) -> Option<Gradient> {
         let args = split_args(body);
         let (name, rest) = args.split_first()?;
         if !name.eq_ignore_ascii_case("gradient") {
             return None;
         }
         let color = |arg: &String| Color::parse(&arg.trim().to_ascii_lowercase()).map(Color::rgb);
-        let (phase, colors) = match rest.split_last() {
-            Some((last, colors)) if color(last).is_none() => (last.trim().parse::<f64>().ok()?, colors),
+        let colors: Vec<u32> = rest.iter().map_while(color).collect();
+        let rest = rest.get(colors.len()..).unwrap_or_default();
+        let (phase, words) = match rest.split_first() {
+            Some((first, words)) if let Ok(phase) = first.trim().parse::<f64>() => (phase, words),
             _ => (0.0, rest),
         };
-        let colors: Vec<u32> = colors.iter().map(color).collect::<Option<_>>()?;
-        (colors.len() >= 2 && phase.is_finite()).then_some(Gradient { colors, phase })
+        let moves = Moves::parse(words)?;
+        (colors.len() >= 2 && phase.is_finite()).then_some(Gradient { colors, phase, moves })
     }
 
     /// The color at `t`, 0 for the first character and 1 for the last.

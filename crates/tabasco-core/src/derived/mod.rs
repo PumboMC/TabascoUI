@@ -43,6 +43,8 @@ pub struct Needs {
     pub animations: BTreeSet<String>,
     /// The conditions it shows.
     pub conditions: BTreeSet<String>,
+    /// The gradients that move in it, as written, each with its step.
+    pub motions: BTreeSet<(String, u64)>,
     /// The animations that show their rest text in it.
     resting: BTreeSet<String>,
 }
@@ -64,13 +66,14 @@ impl Needs {
 }
 
 impl Derived {
-    /// What the renders of `template` need where animations faster than
-    /// `still_below_ms` stand still: such an animation needs only its rest
-    /// text. Its own values are quiet when `quiet` is set; `{prefix}`,
-    /// `{suffix}` and permissions always are.
+    /// What the renders of `template` need where animations and gradients
+    /// faster than `still_below_ms` stand still: such an animation needs only
+    /// its rest text. Its own values are quiet when `quiet` is set;
+    /// `{prefix}`, `{suffix}` and permissions always are.
     pub fn needs(&self, template: &Template, quiet: bool, still_below_ms: u64, needs: &mut Needs) {
         template.placeholders().for_each(|p| needs.add(p, quiet));
         template.soft().for_each(|p| needs.add(p, true));
+        needs.motions.extend(template.motions().filter(|(_, step_ms)| *step_ms >= still_below_ms).cloned());
         for reference in template.references() {
             match reference {
                 Reference::Animation(name) => match self.animations.get(name) {
