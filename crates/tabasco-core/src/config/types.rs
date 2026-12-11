@@ -188,8 +188,8 @@ impl DebugKeys {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct AnimationConfig {
-    /// How long one frame shows, in milliseconds; at least 50.
-    pub interval_ms: u32,
+    /// How long one frame shows, in milliseconds; at least 50. Without it 1000, and 250 for `scroll`.
+    pub interval_ms: Option<u32>,
     /// The texts, one after another; each takes placeholders like any text, and `{1..9}` in one makes a frame for
     /// each number.
     pub frames: Vec<String>,
@@ -197,11 +197,25 @@ pub struct AnimationConfig {
     pub pause_ms: u32,
     /// The text while the animation stands, in its pause; without it the first frame.
     pub rest: Option<String>,
+    /// A plain text that moves through a window of `width` characters, in place of `frames`.
+    pub scroll: Option<String>,
+    /// The width of the window of `scroll`, in characters.
+    pub width: Option<u32>,
+    /// Spaces between the end of the scrolled text and its start.
+    pub gap: u32,
 }
 
 impl Default for AnimationConfig {
     fn default() -> Self {
-        AnimationConfig { interval_ms: 1000, frames: Vec::new(), pause_ms: 0, rest: None }
+        AnimationConfig {
+            interval_ms: None,
+            frames: Vec::new(),
+            pause_ms: 0,
+            rest: None,
+            scroll: None,
+            width: None,
+            gap: 2,
+        }
     }
 }
 

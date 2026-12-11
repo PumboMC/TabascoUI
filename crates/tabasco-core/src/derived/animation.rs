@@ -1,7 +1,8 @@
 //! `animations.toml`: texts shown in turn. The frame is the time divided by
 //! the interval, so every player sees the same frame, whenever he joined.
 //! After the last frame an animation may rest for a while, showing its rest
-//! text, before it starts again.
+//! text, before it starts again. `scroll` moves a text through a window, a
+//! character a frame.
 
 use std::collections::BTreeMap;
 
@@ -11,11 +12,14 @@ use crate::config::meaning::{self, Names};
 use crate::config::read::{Problem, read_tree};
 use crate::config::types::{AnimationConfig, MIN_REFRESH_MS};
 use crate::template::Template;
+use crate::text::codes;
 
 pub const FILE: &str = "animations.toml";
 
-/// The frames one range `{a..b}` makes at most.
-const MAX_FRAMES: u64 = 256;
+/// The frames of one range `{a..b}`, and of `scroll`, at most.
+const MAX_FRAMES: usize = 256;
+/// The widest window of `scroll`, in characters.
+const MAX_WIDTH: usize = 256;
 
 /// An animation, compiled.
 #[derive(Debug, Clone)]
@@ -75,25 +79,35 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
     let error = |key: String, message: String| Problem { file: FILE.into(), key, message, line: None, warning: false };
     let mut out = BTreeMap::new();
     for (name, config) in configs {
-        if config.interval_ms < MIN_REFRESH_MS {
+        let interval_ms = config.interval_ms.unwrap_or(if config.scroll.is_some() { 250 } else { 1_000 });
+        if interval_ms < MIN_REFRESH_MS {
             problems.push(error(format!("{name}.interval-ms"), format!("at least {MIN_REFRESH_MS} ms")));
         }
-        if config.frames.is_empty() {
-            problems.push(error(format!("{name}.frames"), "an animation needs at least one frame".into()));
-        }
         let mut frames = Vec::new();
-        for (i, written) in config.frames.iter().enumerate() {
-            let key = format!("{name}.frames[{i}]");
-            match range(written) {
-                Ok(texts) => {
-                    // A range makes frames alike: each of their problems once.
-                    let mut found = Vec::new();
-                    frames
-                        .extend(texts.iter().filter_map(|text| meaning::template(FILE, &key, text, names, &mut found)));
-                    found.dedup();
-                    problems.extend(found);
+        match &config.scroll {
+            Some(_) if !config.frames.is_empty() => {
+                problems.push(error(name.clone(), "takes `frames` or `scroll`, not both".into()));
+            }
+            Some(text) => frames = scrolled(&name, text, &config, names, problems),
+            None if config.frames.is_empty() => {
+                problems.push(error(format!("{name}.frames"), "an animation needs at least one frame".into()));
+            }
+            None => {
+                for (i, written) in config.frames.iter().enumerate() {
+                    let key = format!("{name}.frames[{i}]");
+                    match range(written) {
+                        Ok(texts) => {
+                            // A range makes frames alike: each of their problems once.
+                            let mut found = Vec::new();
+                            let compiled =
+                                texts.iter().filter_map(|t| meaning::template(FILE, &key, t, names, &mut found));
+                            frames.extend(compiled);
+                            found.dedup();
+                            problems.extend(found);
+                        }
+                        Err(why) => problems.push(error(key, why)),
+                    }
                 }
-                Err(why) => problems.push(error(key, why)),
             }
         }
         let rest = config
@@ -101,7 +115,7 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
             .as_deref()
             .and_then(|rest| meaning::template(FILE, &format!("{name}.rest"), rest, names, problems));
         let rest = rest.or_else(|| frames.first().cloned()).unwrap_or_default();
-        let (interval_ms, pause_ms) = (u64::from(config.interval_ms), u64::from(config.pause_ms));
+        let (interval_ms, pause_ms) = (u64::from(interval_ms), u64::from(config.pause_ms));
         out.insert(name, Animation { interval_ms, frames, rest, pause_ms, bit: 0 });
     }
     for (i, animation) in out.values_mut().enumerate() {
@@ -126,7 +140,7 @@ fn range(frame: &str) -> Result<Vec<String>, String> {
     }
     let too_many = format!("{{{from}..{to}}} makes more than {MAX_FRAMES} frames");
     let (Ok(a), Ok(b)) = (from.parse::<u64>(), to.parse::<u64>()) else { return Err(too_many) };
-    if a.abs_diff(b) >= MAX_FRAMES {
+    if a.abs_diff(b) >= MAX_FRAMES as u64 {
         return Err(too_many);
     }
     let zeros = [from, to].iter().any(|side| side.len() > 1 && side.starts_with('0'));
@@ -134,6 +148,51 @@ fn range(frame: &str) -> Result<Vec<String>, String> {
     let numbers: Vec<u64> = if a <= b { (a..=b).collect() } else { (b..=a).rev().collect() };
     let (before, after) = (frame.get(..start).unwrap_or_default(), frame.get(end..).unwrap_or_default());
     Ok(numbers.into_iter().map(|n| format!("{before}{n:0width$}{after}")).collect())
+}
+
+/// The frames of animation `name` that scrolls `text`, every character as
+/// written; what is wrong goes to `problems`.
+fn scrolled(
+    name: &str,
+    text: &str,
+    config: &AnimationConfig,
+    names: &Names,
+    problems: &mut Vec<Problem>,
+) -> Vec<Template> {
+    let mut error = |key: &str, message: String| {
+        problems.push(Problem { file: FILE.into(), key: format!("{name}.{key}"), message, line: None, warning: false });
+    };
+    let width = config.width.map(|w| w as usize).filter(|w| (1..=MAX_WIDTH).contains(w));
+    if width.is_none() {
+        error("width", format!("the width of the window in characters, from 1 to {MAX_WIDTH}"));
+    }
+    // A code changes the text; `&&` is none, as every `&` shows as written.
+    let codes_out = text.replace("&&", "");
+    if text.contains(['<', '%', '{', '\\']) || codes::to_tags(&codes_out).0 != codes_out {
+        let message = format!(
+            "takes plain text, without tags, placeholders, `{{…}}`, `\\` and `&` codes; color it where it shows, like `&e%animation:{name}%`"
+        );
+        error("scroll", message);
+        return Vec::new();
+    }
+    let count = text.chars().count().saturating_add(config.gap as usize);
+    if !(1..=MAX_FRAMES).contains(&count) {
+        error("scroll", format!("the text and its gap make {count} frames, from 1 to {MAX_FRAMES}"));
+        return Vec::new();
+    }
+    let Some(width) = width else { return Vec::new() };
+    // An `&` stays a character, also where a window joins the end of the text to its start.
+    let key = format!("{name}.scroll");
+    let windows = windows(text, width, config.gap as usize);
+    windows.iter().filter_map(|w| meaning::template(FILE, &key, &w.replace('&', "&&"), names, problems)).collect()
+}
+
+/// The windows of `width` characters over `text` and `gap` spaces after it,
+/// one starting at each of their characters; a window past the end goes on
+/// from the start.
+fn windows(text: &str, width: usize, gap: usize) -> Vec<String> {
+    let looped: Vec<char> = text.chars().chain(std::iter::repeat_n(' ', gap)).collect();
+    (0..looped.len()).map(|start| looped.iter().cycle().skip(start).take(width).collect()).collect()
 }
 
 #[cfg(test)]
@@ -323,5 +382,47 @@ mod tests {
         let mut core = commit("%animation:wave%", file).expect("good files");
         join(&mut core, "Alfa");
         assert_eq!(shown_at(&mut core, &[0, 100, 200, 1_199, 1_200, 1_300]), ["A", "B", "A", "A", "A", "B"]);
+    }
+
+    #[test]
+    fn scroll_moves_a_window() {
+        let windows = super::windows("Vote daily for keys", 11, 2);
+        assert_eq!(windows.len(), 21);
+        assert_eq!([&windows[0], &windows[1], &windows[20]], ["Vote daily ", "ote daily f", " Vote daily"]);
+        // A window each 250 ms without `interval-ms`.
+        let mut core =
+            commit("[%animation:news%]", "[news]\nscroll = \"Vote daily for keys\"\nwidth = 11\n").expect("good files");
+        join(&mut core, "Alfa");
+        let shown = shown_at(&mut core, &[0, 249, 250, 5_000, 5_250]);
+        assert_eq!(shown, ["[Vote daily ]", "[Vote daily ]", "[ote daily f]", "[ Vote daily]", "[Vote daily ]"]);
+    }
+
+    #[test]
+    fn scroll_takes_plain_text_only() {
+        for text in ["&eNews", "<red>x", "%tabasco_online%", "{name}", "a\\\\b"] {
+            let file = format!("[news]\nscroll = \"{text}\"\nwidth = 5\n");
+            assert_eq!(keys(errors(commit("ok", &file))), ["news.scroll"], "{text}");
+        }
+        // An `&` that makes no code is text, also where the window joins the end to the start.
+        let mut core =
+            commit("%animation:news%", "[news]\nscroll = \"e & &\"\nwidth = 5\ngap = 0\n").expect("good files");
+        join(&mut core, "Alfa");
+        let shown = shown_at(&mut core, &[0, 250, 500, 750, 1_000]);
+        assert_eq!(shown, ["e & &", " & &e", "& &e ", " &e &", "&e & "]);
+        // At most 256 windows.
+        let long = format!("[news]\nscroll = \"{}\"\nwidth = 5\n", "x".repeat(255));
+        assert_eq!(keys(errors(commit("ok", &long))), ["news.scroll"]);
+    }
+
+    #[test]
+    fn frames_and_scroll_exclude_each_other() {
+        let both = "[news]\nframes = [\"a\"]\nscroll = \"b\"\nwidth = 1\n";
+        assert_eq!(keys(errors(commit("ok", both))), ["news"]);
+    }
+
+    #[test]
+    fn scroll_needs_a_width() {
+        assert_eq!(keys(errors(commit("ok", "[news]\nscroll = \"abc\"\n"))), ["news.width"]);
+        assert_eq!(keys(errors(commit("ok", "[news]\nscroll = \"abc\"\nwidth = 0\n"))), ["news.width"]);
     }
 }

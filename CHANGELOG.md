@@ -22,6 +22,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - The scoreboard: a title over up to 15 lines for each player, the board chosen by a condition.
 - Animations and conditions for any text, and header and footer chosen by a condition.
 - Animations can rest between runs: `pause-ms` shows the `rest` text after the last frame, and `{1..9}` in a frame makes a frame for each number.
+- `scroll` in an animation moves a plain text through a window of `width` characters.
 - Gradients in any text, over nicks and values too, that an animation can move.
 - Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
