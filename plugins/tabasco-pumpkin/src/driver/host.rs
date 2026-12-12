@@ -95,6 +95,10 @@ pub trait HostBase {
     /// process of the machine for it: tens of milliseconds.
     fn machine_memory(&mut self) -> Option<(u64, u64)>;
     fn ping(&self, player: Uuid) -> u32;
+    /// The most players the server takes.
+    fn max_players(&self) -> u32;
+    /// The health of a player in half hearts; `None` for a player who is gone.
+    fn health(&self, player: Uuid) -> Option<f32>;
     fn has_permission(&mut self, player: Uuid, node: &str) -> bool;
     fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply;
     fn log(&mut self, level: Level, line: &str);

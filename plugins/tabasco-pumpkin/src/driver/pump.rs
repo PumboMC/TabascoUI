@@ -58,9 +58,12 @@ pub fn event(state: &RefCell<State>, host: &mut impl Host, event: PlayerEvent) {
     }
 }
 
-/// A player joined the server.
+/// A player joined the server. His health is read now, so a text with it
+/// shows a value from the first answer instead of waiting for the tick task.
 pub fn joined(state: &RefCell<State>, host: &mut impl Host, facts: &PlayerFacts) {
     host.log(Level::Debug, &format!("TabascoUI: join {} {}", facts.name, facts.dimension));
+    let health = host.health(facts.uuid);
+    with(state, host, |s| s.own.felt(facts.uuid, health));
     event(state, host, PlayerEvent::Join(player(facts)));
 }
 

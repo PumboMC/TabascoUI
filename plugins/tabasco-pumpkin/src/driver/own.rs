@@ -1,17 +1,18 @@
 //! The own placeholders of the plugin, answered by the
 //! driver without a message to another plugin: the players on the server, the
-//! world of a player and the players in it (from the roster of the core), the
-//! ping of a player, the speed, memory, version and uptime of the server and
-//! the time a player has been online.
+//! nick and the world of a player and the players in it (from the roster of
+//! the core), the ping and the health of a player, the speed, memory, version,
+//! uptime and player limit of the server and the time a player has been online.
 //!
 //! The values live in the state of the driver, next to the core, so an answer
 //! needs no call of the host: the tick task keeps the speed current, reads the
-//! memory and every 5 s the pings (`ping::check`), and the pump notes every
-//! join. The shipped texts take the players online and the ping from here, so
-//! they work without PumpkinPIE.
+//! memory, the health of the players texts ask about, and every 5 s the pings
+//! (`ping::check`), and the pump notes every join with the health then. The
+//! shipped texts take the players online and the ping from here, so they work
+//! without PumpkinPIE.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
 use tabasco_core::api::values::Placeholder;
@@ -23,7 +24,7 @@ use super::state::{State, with};
 
 /// The namespace of the own placeholders and their names.
 pub const NAMESPACE: &str = "tabasco";
-pub const NAMES: [&str; 11] = [
+pub const NAMES: [&str; 15] = [
     "online",
     "ping",
     "world",
@@ -35,11 +36,19 @@ pub const NAMES: [&str; 11] = [
     "pumpkin_version",
     "uptime",
     "time_online",
+    "name",
+    "time_online_seconds",
+    "max_players",
+    "health",
 ];
 /// Pumpkin builds the memory of the machine by looking at every process of it
 /// (25–45 ms measured on 0.2.1 and 0.2.2), so the tick task reads it at most
 /// this often, and only while a text asks for it.
 pub const MEMORY_MS: u64 = 60_000;
+/// The tick task reads the health of the players texts ask about at most this often.
+pub const HEALTH_MS: u64 = 1_000;
+/// A reading of the health this slow goes to the log, and so does the first one.
+const SLOW_HEALTH_US: u64 = 1_000;
 /// The normal tick rate; Pumpkin reports `1000 / MSPT` without a cap.
 const MAX_TPS: f64 = 20.0;
 const MB: u64 = 1024 * 1024;
@@ -60,12 +69,21 @@ pub struct Own {
     memory_asked: bool,
     /// The ping of every player at the last look, in milliseconds.
     pub(super) pings: BTreeMap<Uuid, u32>,
+    /// The most players the server takes, read at the load.
+    max_players: u32,
+    /// The health of the players at the last reading, in half hearts.
+    health: BTreeMap<Uuid, f32>,
+    /// The players a text asked the health of since the last reading.
+    health_wanted: BTreeSet<Uuid>,
+    /// When the tick task read the health last.
+    health_ms: Option<u64>,
 }
 
 /// The player an own placeholder is for: its world and how many players are in it.
 #[derive(Debug, Clone, Copy)]
 pub struct Who<'a> {
     pub uuid: Uuid,
+    pub name: &'a str,
     pub world: &'a str,
     pub world_online: usize,
 }
@@ -87,16 +105,22 @@ pub fn duration(ms: u64) -> String {
     }
 }
 
-/// From the tick task: the speed at every run, and the memory of the machine
-/// when a text asked for it and the last reading is a minute old.
+/// From the tick task: the speed at every run, the health of the players
+/// texts asked about when the last reading is a second old, and the memory
+/// of the machine when a text asked for it and the last reading is a minute old.
 pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     let now_ms = host.now_us() / 1_000;
     let speed = host.speed();
     let due = with(state, host, |s| {
         s.own.speed = speed;
-        s.own.memory_asked && s.own.memory.is_none_or(|(at, _)| now_ms.saturating_sub(at) >= MEMORY_MS)
+        let memory = s.own.memory_asked && s.own.memory.is_none_or(|(at, _)| now_ms.saturating_sub(at) >= MEMORY_MS);
+        (memory, s.own.health_due(now_ms))
     });
-    if due != Some(true) {
+    let Some((memory, health)) = due else { return };
+    if !health.is_empty() {
+        read_health(state, host, now_ms, health);
+    }
+    if !memory {
         return;
     }
     let start = host.now_us();
@@ -109,10 +133,24 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
     });
 }
 
+/// Reads the health of `players`; the first reading and a slow one go to the log.
+fn read_health(state: &RefCell<State>, host: &mut impl Host, now_ms: u64, players: Vec<Uuid>) {
+    let start = host.now_us();
+    let read: Vec<(Uuid, Option<f32>)> = players.into_iter().map(|player| (player, host.health(player))).collect();
+    let took = host.now_us().saturating_sub(start);
+    let first = with(state, host, |s| {
+        read.iter().for_each(|(player, health)| s.own.felt(*player, *health));
+        s.own.health_ms.replace(now_ms).is_none()
+    });
+    if first == Some(true) || took >= SLOW_HEALTH_US {
+        host.log(Level::Debug, &format!("TabascoUI: the health of {} players read in {took} µs", read.len()));
+    }
+}
+
 impl Own {
-    /// At the load: the version and the speed the server reports then.
-    pub fn new(version: &str, loaded_ms: u64, speed: (f64, f64)) -> Own {
-        Own { version: version.to_string(), loaded_ms, speed, ..Own::default() }
+    /// At the load: the version, the speed and the most players the server reports then.
+    pub fn new(version: &str, loaded_ms: u64, speed: (f64, f64), max_players: u32) -> Own {
+        Own { version: version.to_string(), loaded_ms, speed, max_players, ..Own::default() }
     }
 
     /// An event on its way into the core: a join starts the time online.
@@ -123,15 +161,33 @@ impl Own {
             }
             PlayerEvent::Leave(uuid) => {
                 self.joined_ms.remove(uuid);
+                self.health.remove(uuid);
+                self.health_wanted.remove(uuid);
             }
             PlayerEvent::World { .. } | PlayerEvent::GameMode { .. } | PlayerEvent::ActionBarPause { .. } => {}
         }
     }
 
+    /// The health of a player as the server reported it; `None` for a player who is gone.
+    pub fn felt(&mut self, player: Uuid, health: Option<f32>) {
+        match health {
+            Some(health) => self.health.insert(player, health),
+            None => self.health.remove(&player),
+        };
+    }
+
+    /// The players whose health a text asked for, when the last reading is a second old.
+    fn health_due(&mut self, now_ms: u64) -> Vec<Uuid> {
+        if self.health_ms.is_some_and(|at| now_ms.saturating_sub(at) < HEALTH_MS) {
+            return Vec::new();
+        }
+        std::mem::take(&mut self.health_wanted).into_iter().collect()
+    }
+
     /// The answer to an own placeholder for `who` (`None`: a value of
     /// everyone), with `online` players on the server. An unknown name, one
     /// with an argument, or a value of a player without one is unresolved; the
-    /// memory before its first reading is "not yet", a ping before it 0.
+    /// memory and the health before their first reading are "not yet", a ping before it 0.
     pub fn answer(&mut self, now_ms: u64, placeholder: &Placeholder, who: Option<Who>, online: usize) -> ValueReply {
         let name = placeholder.name.to_ascii_lowercase();
         let key = name.strip_prefix("tabasco_").filter(|_| placeholder.arg.is_none()).unwrap_or("");
@@ -150,12 +206,26 @@ impl Own {
             }
             "pumpkin_version" => Some(self.version.clone()),
             "uptime" => Some(duration(now_ms.saturating_sub(self.loaded_ms))),
-            "time_online" => who.map(|w| {
-                duration(now_ms.saturating_sub(self.joined_ms.get(&w.uuid).copied().unwrap_or(self.loaded_ms)))
-            }),
+            "time_online" => who.map(|w| duration(self.online_ms(now_ms, w.uuid))),
+            "time_online_seconds" => who.map(|w| (self.online_ms(now_ms, w.uuid) / 1_000).to_string()),
+            "name" => who.map(|w| w.name.to_string()),
+            "max_players" => Some(self.max_players.to_string()),
+            // In whole half hearts, rounded up: 0 only after a death.
+            "health" => {
+                let Some(w) = who else { return ValueReply::Unresolved };
+                self.health_wanted.insert(w.uuid);
+                let Some(health) = self.health.get(&w.uuid) else { return ValueReply::Later };
+                Some(format!("{}", health.max(0.0).ceil()))
+            }
             _ => None,
         };
         value.map_or(ValueReply::Unresolved, ValueReply::Value)
+    }
+
+    /// How long `player` has been online at `now_ms`; a player who was there
+    /// before the load, since the load.
+    fn online_ms(&self, now_ms: u64, player: Uuid) -> u64 {
+        now_ms.saturating_sub(self.joined_ms.get(&player).copied().unwrap_or(self.loaded_ms))
     }
 }
 
@@ -179,13 +249,18 @@ mod tests {
         let mut state = State::new(&stack.host.version);
         let tablist = format!("header = [\"{line}\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n");
         state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist)])).expect("configured");
-        state.own = Own::new(&stack.host.version, 0, (20.0, 2.0));
+        state.own = Own::new(&stack.host.version, 0, (20.0, 2.0), 20);
         *stack.state.borrow_mut() = state;
         stack.host.pie = pie;
         stack.host.machine_memory = memory;
         stack.host.join("Alfa");
         stack.ticks(25);
         stack
+    }
+
+    /// The plugin with a header of `line` and Alfa online, after a second, without PumpkinPIE.
+    fn stack_of(line: &str) -> Stack {
+        stack(line, None, None)
     }
 
     fn header(stack: &Stack, name: &str) -> String {
@@ -208,8 +283,8 @@ mod tests {
         }
     }
 
-    fn who(name: &str) -> Who<'static> {
-        Who { uuid: FakeHost::uuid_of(name), world: "minecraft:overworld", world_online: 1 }
+    fn who(name: &'static str) -> Who<'static> {
+        Who { uuid: FakeHost::uuid_of(name), name, world: "minecraft:overworld", world_online: 1 }
     }
 
     #[test]
@@ -261,7 +336,7 @@ mod tests {
 
     #[test]
     fn time_online_counts_from_the_join() {
-        let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0));
+        let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0), 20);
         let beta = Player {
             uuid: FakeHost::uuid_of("Beta"),
             name: "Beta".into(),
@@ -285,8 +360,69 @@ mod tests {
     }
 
     #[test]
+    fn name_and_seconds_online_answer() {
+        let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0), 20);
+        let beta = Player {
+            uuid: FakeHost::uuid_of("Beta"),
+            name: "Beta".into(),
+            edition: Edition::Java,
+            world: "minecraft:overworld".into(),
+            game_mode: GameMode::Survival,
+        };
+        own.saw(&PlayerEvent::Join(beta), 5_000);
+        let ask = |own: &mut Own, name, now| value(own.answer(now, &placeholder(name), Some(who("Beta")), 1));
+        assert_eq!(ask(&mut own, "tabasco_time_online_seconds", 131_000), "126");
+        assert_eq!(ask(&mut own, "tabasco_time_online_seconds", 131_999), "126", "whole seconds");
+        assert_eq!(ask(&mut own, "tabasco_name", 0), "Beta");
+        // A value of a player without a player.
+        assert_eq!(own.answer(0, &placeholder("tabasco_name"), None, 1), ValueReply::Unresolved);
+    }
+
+    #[test]
+    fn max_players_comes_from_the_server() {
+        let dir = std::env::temp_dir().join(format!("tabasco-own-{}-max-players", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut stack = Stack::new();
+        stack.host.max_players = 37;
+        crate::driver::lifecycle::start(&stack.state, &mut stack.host, &dir);
+        let answer = stack.state.borrow_mut().own.answer(0, &placeholder("tabasco_max_players"), None, 0);
+        assert_eq!(value(answer), "37");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn health_is_read_for_the_players_asked_once_a_second() {
+        let mut stack = Stack::new();
+        let mut state = State::new(&stack.host.version);
+        let tablist = "header = [\"%tabasco_health%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist.into())])).expect("configured");
+        *stack.state.borrow_mut() = state;
+        // The join reads it, so the header shows it at once.
+        let alfa = stack.host.join("Alfa");
+        assert_eq!((header(&stack, "Alfa").as_str(), stack.host.health_reads.get()), ("20", 1));
+        // Half a heart counts as a whole one.
+        if let Some(p) = stack.host.player_mut(alfa) {
+            p.health = 5.5;
+        }
+        stack.ticks(60);
+        assert_eq!(header(&stack, "Alfa"), "6");
+        // At most one reading a second while a text asks.
+        let before = stack.host.health_reads.get();
+        stack.ticks(200);
+        let reads = stack.host.health_reads.get() - before;
+        assert!((5..=10).contains(&reads), "{reads} readings in 10 s");
+        // The log gets the first reading, and later only a slow one.
+        let lines = stack.host.log.iter().filter(|(_, line)| line.contains("the health of")).count();
+        assert_eq!(lines, 1, "{:?}", stack.host.log);
+        // Without a text that asks, only the join reads it.
+        let mut stack = stack_of("%tabasco_online%");
+        stack.ticks(200);
+        assert_eq!(stack.host.health_reads.get(), 1);
+    }
+
+    #[test]
     fn uptime_counts_from_the_load() {
-        let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0));
+        let mut own = Own::new("0.2.1+26.3-26.51", 1_000, (20.0, 2.0), 20);
         let uptime = |own: &mut Own, now| value(own.answer(now, &placeholder("tabasco_uptime"), None, 0));
         assert_eq!(uptime(&mut own, 43_500), "42s");
         assert_eq!(uptime(&mut own, 3_601_000), "1h 0m");

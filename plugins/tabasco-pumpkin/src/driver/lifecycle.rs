@@ -19,10 +19,10 @@ use super::{apply, players, pump};
 pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
     let version = host.version();
     let loaded_ms = host.now_us() / 1_000;
-    let speed = host.speed();
+    let (speed, max_players) = (host.speed(), host.max_players());
     let begin = |s: &mut State| {
         *s = State::new(&version);
-        s.own = Own::new(&version, loaded_ms, speed);
+        s.own = Own::new(&version, loaded_ms, speed, max_players);
         let mut log = files::prepare_messages(dir);
         log.extend(files::start(dir, SHIPPED, &mut s.core));
         // Registered once (`wit::commands`): a change waits for the next start.

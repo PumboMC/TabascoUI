@@ -43,7 +43,7 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 | Plugin | What it adds |
 | --- | --- |
 | [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer | rank prefix and suffix, order by the weight of the rank, every `%pumboperms_*%` placeholder |
-| PumpkinPIE | `%player_health%`, `%server_max_players%` and the placeholders of other plugins |
+| PumpkinPIE | the placeholders of other plugins |
 
 - Both are optional and need no setting. TabascoUI finds them by itself, also when they load later.
 - PumboPerms 1.0 has no weight, so the list goes by nick.

@@ -75,7 +75,7 @@ fn on_request(state: &RefCell<State>, host: &mut impl HostBase, request: &Value)
                 let named = |same: fn(&str, &str) -> bool| roster.iter().map(|(_, p)| p).find(|p| same(&p.name, nick));
                 let p = named(|a, b| a == b).or_else(|| named(str::eq_ignore_ascii_case))?;
                 let world_online = roster.iter().filter(|(_, o)| o.world == p.world).count();
-                Some(Who { uuid: p.uuid, world: &p.world, world_online })
+                Some(Who { uuid: p.uuid, name: &p.name, world: &p.world, world_online })
             }
         };
         Some(s.own.answer(now_ms, &placeholder, who, roster.len()))
@@ -166,9 +166,19 @@ mod tests {
     }
 
     #[test]
+    fn pumpkinpie_gets_the_nick_and_the_player_limit() {
+        let mut stack = Stack::new();
+        stack.state.borrow_mut().own = Own::new("0.2.1+26.3-26.51", 0, (20.0, 2.0), 20);
+        stack.host.join("Alfa");
+        stack.ticks(2);
+        assert_eq!(ask(&mut stack, &on_request("name", Some("ALFA")))["on_request"]["value"], "Alfa");
+        assert_eq!(ask(&mut stack, &on_request("max_players", None))["on_request"]["value"], "20");
+    }
+
+    #[test]
     fn offline_player_is_declined() {
         let mut stack = Stack::new();
-        stack.state.borrow_mut().own = Own::new("0.2.1+26.3-26.51", 0, (20.0, 2.0));
+        stack.state.borrow_mut().own = Own::new("0.2.1+26.3-26.51", 0, (20.0, 2.0), 20);
         stack.host.join("Alfa");
         stack.ticks(2);
         let declined = json!({ "ok": true, "on_request": {} });

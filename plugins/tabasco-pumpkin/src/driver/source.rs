@@ -59,6 +59,7 @@ pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<Valu
             let p = r.player.and_then(|id| roster.get(id));
             let who = p.map(|p| Who {
                 uuid: p.uuid,
+                name: &p.name,
                 world: &p.world,
                 world_online: worlds.get(p.world.as_str()).copied().unwrap_or_default(),
             });

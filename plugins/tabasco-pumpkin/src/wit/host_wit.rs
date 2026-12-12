@@ -113,6 +113,14 @@ impl HostBase for WitHost<'_> {
         self.player(player).map_or(0, |p| p.get_ping())
     }
 
+    fn max_players(&self) -> u32 {
+        self.server.get_max_players()
+    }
+
+    fn health(&self, player: Uuid) -> Option<f32> {
+        self.player(player).map(|p| p.get_health())
+    }
+
     fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
         self.player(player).is_some_and(|p| p.has_permission(node))
     }

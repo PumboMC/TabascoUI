@@ -57,6 +57,10 @@ TabascoUI answers these itself:
 | `%tabasco_pumpkin_version%` | the Pumpkin version |
 | `%tabasco_uptime%` | uptime: `42s`, `4m 12s`, `3h 4m`, `2d 5h` |
 | `%tabasco_time_online%` | how long the player has been online |
+| `%tabasco_time_online_seconds%` | the same in seconds |
+| `%tabasco_name%` | the nick of the player |
+| `%tabasco_max_players%` | the most players the server takes |
+| `%tabasco_health%` | health of the player in half hearts, `20` when full; read at most once a second |
 
 `%pumboperms_*%` comes from PumboPerms and everything else from PumpkinPIE. The two memory placeholders need the permission `sys.info.ram`.
 

@@ -23,6 +23,8 @@ const OVERWORLD: &str = "minecraft:overworld";
 pub struct FakePlayer {
     pub facts: PlayerFacts,
     pub ping: u32,
+    /// In half hearts: 20 after a join.
+    pub health: f32,
     pub permissions: Vec<String>,
 }
 
@@ -60,6 +62,10 @@ pub struct FakeHost {
     /// Used and total memory of the machine; `None` without `sys.info.ram`.
     pub machine_memory: Option<(u64, u64)>,
     pub memory_reads: u32,
+    /// The most players the server takes.
+    pub max_players: u32,
+    /// Calls of `health()`.
+    pub health_reads: Cell<u32>,
     /// Calls of `players()`: each one reads every player of the server.
     pub players_calls: Cell<u32>,
     /// Calls of `has_permission()`: each one asks every plugin that listens.
@@ -84,7 +90,7 @@ impl std::fmt::Debug for Inbox {
 
 impl FakeHost {
     pub fn new() -> Self {
-        FakeHost { version: "0.2.1+26.3-26.51".into(), speed: (20.0, 2.0), ..FakeHost::default() }
+        FakeHost { version: "0.2.1+26.3-26.51".into(), speed: (20.0, 2.0), max_players: 20, ..FakeHost::default() }
     }
 
     /// The same name always gets the same UUID, like an offline server.
@@ -113,6 +119,7 @@ impl FakeHost {
                 chat_mode: ChatMode::Full,
             },
             ping: 0,
+            health: 20.0,
             permissions: Vec::new(),
         });
         self.tab_join(uuid);
@@ -259,6 +266,15 @@ impl HostBase for FakeHost {
 
     fn ping(&self, player: Uuid) -> u32 {
         self.player(player).map_or(0, |p| p.ping)
+    }
+
+    fn max_players(&self) -> u32 {
+        self.max_players
+    }
+
+    fn health(&self, player: Uuid) -> Option<f32> {
+        self.health_reads.set(self.health_reads.get() + 1);
+        self.player(player).map(|p| p.health)
     }
 
     fn has_permission(&mut self, player: Uuid, node: &str) -> bool {

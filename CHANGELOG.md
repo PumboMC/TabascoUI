@@ -29,6 +29,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Color codes work inside hover texts: `<hover:show_text:'&7Click &fhere'>`.
 - A chat format can come in `parts`, each with a hover, a click and a shift-click text of its own; the shipped `chat.toml` uses them.
 - Rank texts of PumboPerms (`{prefix}`, `{suffix}`, `%pumboperms_*%`) bring their images, color tags, decorations and gradients, into `<style:…>` too; clicks, hovers and other tags in them show as written.
+- Own placeholders for the nick, the seconds online, the player limit of the server and the health of a player: `%tabasco_name%`, `%tabasco_time_online_seconds%`, `%tabasco_max_players%`, `%tabasco_health%`.
 - Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.
