@@ -1,5 +1,7 @@
 //! One render of a [`Template`]: markup for [`crate::api::Text::new`].
 
+use std::borrow::Cow;
+
 use pumbo_common::rich;
 use pumbo_common::text as codes;
 use pumbo_text::template::escape_mini;
@@ -31,7 +33,8 @@ impl Template {
     /// so a value never brings a click, a hover or a font. A rank text of
     /// PumboPerms brings its colors, decorations and gradients too
     /// (`text::trusted`). A slot goes in
-    /// literally. The fallback of a placeholder stands in for an empty value
+    /// literally. Inside the quoted argument of a tag, what goes in keeps its
+    /// quotes and backslashes there, so the tag stays whole. The fallback of a placeholder stands in for an empty value
     /// and for one nobody answers; without a fallback, an unresolved
     /// placeholder is written back as it was written when `keep` is set, and
     /// left out otherwise. Nothing is scanned a second time.
@@ -49,8 +52,10 @@ fn fill_parts(
     let mut out = String::new();
     // The tags of every open `<style:…>`, the last one last.
     let mut styles: Vec<Vec<String>> = Vec::new();
+    let mut quote = None;
     for part in parts {
         match part {
+            Part::Quote(now) => quote = *now,
             Part::Markup(markup) => out.push_str(markup),
             Part::Style(p, fallback) => {
                 let codes = match (ask(Ask::Value(p)), fallback) {
@@ -78,28 +83,28 @@ fn fill_parts(
                     out.push_str(&fill_parts(fallback, slots, keep, ask)?);
                 }
                 (Fill::Unresolved, Some(fallback)) => out.push_str(&fill_parts(fallback, slots, keep, ask)?),
-                (Fill::Value(value), _) => out.push_str(&value_markup(p, &value, ask)),
+                (Fill::Value(value), _) => out.push_str(&quoted(&value_markup(p, &value, ask), quote)),
                 (Fill::Unresolved, None) if keep => out.push_str(&escape_mini(&p.written())),
                 (Fill::Unresolved, None) => {}
             },
             // Empty without an answer, also with `keep`.
             Part::Soft(p) => match ask(Ask::Value(p)) {
-                Fill::Value(value) => out.push_str(&value_markup(p, &value, ask)),
+                Fill::Value(value) => out.push_str(&quoted(&value_markup(p, &value, ask), quote)),
                 Fill::Unresolved => {}
                 Fill::Pending => return None,
             },
             Part::Slot(name) => match slots.iter().find(|(n, _)| n == name) {
-                Some((_, value)) => out.push_str(&escape_mini(value)),
+                Some((_, value)) => out.push_str(&quoted(&escape_mini(value), quote)),
                 None => out.push_str(&format!("{{{name}}}")),
             },
             // Markup of the admin, from another file; it waits for its values too.
             Part::Animation(name) => match ask(Ask::Animation(name)) {
-                Fill::Value(markup) => out.push_str(&markup),
+                Fill::Value(markup) => out.push_str(&quoted(&markup, quote)),
                 Fill::Unresolved => {}
                 Fill::Pending => return None,
             },
             Part::Condition(name) => match ask(Ask::Condition(name)) {
-                Fill::Value(markup) => out.push_str(&markup),
+                Fill::Value(markup) => out.push_str(&quoted(&markup, quote)),
                 Fill::Unresolved => {}
                 Fill::Pending => return None,
             },
@@ -108,6 +113,16 @@ fn fill_parts(
         }
     }
     Some(out)
+}
+
+/// A piece a render fills in, in the argument of a tag quoted with `quote`:
+/// its backslashes and quotes escaped, so the argument ends where the admin
+/// ends it.
+fn quoted(piece: &str, quote: Option<char>) -> Cow<'_, str> {
+    match quote {
+        Some(quote) => Cow::Owned(piece.replace('\\', "\\\\").replace(quote, &format!("\\{quote}"))),
+        None => Cow::Borrowed(piece),
+    }
 }
 
 /// The value of `placeholder` as markup: without `§`, which a vanilla client

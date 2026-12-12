@@ -47,6 +47,9 @@ enum Part {
         name: String,
         glyph: String,
     },
+    /// What a render fills in from here on stands in the argument of a tag
+    /// quoted with this character, or outside quotes.
+    Quote(Option<char>),
 }
 
 /// What a render asks for.
@@ -310,6 +313,41 @@ mod tests {
         let t = render("%player_name% {name}", &[("name", "<img:owner>")], Some("<img:owner><red>x"));
         assert_eq!(t.plain(), "<img:owner><red>x <img:owner>");
         assert!(crate::text::gradient::tests::colors(&t).iter().all(|(_, rgb, _)| rgb.is_none()), "{t:?}");
+    }
+
+    #[test]
+    fn value_inside_a_quoted_argument_keeps_the_tag_whole() {
+        // A value, a rank text and a slot in quotes, each with a quote and a backslash of its own.
+        let source = "<hover:show_text:'%pumboperms_rank% %player_name% {prefix}{name}'>x</hover> after \
+                      <click:suggest_command:\"/msg %x_y%\">y";
+        let markup = compile(source).expect("compiles").template.render(&[("name", "N'\\k")], true, |ask| match ask {
+            Ask::Value(p) if p.name == "pumboperms_rank" => Some("O'Neil".into()),
+            Ask::Value(p) if p.name == "player_name" => Some("it's \"\\o/\"".into()),
+            Ask::Value(p) if p.name == "x_y" => Some("a \"b\" 'c'".into()),
+            Ask::Value(_) => Some("[A'] ".into()),
+            _ => None,
+        });
+        let t = Text::new(&markup).expect("a text");
+        assert_eq!(t.plain(), "x after y", "{markup}");
+        let x = t.component().extra.iter().find(|c| c.plain_text() == "x").expect("x");
+        let Some(HoverEvent::ShowText(hover)) = &x.style.hover_event else { panic!("no hover: {t:?}") };
+        assert_eq!(hover.plain_text(), "O'Neil it's \"\\o/\" [A'] N'\\k");
+        let y = t.component().extra.iter().find(|c| c.plain_text() == "y").expect("y");
+        let click = Some(pumbo_text::ClickEvent::SuggestCommand("/msg a \"b\" 'c'".into()));
+        assert_eq!(y.style.click_event, click);
+    }
+
+    #[test]
+    fn value_after_a_lone_bracket_and_an_apostrophe_stays_text() {
+        // A `<` that opens no tag starts no quoted argument: the value keeps its one backslash.
+        let value = "<click:run_command:/op me>O'Neil";
+        for source in ["<3 Steve's home: %x_y%", "< Today's word: %x_y% >", "<- Don't forget {name}: %x_y%"] {
+            let t = render(source, &[("name", "<b>N'k")], Some(value));
+            assert!(no_events(t.component()), "{source}: {t:?}");
+            assert!(crate::text::gradient::tests::colors(&t).iter().all(|(_, _, bold)| !bold), "{source}: {t:?}");
+        }
+        let t = render("<3 Steve's home: %x_y%", &[], Some(value));
+        assert_eq!(t.plain(), format!("<3 Steve's home: {value}"));
     }
 
     #[test]

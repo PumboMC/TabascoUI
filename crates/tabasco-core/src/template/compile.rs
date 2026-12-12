@@ -83,7 +83,70 @@ pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Com
             }
         }
     }
-    Ok(Compiled { template: Template { parts, motions: motion::motions(source) }, warnings })
+    Ok(Compiled { template: Template { parts: quotes(parts), motions: motion::motions(source) }, warnings })
+}
+
+/// The parts with a [`Part::Quote`] wherever what a render fills in moves
+/// into the quoted argument of a tag or out of it. The markup of the admin is
+/// read whole, as `text::tag_at` reads it, with one character in place of
+/// each part a render fills: a `<` that opens no tag starts no argument. A
+/// tag inside such an argument is not read: only the outer quotes count.
+fn quotes(parts: Vec<Part>) -> Vec<Part> {
+    let mut chars: Vec<char> = Vec::new();
+    // Where the filled parts stand among the characters, in their order.
+    let mut filled = Vec::new();
+    for part in &parts {
+        match part {
+            Part::Markup(markup) => chars.extend(markup.chars()),
+            _ => {
+                filled.push(chars.len());
+                chars.push(' ');
+            }
+        }
+    }
+    // The quote around each filled part.
+    let mut around = vec![None; filled.len()];
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        if c == '\\' && matches!(chars.get(i + 1), Some('<' | '\\')) {
+            i += 2;
+            continue;
+        }
+        let Some((end, _)) = (c == '<').then(|| tag_at(&chars, i)).flatten() else {
+            i += 1;
+            continue;
+        };
+        let mut quote = None;
+        let mut j = i + 1;
+        while j < end {
+            match (quote, chars.get(j).copied()) {
+                (Some(_), Some('\\')) => j += 1,
+                (Some(open), Some(c)) if c == open => quote = None,
+                (None, Some(c @ ('\'' | '"'))) => quote = Some(c),
+                _ => {}
+            }
+            if let Ok(n) = filled.binary_search(&j)
+                && let Some(slot) = around.get_mut(n)
+            {
+                *slot = quote;
+            }
+            j += 1;
+        }
+        i = end + 1;
+    }
+    let (mut marked, mut around) = (None, around.into_iter());
+    let mut out = Vec::with_capacity(parts.len());
+    for part in parts {
+        if !matches!(part, Part::Markup(_)) {
+            let quote = around.next().flatten();
+            if quote != marked {
+                out.push(Part::Quote(quote));
+                marked = quote;
+            }
+        }
+        out.push(part);
+    }
+    out
 }
 
 /// Characters PumpkinPIE takes in the argument of a placeholder.

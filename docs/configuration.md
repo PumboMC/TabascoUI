@@ -33,6 +33,7 @@ Every text of every file takes the same pieces:
 - **Rank texts are markup.** An admin writes the values of PumboPerms (`%pumboperms_*%`, `{prefix}`, `{suffix}`), so color tags, the decorations `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>` and `<obfuscated>`, gradients, `<reset>` and images work in them too: a group prefix `<img:owner> ` shows the badge wherever `{prefix}` stands. Short forms such as `<b>`, clicks, hovers, fonts and every other tag show as written, and what a rank text opens ends with it.
 - **Style from a value** takes the codes of the value, and from a rank text its color tags, decorations and one gradient: a meta `namecolor = "<gradient:#ff5740:#ffb540>"` writes the nick in a gradient. A gradient with `flow=` there moves; the reload does not warn about it, because the value comes while the server runs.
 - **Hovers** take codes like any text: `<hover:show_text:'&7Click &fhere'>`. Write `&&` for a `&` that shows.
+- **Values in quotes.** A value in the quoted text of a tag, such as `<hover:show_text:'Rank: %pumboperms_rank%'>`, may hold `'` and `\`. This holds for the quotes of the tag itself, not for those of a tag inside a hover text.
 - **Fallback.** The text after `|` shows while the placeholder has no value.
 - **Unanswered placeholders** stay as written, or are left out with `placeholders.unresolved = "hide"`.
 - **Gradients** take two colors or more, also by name: `<gradient:red:gold:green>`. A number after the colors moves the gradient: `<gradient:red:gold:%animation:flow%>`.
