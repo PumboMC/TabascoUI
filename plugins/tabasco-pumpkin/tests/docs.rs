@@ -6,7 +6,7 @@ use std::path::Path;
 use tabasco_core::config::schema;
 use tabasco_core::config::types::{AnimationConfig, Case, ConditionConfig};
 use tabasco_core::modules::actionbar::{ActionbarConfig, Bar};
-use tabasco_core::modules::chat::{ChatConfig, Format, Mentions};
+use tabasco_core::modules::chat::{ChatConfig, Format, Mentions, Part};
 use tabasco_core::modules::nametags::NametagsConfig;
 use tabasco_core::modules::scoreboard::{Board, ScoreboardConfig};
 use tabasco_core::modules::tablist::{Design, TablistConfig};
@@ -29,8 +29,8 @@ fn docs_name_every_command_and_key() {
     let mut keys: Vec<String> =
         schema::keys(&schema::settings()).into_iter().filter(|k| !k.table).map(|k| k.path).collect();
     // The keys of `tablist.toml` and one of its designs, of `nametags.toml`, of `scoreboard.toml` and one of its
-    // boards, of `actionbar.toml` and one of its bars, of `chat.toml` with one of its formats and its mentions, of
-    // one animation and of one condition with one of its cases.
+    // boards, of `actionbar.toml` and one of its bars, of `chat.toml` with one of its formats, a part and its
+    // mentions, of one animation and of one condition with one of its cases.
     let files = [
         serde_json::to_value(TablistConfig::default()),
         serde_json::to_value(Design::default()),
@@ -41,6 +41,7 @@ fn docs_name_every_command_and_key() {
         serde_json::to_value(Bar::default()),
         serde_json::to_value(ChatConfig::default()),
         serde_json::to_value(Format::default()),
+        serde_json::to_value(Part::default()),
         serde_json::to_value(Mentions::default()),
         serde_json::to_value(AnimationConfig::default()),
         serde_json::to_value(ConditionConfig::default()),

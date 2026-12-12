@@ -8,12 +8,13 @@ mod config;
 mod format;
 mod mention;
 mod message;
+mod parts;
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-pub use self::config::{ChatConfig, Format, Mentions};
+pub use self::config::{ChatConfig, Format, Mentions, Part};
 use self::message::Rights;
 use crate::api::config::{Problem, read_tree, schema_of};
 use crate::api::{Module, ModuleIn, ModuleOut, PlayerChange, PlayerId, STILL, Scope, SlotId, Text};
@@ -43,6 +44,11 @@ fn slot(format: usize) -> SlotId {
     SlotId::try_from(format).unwrap_or(SlotId::MAX).saturating_add(1)
 }
 
+/// The key of format `i` as one line: its `format`, or its `parts`.
+fn key(i: usize, format: &Format) -> String {
+    if format.parts.is_empty() { format!("formats[{i}].format") } else { format!("formats[{i}].parts") }
+}
+
 impl Module for Chat {
     fn file(&self) -> Option<&'static str> {
         Some(FILE)
@@ -52,10 +58,10 @@ impl Module for Chat {
         schema_of::<ChatConfig>()
     }
 
-    /// The formats, and the look of links, checked like any text.
+    /// The formats, each as one line, and the look of links, checked like any text.
     fn templates(&self, section: &Value) -> Vec<(String, String)> {
         let Ok((config, _)) = read(section) else { return Vec::new() };
-        let formats = config.formats.into_iter().enumerate().map(|(i, f)| (format!("formats[{i}].format"), f.format));
+        let formats = config.formats.iter().enumerate().map(|(i, f)| (key(i, f), f.line()));
         formats.chain([("link-style".to_string(), config.link_style)]).collect()
     }
 
@@ -80,10 +86,12 @@ impl Module for Chat {
             Ok(read) => read,
             Err(problems) => return problems,
         };
-        for (i, _) in config.formats.iter().enumerate().filter(|(_, f)| !format::shows_message(&f.format)) {
-            let message = "a format without {message} shows no message".to_string();
-            let key = format!("formats[{i}].format");
-            problems.push(Problem { file: FILE.into(), key, message, line: None, warning: true });
+        for (i, f) in config.formats.iter().enumerate() {
+            problems.extend(parts::problems(i, f));
+            if !format::shows_message(&f.line()) {
+                let message = "a format without {message} shows no message".to_string();
+                problems.push(Problem { file: FILE.into(), key: key(i, f), message, line: None, warning: true });
+            }
         }
         problems
     }
@@ -156,7 +164,7 @@ impl Chat {
     fn watch(&self, id: PlayerId, out: &mut Vec<ModuleOut>) {
         let Some(nick) = self.players.get(&id) else { return };
         for (i, f) in self.config.formats.iter().enumerate() {
-            let (template, args, scope) = (f.format.clone(), format::args(nick), Scope::Target(id));
+            let (template, args, scope) = (f.line(), format::args(nick), Scope::Target(id));
             out.push(ModuleOut::Watch { slot: slot(i), template, scope, args, quiet: false, still_below_ms: STILL });
         }
     }
@@ -211,7 +219,7 @@ mod tests {
     use crate::view::Op;
 
     /// The chat module alone, with chat on.
-    fn core(chat: &str, conditions: &str) -> Core {
+    pub(super) fn core(chat: &str, conditions: &str) -> Core {
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Chat::default())]);
         let files =
             [("chat.toml", chat), ("conditions.toml", conditions), ("config.toml", "[features]\nchat = true\n")];
@@ -219,7 +227,7 @@ mod tests {
         core
     }
 
-    fn join(core: &mut Core, name: &str) -> PlayerId {
+    pub(super) fn join(core: &mut Core, name: &str) -> PlayerId {
         let uuid = Uuid(u128::from(name.bytes().fold(7_u64, |h, b| h.wrapping_mul(31).wrapping_add(u64::from(b)))));
         core.event(PlayerEvent::Join(Player {
             uuid,
@@ -234,7 +242,7 @@ mod tests {
 
     /// Answers the questions of `now_ms` with `value(nick, placeholder)`;
     /// unresolved without one.
-    fn answer(core: &mut Core, now_ms: u64, value: impl Fn(&str, &Placeholder) -> Option<String>) {
+    pub(super) fn answer(core: &mut Core, now_ms: u64, value: impl Fn(&str, &Placeholder) -> Option<String>) {
         core.step(now_ms, 0, true);
         while let Some((ticket, requests)) = core.fetch(now_ms, u32::MAX, true) {
             let replies = requests
@@ -249,7 +257,7 @@ mod tests {
     }
 
     /// What every player online gets when `from` writes `message`, by nick.
-    fn say(core: &mut Core, from: PlayerId, message: &str) -> Vec<(String, Text)> {
+    pub(super) fn say(core: &mut Core, from: PlayerId, message: &str) -> Vec<(String, Text)> {
         let everyone: Vec<PlayerId> = core.roster().iter().map(|(id, _)| id).collect();
         let Some(lines) = core.chat(from, message, 0) else { return Vec::new() };
         let ops = core.chat_ops(&lines, &everyone);
@@ -305,7 +313,7 @@ mod tests {
     }
 
     /// The child of a component whose own text holds `text`.
-    fn part<'a>(c: &'a Component, text: &str) -> Option<&'a Component> {
+    pub(super) fn part<'a>(c: &'a Component, text: &str) -> Option<&'a Component> {
         let own = matches!(&c.content, pumbo_text::Content::Text(t) if t.contains(text));
         if own { Some(c) } else { c.extra.iter().find_map(|child| part(child, text)) }
     }

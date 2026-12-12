@@ -179,7 +179,23 @@ A format:
 | Key | What it does |
 | --- | --- |
 | `when` | A condition from `conditions.toml`. Empty: always. |
-| `format` | The line. `{name}` is the nick, `{message}` the message, `{prefix}` and `{suffix}` the rank texts. |
+| `format` | The line as one text. `{name}` is the nick, `{message}` the message, `{prefix}` and `{suffix}` the rank texts. |
+| `parts` | The line in parts, in place of `format`. |
+
+A part:
+
+| Key | What it does |
+| --- | --- |
+| `text` | The text of the part. Its colors and tags end with it. |
+| `hover` | A text shown over the part, or a list of lines. |
+| `suggest` | A click writes this into the chat box. |
+| `run` | A click runs this command. |
+| `copy` | A click copies this. |
+| `url` | A click opens this address. |
+| `insert` | A shift-click writes this into the chat box. |
+
+- A part takes one of `suggest`, `run`, `copy` and `url`.
+- `{message}` stands only in the `text` of a part without a hover, a click or `insert`.
 
 ```toml
 [[formats]]
@@ -187,7 +203,11 @@ when = "vip"
 format = "&6[VIP] &f{name}&7: &f{message}"
 
 [[formats]]
-format = "{prefix}&f{name}{suffix} &8» &7{message}"
+parts = [
+  { text = "{prefix}", hover = ["&f%pumboperms_rank%", "&7Weight &f%pumboperms_weight%"], copy = "{name}" },
+  { text = "&f{name}", hover = "&7Click to write to {name}", suggest = "/msg {name} ", insert = "{name}" },
+  { text = " &8» &7{message}" },
+]
 ```
 
 `[mentions]`:

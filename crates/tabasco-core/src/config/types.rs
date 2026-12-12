@@ -266,6 +266,16 @@ impl Default for OneOrMany {
     }
 }
 
+impl OneOrMany {
+    /// The texts in their order.
+    pub fn list(&self) -> Vec<&str> {
+        match self {
+            OneOrMany::One(one) => vec![one.as_str()],
+            OneOrMany::Many(many) => many.iter().map(String::as_str).collect(),
+        }
+    }
+}
+
 impl Placeholders {
     /// A placeholder nobody answers shows as written.
     pub fn keep(&self) -> bool {

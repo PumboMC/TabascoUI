@@ -27,6 +27,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Gradients that move by themselves: `flow=2s` along the text, `sweep=0.9s` with `every=2.7s` as a light that runs through it.
 - Gradients in any text, over nicks and values too, that an animation can move.
 - Color codes work inside hover texts: `<hover:show_text:'&7Click &fhere'>`.
+- A chat format can come in `parts`, each with a hover, a click and a shift-click text of its own; the shipped `chat.toml` uses them.
 - Rank texts of PumboPerms (`{prefix}`, `{suffix}`, `%pumboperms_*%`) bring their images, color tags, decorations and gradients, into `<style:…>` too; clicks, hovers and other tags in them show as written.
 - Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.

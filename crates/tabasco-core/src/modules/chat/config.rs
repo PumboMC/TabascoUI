@@ -3,6 +3,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::api::config::OneOrMany;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ChatConfig {
@@ -40,20 +42,53 @@ impl Default for Mentions {
 pub struct Format {
     /// A condition of `conditions.toml`; empty: always.
     pub when: String,
-    /// The line: `{name}` is the nick of the sender, `{message}` the message, `{prefix}` and `{suffix}` the rank
-    /// texts from PumboPerms, empty without it. Placeholders show the values of the sender.
+    /// The line as one text: `{name}` is the nick of the sender, `{message}` the message, `{prefix}` and `{suffix}`
+    /// the rank texts from PumboPerms, empty without it. Placeholders show the values of the sender.
     pub format: String,
+    /// The line in parts, in place of `format`, each with a hover and a click of its own.
+    pub parts: Vec<Part>,
 }
 
-/// The line of the shipped file: the rank, the nick with a hover and a click that writes to the sender, the
-/// message.
-pub const SHIPPED: &str = "<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{prefix}&f{name}{suffix}</click></hover> &8» &7{message}";
+/// A part of a chat line.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Part {
+    /// The text of the part, like a `format`; its colors and tags end with it.
+    pub text: String,
+    /// The text shown over the part: one text, or a list of lines.
+    pub hover: OneOrMany,
+    /// A click writes this into the chat box.
+    pub suggest: String,
+    /// A click runs this command.
+    pub run: String,
+    /// A click copies this.
+    pub copy: String,
+    /// A click opens this address.
+    pub url: String,
+    /// A shift-click writes this into the chat box.
+    pub insert: String,
+}
+
+impl Format {
+    /// `format`, or the parts as one line.
+    pub fn line(&self) -> String {
+        if self.parts.is_empty() { self.format.clone() } else { super::parts::line(&self.parts) }
+    }
+}
 
 impl Default for ChatConfig {
     fn default() -> Self {
+        // The rank and the nick with a hover and a click that writes to the sender, then the message.
+        let name = Part {
+            text: "{prefix}&f{name}{suffix}".into(),
+            hover: OneOrMany::One("&7Click to write to {name}".into()),
+            suggest: "/msg {name} ".into(),
+            ..Part::default()
+        };
+        let message = Part { text: " &8» &7{message}".into(), ..Part::default() };
         ChatConfig {
             link_style: "<white><underlined>".into(),
-            formats: vec![Format { when: String::new(), format: SHIPPED.into() }],
+            formats: vec![Format { parts: vec![name, message], ..Format::default() }],
             mentions: Mentions::default(),
         }
     }

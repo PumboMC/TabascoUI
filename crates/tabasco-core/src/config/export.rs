@@ -117,8 +117,8 @@ mod tests {
     use crate::engine::Core;
 
     /// Something in every file: a key with a colon, a text with a backslash
-    /// and quotes, a design, two boards, a format, an animation and two
-    /// conditions, one of them with cases.
+    /// and quotes, a design, two boards, two formats, one of them in parts, an
+    /// animation and two conditions, one of them with cases.
     const FILES: &[(&str, &str)] = &[
         (
             "config.toml",
@@ -133,7 +133,11 @@ mod tests {
             "scoreboard.toml",
             "[[boards]]\nwhen = \"slow\"\ntitle = \"A\"\nlines = [\"a\", \"\"]\n\n[[boards]]\ntitle = \"B\"\nlines = [\"%condition:slow%\"]\n",
         ),
-        ("chat.toml", "[mentions]\nhighlight = \"\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n"),
+        (
+            "chat.toml",
+            "[mentions]\nhighlight = \"\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n\n[[formats]]\nwhen = \"slow\"\n\
+             parts = [{ text = \"{name}\", hover = [\"a\", \"b\"], copy = \"{name}\" }, { text = \": {message}\" }]\n",
+        ),
         ("animations.toml", "[wave]\ninterval-ms = 200\nframes = [\"a\", \"b\"]\n"),
         (
             "conditions.toml",

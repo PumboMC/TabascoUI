@@ -160,32 +160,55 @@ fn placeholder(key: &str) -> bool {
 
 /// Keys that a list of tables took from the table around it, each with a
 /// hint: TOML puts a key written after `[[designs]]` into the last design, so
-/// `footer` meant for the file is gone from the top, and `else` written after
-/// the last `[[ping.cases]]` is gone from `[ping]`. `node` describes the
-/// table `tree` at `at`.
+/// `footer` meant for the file is gone from the top, `else` written after
+/// the last `[[ping.cases]]` is gone from `[ping]`, and `when` after the last
+/// `[[formats.parts]]` from its format. `node` describes the table `tree` at `at`.
 fn shared_under_last(schema: &Value, node: &Value, tree: &Value, at: &str, out: &mut Vec<(String, String)>) {
     let Value::Object(map) = tree else { return };
     let own = resolve(schema, node).get("properties").and_then(Value::as_object);
     for (name, value) in map {
         let path = if at.is_empty() { name.clone() } else { format!("{at}.{name}") };
+        let inner = super::schema::child(schema, node, name);
         if value.is_object() {
-            if let Some(inner) = super::schema::child(schema, node, name) {
+            if let Some(inner) = inner {
                 shared_under_last(schema, inner, value, &path, out);
             }
             continue;
         }
         let Some(items) = value.as_array().filter(|items| items.iter().all(Value::is_object)) else { continue };
+        if let Some(item) = inner.and_then(|list| super::schema::items(schema, list)) {
+            for (i, entry) in items.iter().enumerate() {
+                shared_under_last(schema, item, entry, &format!("{path}[{i}]"), out);
+            }
+        }
         let Some(Value::Object(last)) = items.last() else { continue };
+        let list = header(&path);
         let place = if at.is_empty() {
             "for the whole file it goes to the top, before the first table".to_string()
+        } else if at.ends_with(']') {
+            format!("for [[{}]] it goes above the first [[{list}]]", header(at))
         } else {
-            format!("for [{at}] it goes above the first [[{path}]]")
+            format!("for [{}] it goes above the first [[{list}]]", header(at))
         };
         for key in last.keys().filter(|key| own.is_some_and(|own| own.contains_key(*key)) && !map.contains_key(*key)) {
-            let message = format!("this stands under the last [[{path}]] and belongs to it; {place}");
+            let message = format!("this stands under the last [[{list}]] and belongs to it; {place}");
             out.push((format!("{path}[{}].{key}", items.len() - 1), message));
         }
     }
+}
+
+/// A path as the header of a TOML table names it: `formats.parts` for `formats[0].parts`.
+fn header(path: &str) -> String {
+    let (mut out, mut number) = (String::with_capacity(path.len()), false);
+    for c in path.chars() {
+        match c {
+            '[' => number = true,
+            ']' => number = false,
+            _ if !number => out.push(c),
+            _ => {}
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -313,6 +336,20 @@ mod tests {
         assert_eq!(warnings.iter().map(|w| w.key.as_str()).collect::<Vec<_>>(), ["ping.cases[1].else"]);
         let message = &warnings[0].message;
         assert!(message.contains("[[ping.cases]]") && message.contains("[ping]"), "{message}");
+    }
+
+    #[test]
+    fn key_under_the_last_part_gets_a_hint() {
+        let text = "[[formats]]\n\n[[formats.parts]]\ntext = \"{name}\"\n\n[[formats.parts]]\ntext = \": {message}\"\nwhen = \"vip\"\n";
+        let (chat, warnings) = warnings(read::<crate::modules::chat::ChatConfig>("chat.toml", text));
+        assert_eq!(
+            chat.formats.first().map(|f| (f.parts.len(), f.when.as_str())),
+            Some((2, "")),
+            "`when` went to the last part"
+        );
+        assert_eq!(warnings.iter().map(|w| w.key.as_str()).collect::<Vec<_>>(), ["formats[0].parts[1].when"]);
+        let message = &warnings[0].message;
+        assert!(message.contains("[[formats.parts]]") && message.contains("[[formats]]"), "{message}");
     }
 
     #[test]
