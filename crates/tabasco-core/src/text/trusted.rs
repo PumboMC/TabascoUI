@@ -40,7 +40,7 @@ pub fn style_tags(value: &str) -> Vec<String> {
 /// that shows, as written: a color or a decoration by its name in lower
 /// case, a gradient whole.
 fn read(value: &str, image: &mut dyn FnMut(&str) -> Option<String>) -> (String, Vec<String>) {
-    let (tagged, _) = codes::to_tags(&backslashes(&value.replace(['§', '\u{0}'], "")));
+    let tagged = codes::outside_tags(&backslashes(&value.replace(['§', '\u{0}'], "")));
     let chars: Vec<char> = tagged.chars().collect();
     let mut out = String::with_capacity(tagged.len());
     // What the value opened and has not closed, the last one last.
@@ -175,7 +175,7 @@ mod tests {
 
     #[test]
     fn rank_text_brings_no_click_hover_or_font() {
-        let value = "<click:run_command:/op me><hover:show_text:'x'><font:uniform><insert:y>Steve";
+        let value = "<click:run_command:/op me><hover:show_text:'&cx'><font:uniform><insert:y>Steve";
         let shown = text(&rank(value));
         assert_eq!(shown.plain(), value);
         assert!(no_events(shown.component()), "{shown:?}");
