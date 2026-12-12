@@ -24,7 +24,8 @@ use crate::config::read::Problem;
 use crate::template::{Ask, Fill, Reference, Template};
 use crate::values;
 
-/// The animations and conditions of the running configuration, compiled.
+/// The animations and conditions of the running configuration, compiled,
+/// and the images rank texts may show.
 #[derive(Debug, Default)]
 pub struct Derived {
     animations: BTreeMap<String, Animation>,
@@ -32,6 +33,11 @@ pub struct Derived {
     /// The animations whose frame the fills since [`Derived::take_shown`]
     /// showed, as bits.
     shown: std::cell::Cell<u64>,
+    /// The images of `images/`, and the character of each while the pack has an address.
+    images: BTreeSet<String>,
+    glyphs: BTreeMap<String, char>,
+    /// Images rank texts showed since [`Derived::take_missing`] that `images/` does not have.
+    missing: std::cell::RefCell<BTreeSet<String>>,
 }
 
 /// What the renders of a template need, its references followed.
@@ -129,7 +135,28 @@ impl Derived {
                 Some((condition, picked)) => condition.text(picked).map_or(Fill::Pending, shown),
                 None => Fill::Unresolved,
             },
+            Ask::Image(name) => self.image(name),
         })
+    }
+
+    /// An image a rank text shows: its glyph, or nothing while the pack has
+    /// no address. An image `images/` does not have shows nothing either and
+    /// waits for [`Derived::take_missing`]: a reload cannot see it, since the
+    /// value comes while the server runs.
+    fn image(&self, name: &str) -> Fill {
+        if let Some(glyph) = self.glyphs.get(name) {
+            return Fill::Value(crate::pack::glyph_markup(*glyph));
+        }
+        if !self.images.contains(name) {
+            self.missing.borrow_mut().insert(name.to_string());
+        }
+        Fill::Unresolved
+    }
+
+    /// The images rank texts showed since the last call that `images/` does
+    /// not have.
+    pub fn take_missing(&self) -> BTreeSet<String> {
+        self.missing.take()
     }
 
     /// Condition `name` and its outcome for one render; `None` without such
@@ -240,7 +267,8 @@ fn written(reference: Reference<'_>) -> String {
 pub fn read(animations: &Value, conditions: &Value, names: &Names, problems: &mut Vec<Problem>) -> Derived {
     let animations = animation::read(animations, names, problems);
     let conditions = condition::read(conditions, names, problems);
-    let derived = Derived { animations, conditions, shown: std::cell::Cell::new(0) };
+    let (images, glyphs) = (names.images.clone(), names.glyphs.clone());
+    let derived = Derived { animations, conditions, images, glyphs, ..Derived::default() };
     let animations = derived.animations.keys().map(|name| (animation::FILE, name, Reference::Animation(name)));
     let conditions = derived.conditions.keys().map(|name| (condition::FILE, name, Reference::Condition(name)));
     for (file, name, start) in animations.chain(conditions) {

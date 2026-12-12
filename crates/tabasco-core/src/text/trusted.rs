@@ -1,13 +1,13 @@
 //! Values an admin wrote: the rank texts of PumboPerms. Their `&` codes,
-//! colors, decorations, gradients and `<reset>` work; every other tag shows as
-//! written, so a rank text brings no click, hover, insertion or font; and
-//! whatever such a value opens ends with it.
+//! colors, decorations, gradients, `<reset>` and images work; every other tag
+//! shows as written, so a rank text brings no click, hover, insertion or font;
+//! and whatever such a value opens ends with it.
 
 use pumbo_text::Color;
 use pumbo_text::template::{Placeholder, escape_mini};
 
 use super::gradient::Gradient;
-use super::{codes, tag_at};
+use super::{codes, split_args, tag_at};
 use crate::perms::PLUGIN;
 
 /// The decorations a value may open, by their full names.
@@ -20,16 +20,16 @@ pub fn trusted(placeholder: &Placeholder) -> bool {
 }
 
 /// A value an admin wrote, as markup: its codes, colors, decorations and
-/// gradients work, every other tag shows as written, and what it opens ends
-/// with it.
-pub fn markup(value: &str) -> String {
-    read(value).0
+/// gradients work, `<img:name>` is what `image` gives for `name` or nothing,
+/// every other tag shows as written, and what it opens ends with it.
+pub fn markup(value: &str, image: &mut dyn FnMut(&str) -> Option<String>) -> String {
+    read(value, image).0
 }
 
 /// The colors and decorations in force at the end of such a value, and its
 /// gradient, as tags; the text of the value does not show.
 pub fn style_tags(value: &str) -> Vec<String> {
-    let (_, open) = read(&format!("{value}x"));
+    let (_, open) = read(&format!("{value}x"), &mut |_| None);
     let color = open.iter().rev().find_map(|tag| Color::parse(tag)).map(|c| format!("color:#{:06x}", c.rgb()));
     let decorations = DECORATIONS.into_iter().filter(|d| open.iter().any(|tag| tag == d)).map(String::from);
     let gradient = open.iter().rev().find(|tag| Gradient::parse(tag).is_some()).cloned();
@@ -39,7 +39,7 @@ pub fn style_tags(value: &str) -> Vec<String> {
 /// The markup of a value, and the tags it holds open at its last character
 /// that shows, as written: a color or a decoration by its name in lower
 /// case, a gradient whole.
-fn read(value: &str) -> (String, Vec<String>) {
+fn read(value: &str, image: &mut dyn FnMut(&str) -> Option<String>) -> (String, Vec<String>) {
     let (tagged, _) = codes::to_tags(&backslashes(&value.replace(['§', '\u{0}'], "")));
     let chars: Vec<char> = tagged.chars().collect();
     let mut out = String::with_capacity(tagged.len());
@@ -74,6 +74,11 @@ fn read(value: &str) -> (String, Vec<String>) {
             }
         } else if lower == "reset" {
             close_all(&mut open, &mut out);
+        } else if let [img, name] = split_args(&body).as_slice()
+            && img.eq_ignore_ascii_case("img")
+            && !name.is_empty()
+        {
+            out.push_str(&image(name).unwrap_or_default());
         } else if Gradient::parse(&body).is_some() || Color::parse(&lower).is_some() || DECORATIONS.contains(&&*lower) {
             out.push_str(&tag);
             open.push(if Gradient::parse(&body).is_some() { body } else { lower });
@@ -141,6 +146,11 @@ mod tests {
         Text::new(markup).expect("a text")
     }
 
+    /// The markup of a rank text where no image shows.
+    fn rank(value: &str) -> String {
+        markup(value, &mut |_| None)
+    }
+
     /// No click, hover, insertion or font anywhere in the component.
     fn no_events(c: &Component) -> bool {
         let style = &c.style;
@@ -155,23 +165,23 @@ mod tests {
 
     #[test]
     fn rank_text_brings_colors_and_decorations() {
-        let shown = colors(&text(&markup("<red>Admin</red> <#ff8800><bold>x</bold>")));
+        let shown = colors(&text(&rank("<red>Admin</red> <#ff8800><bold>x</bold>")));
         let mut wanted: Vec<(char, Option<u32>, bool)> = "Admin".chars().map(|c| (c, RED, false)).collect();
         wanted.extend([(' ', None, false), ('x', Some(0xFF8800), true)]);
         assert_eq!(shown, wanted);
         // Codes work as in any text of the admin.
-        assert_eq!(colors(&text(&markup("&c&lA"))), [('A', RED, true)]);
+        assert_eq!(colors(&text(&rank("&c&lA"))), [('A', RED, true)]);
     }
 
     #[test]
     fn rank_text_brings_no_click_hover_or_font() {
         let value = "<click:run_command:/op me><hover:show_text:'x'><font:uniform><insert:y>Steve";
-        let shown = text(&markup(value));
+        let shown = text(&rank(value));
         assert_eq!(shown.plain(), value);
         assert!(no_events(shown.component()), "{shown:?}");
         // Only the full names of tags: the short ones show as written.
         let short = "<b>b</b><i>i</i><color:#ff0000>c</color><!bold>d<br>";
-        let shown = text(&markup(short));
+        let shown = text(&rank(short));
         assert_eq!(shown.plain(), short);
         assert!(colors(&shown).iter().all(|(_, rgb, bold)| rgb.is_none() && !bold), "{shown:?}");
     }
@@ -179,13 +189,13 @@ mod tests {
     #[test]
     fn what_a_rank_text_opens_ends_with_it() {
         for value in ["<red>[A]", "<gradient:#ff0000:#0000ff>[A]", "&c&l[A]", "<bold><#ff8800>[A]"] {
-            let shown = colors(&text(&format!("{} after", markup(value))));
+            let shown = colors(&text(&format!("{} after", rank(value))));
             let after: String = shown.iter().skip(3).map(|(c, _, _)| c).collect();
             assert_eq!(after, " after", "{value}");
             assert!(shown.iter().skip(3).all(|(_, rgb, bold)| rgb.is_none() && !bold), "{value}: {shown:?}");
         }
         // `<reset>` ends what the value opened, and not the color around it.
-        let shown = colors(&text(&format!("<gold>{}c", markup("<red><bold>a<reset>b"))));
+        let shown = colors(&text(&format!("<gold>{}c", rank("<red><bold>a<reset>b"))));
         let gold = Some(0xFFAA00);
         assert_eq!(shown, [('a', RED, true), ('b', gold, false), ('c', gold, false)]);
     }
@@ -193,21 +203,21 @@ mod tests {
     #[test]
     fn rank_text_leaves_the_tags_around_it_alone() {
         // A backslash at the end escapes nothing after the value.
-        let shown = text(&format!("{}<red>x", markup("[A]\\")));
+        let shown = text(&format!("{}<red>x", rank("[A]\\")));
         assert_eq!(shown.plain(), "[A]\\x");
         assert_eq!(colors(&shown).last(), Some(&('x', RED, false)));
         // A closing tag the value did not open shows as written and closes nothing.
-        let shown = text(&format!("<red>{}y", markup("</red>x")));
+        let shown = text(&format!("<red>{}y", rank("</red>x")));
         assert_eq!(shown.plain(), "</red>xy");
         assert!(colors(&shown).iter().all(|(_, rgb, _)| *rgb == RED), "{shown:?}");
         // `\<` still writes a `<`.
-        assert_eq!(text(&markup("\\<3 \\\\")).plain(), "<3 \\");
+        assert_eq!(text(&rank("\\<3 \\\\")).plain(), "<3 \\");
     }
 
     #[test]
     fn long_rank_text_with_a_code_for_each_character_shows() {
         let value: String = (0..200).map(|i| format!("&#{:06x}{}", i * 0x010101, i % 10)).collect();
-        let shown = Text::new(&markup(&value)).expect("still a text");
+        let shown = Text::new(&rank(&value)).expect("still a text");
         assert_eq!(shown.plain().chars().count(), 200);
         assert_eq!(colors(&shown).get(1), Some(&('1', Some(0x010101), false)));
     }

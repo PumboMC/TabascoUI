@@ -30,7 +30,7 @@ Every text of every file takes the same pieces:
 | Style from a value | `<style:%pumboperms_meta:namecolor%>{name}</style>` |
 
 - **Values are text.** A value shows its `&` codes as colors. A tag in a value shows as written.
-- **Rank texts are markup.** An admin writes the values of PumboPerms (`%pumboperms_*%`, `{prefix}`, `{suffix}`), so color tags, the decorations `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>` and `<obfuscated>`, gradients and `<reset>` work in them too. Short forms such as `<b>`, clicks, hovers, fonts and every other tag show as written, and what a rank text opens ends with it.
+- **Rank texts are markup.** An admin writes the values of PumboPerms (`%pumboperms_*%`, `{prefix}`, `{suffix}`), so color tags, the decorations `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>` and `<obfuscated>`, gradients, `<reset>` and images work in them too: a group prefix `<img:owner> ` shows the badge wherever `{prefix}` stands. Short forms such as `<b>`, clicks, hovers, fonts and every other tag show as written, and what a rank text opens ends with it.
 - **Style from a value** takes the codes of the value, and from a rank text its color tags, decorations and one gradient: a meta `namecolor = "<gradient:#ff5740:#ffb540>"` writes the nick in a gradient. A gradient with `flow=` there moves; the reload does not warn about it, because the value comes while the server runs.
 - **Fallback.** The text after `|` shows while the placeholder has no value.
 - **Unanswered placeholders** stay as written, or are left out with `placeholders.unresolved = "hide"`.
@@ -296,7 +296,7 @@ Both sides are compared without colors. Capitals count.
 
 - After every change in `images/`, do steps 3 to 5 again.
 - A server with its own resource pack copies `pack/files/` into it instead.
-- An image name that is not in `images/` is an error of the reload.
+- An image name that is not in `images/` is an error of the reload. In a rank text it shows nothing, and the log names it once.
 
 ## Export and import
 

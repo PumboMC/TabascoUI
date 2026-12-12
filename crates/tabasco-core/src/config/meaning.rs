@@ -175,7 +175,7 @@ mod tests {
     use pumbo_text::{Color, Component, Content, NamedColor};
 
     use crate::api::config::{Candidate, Problem};
-    use crate::api::{Caps, Edition, GameMode, Player, PlayerEvent, Step, Text};
+    use crate::api::{Caps, Edition, GameMode, Player, PlayerEvent, Step, Text, ValueReply};
     use crate::engine::Core;
     use crate::modules::tablist::Tablist;
     use crate::view::Op;
@@ -241,6 +241,58 @@ mod tests {
             let shown = header("a<img:coin>b", &["coin"], config).expect("good files");
             assert_eq!((shown.plain(), fonts(shown.component())), ("ab".to_string(), 0), "{config:?}");
         }
+    }
+
+    /// A core with `name = "{prefix}{name}"` in the player list, the images
+    /// `images` and `config.toml`, and Alfa online.
+    fn ranks(images: &[&str], config: &str) -> Core {
+        let tablist = "header = []\nfooter = []\nname = \"{prefix}{name}\"\nsort-by = \"\"\n";
+        let files = [("tablist.toml", tablist), ("config.toml", config)];
+        let candidate = Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))
+            .with_images(images.iter().map(|name| name.to_string()));
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        core.commit(candidate).expect("good files");
+        let world = "minecraft:overworld".into();
+        let alfa =
+            Player { uuid: Uuid(1), name: "Alfa".into(), edition: Edition::Java, world, game_mode: GameMode::Survival };
+        core.event(PlayerEvent::Join(alfa));
+        core
+    }
+
+    /// The name of Alfa in the list once its prefix came as `prefix` at `now_ms`.
+    fn rank_name(core: &mut Core, now_ms: u64, prefix: &str) -> Option<Text> {
+        core.step(now_ms, 0, true);
+        let (ticket, requests) = core.fetch(now_ms, u32::MAX, true)?;
+        let reply = |name: &str| match name {
+            "pumboperms_prefix" => ValueReply::Value(prefix.into()),
+            _ => ValueReply::Unresolved,
+        };
+        core.values(ticket, requests.iter().map(|r| reply(&r.placeholder.name)).collect(), 0);
+        core.serve(u32::MAX).into_iter().find_map(|op| if let Op::TabName { name, .. } = op { name } else { None })
+    }
+
+    #[test]
+    fn image_in_a_rank_text_shows() {
+        let mut core = ranks(&["owner"], ADDRESS);
+        let name = rank_name(&mut core, 0, "<img:owner> ").expect("a name");
+        assert_eq!(name.plain(), "\u{E000} Alfa");
+        let glyph = part(name.component(), "\u{E000}").expect("the glyph");
+        assert_eq!(glyph.style.font.as_deref(), Some("tabasco:img"));
+        assert_eq!(glyph.style.color, Some(Color::Named(NamedColor::White)));
+        // Without an address of the pack it shows nothing, as in any text.
+        let mut core = ranks(&["owner"], "");
+        assert_eq!(rank_name(&mut core, 0, "<img:owner> ").map(|t| t.plain()), Some(" Alfa".into()));
+        assert_eq!(core.notes(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn unknown_image_in_a_rank_text_shows_nothing_and_logs_once() {
+        let mut core = ranks(&["owner"], ADDRESS);
+        assert_eq!(rank_name(&mut core, 0, "<img:nope> ").map(|t| t.plain()), Some(" Alfa".into()));
+        let mut notes = core.notes();
+        assert_eq!(rank_name(&mut core, 5_000, "<img:nope>x ").map(|t| t.plain()), Some("x Alfa".into()));
+        notes.extend(core.notes());
+        assert_eq!(notes, ["TabascoUI: a rank text shows <img:nope>, and images/ has no nope.png"]);
     }
 
     /// The warnings of a commit with `name` and `header` in `tablist.toml`.

@@ -38,9 +38,9 @@ While PumboPerms answers, `pumboperms_*` never goes to PumpkinPIE, not even afte
 
 #### Rank texts
 
-A value of `pumboperms_*` counts as text an admin wrote, whether PumboPerms or PumpkinPIE answered it. Its `&` codes, color tags, decorations, gradients and `<reset>` work; a click, a hover, an insertion, a font and every other tag show as written; and whatever the value opens ends with it, so it never colors the text after it. Values of any other namespace stay plain text with their `&` codes.
+A value of `pumboperms_*` counts as text an admin wrote, whether PumboPerms or PumpkinPIE answered it. Its `&` codes, color tags, decorations, gradients, `<reset>` and images (`<img:name>`) work; a click, a hover, an insertion, a font and every other tag show as written; and whatever the value opens ends with it, so it never colors the text after it. Values of any other namespace stay plain text with their `&` codes.
 
-A plugin that writes what a player types into a meta of PumboPerms hands that player colors and gradients in every text that shows the meta.
+A plugin that writes what a player types into a meta of PumboPerms hands that player colors, gradients and images in every text that shows the meta, so he can copy the badge of a rank.
 
 ### PumpkinPIE
 

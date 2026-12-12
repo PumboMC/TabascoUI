@@ -78,13 +78,13 @@ fn fill_parts(
                     out.push_str(&fill_parts(fallback, slots, keep, ask)?);
                 }
                 (Fill::Unresolved, Some(fallback)) => out.push_str(&fill_parts(fallback, slots, keep, ask)?),
-                (Fill::Value(value), _) => out.push_str(&value_markup(p, &value)),
+                (Fill::Value(value), _) => out.push_str(&value_markup(p, &value, ask)),
                 (Fill::Unresolved, None) if keep => out.push_str(&escape_mini(&p.written())),
                 (Fill::Unresolved, None) => {}
             },
             // Empty without an answer, also with `keep`.
             Part::Soft(p) => match ask(Ask::Value(p)) {
-                Fill::Value(value) => out.push_str(&value_markup(p, &value)),
+                Fill::Value(value) => out.push_str(&value_markup(p, &value, ask)),
                 Fill::Unresolved => {}
                 Fill::Pending => return None,
             },
@@ -113,10 +113,15 @@ fn fill_parts(
 /// The value of `placeholder` as markup: without `§`, which a vanilla client
 /// reads as a code inside the text of a component, without the character
 /// that marks the place of a chat message in a format
-/// (`modules/chat/format.rs`), and through `rich::mini`, or as a rank text.
-fn value_markup(placeholder: &Placeholder, value: &str) -> String {
+/// (`modules/chat/format.rs`), and through `rich::mini`, or as a rank text
+/// whose images `ask` gives.
+fn value_markup(placeholder: &Placeholder, value: &str, ask: &mut dyn FnMut(Ask<'_>) -> Fill) -> String {
     if trusted::trusted(placeholder) {
-        return trusted::markup(value);
+        let mut image = |name: &str| match ask(Ask::Image(name)) {
+            Fill::Value(markup) => Some(markup),
+            Fill::Unresolved | Fill::Pending => None,
+        };
+        return trusted::markup(value, &mut image);
     }
     rich::mini(&value.replace(['§', '\u{0}'], ""))
 }

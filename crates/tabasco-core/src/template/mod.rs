@@ -57,6 +57,8 @@ pub enum Ask<'a> {
     Animation(&'a str),
     /// The text a condition gives now, as markup.
     Condition(&'a str),
+    /// The markup of an image a rank text shows.
+    Image(&'a str),
 }
 
 /// What a template refers to in other files.
@@ -322,7 +324,7 @@ mod tests {
         let markup = compiled.template.render(&[], true, |ask| match ask {
             Ask::Animation(name) => Some(format!("<gold>{name}")),
             Ask::Condition(name) => Some(name.to_uppercase()),
-            Ask::Value(_) => None,
+            Ask::Value(_) | Ask::Image(_) => None,
         });
         assert_eq!(markup, "<gold>welcome SLOW  %x_y%");
     }

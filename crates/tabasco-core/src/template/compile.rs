@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use pumbo_text::template::{Segment, Template as Parsed};
 
 use super::{Part, Template, fallback, soft};
-use crate::pack::FONT;
+use crate::pack::glyph_markup;
 use crate::text::{codes, motion, split_args, tag_at};
 
 /// A compiled template and what validation reports about it.
@@ -119,7 +119,7 @@ fn literal(text: &str, glyphs: &BTreeMap<String, char>, parts: &mut Vec<Part>) {
             }
             match split_args(&body).as_slice() {
                 [tag, name] if tag.eq_ignore_ascii_case("img") && !name.is_empty() => {
-                    let glyph = glyphs.get(name).map(|c| format!("<font:{FONT}><white>{c}</white></font>"));
+                    let glyph = glyphs.get(name).map(|c| glyph_markup(*c));
                     Some((end, Part::Image { name: name.clone(), glyph: glyph.unwrap_or_default() }))
                 }
                 _ => None,

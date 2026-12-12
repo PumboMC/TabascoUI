@@ -191,8 +191,13 @@ impl Core {
     }
 
     /// Lines for the log since the last call: placeholders nobody answers,
-    /// each once.
+    /// and images a rank text shows that `images/` does not have, each once.
     pub fn notes(&mut self) -> Vec<String> {
+        for name in self.derived.take_missing() {
+            if self.logged.insert(format!("<img:{name}>")) {
+                self.notes.push(format!("TabascoUI: a rank text shows <img:{name}>, and images/ has no {name}.png"));
+            }
+        }
         std::mem::take(&mut self.notes)
     }
 

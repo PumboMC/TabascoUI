@@ -35,6 +35,12 @@ pub struct Pack {
     pub warnings: Vec<String>,
 }
 
+/// The markup of a glyph: its character in the font of the pack, white, so
+/// that the image keeps its own colors.
+pub(crate) fn glyph_markup(glyph: char) -> String {
+    format!("<font:{FONT}><white>{glyph}</white></font>")
+}
+
 /// The character of each image by its name: U+E000 for the first name in
 /// order, then the next ones, at most 6400.
 pub fn glyphs<'a>(names: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, char> {
