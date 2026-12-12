@@ -357,7 +357,7 @@ mod tests {
         assert_eq!((tag.prefix.plain().as_str(), tag.suffix.plain().as_str()), ("[Admin] ", ""));
         assert_eq!(tag.color, NamedColor::White);
         fn red(c: &pumbo_text::Component) -> bool {
-            c.style.color == Some(Color::Rgb(0xFF5555)) || c.extra.iter().any(red)
+            c.style.color == Some(Color::Named(NamedColor::Red)) || c.extra.iter().any(red)
         }
         assert!(red(tag.prefix.component()), "the code of the rank colors it: {tag:?}");
     }

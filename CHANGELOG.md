@@ -26,6 +26,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - A chat line shows the `rest` text of its animations, and so does a name tag for an animation faster than a second.
 - Gradients that move by themselves: `flow=2s` along the text, `sweep=0.9s` with `every=2.7s` as a light that runs through it.
 - Gradients in any text, over nicks and values too, that an animation can move.
+- Rank texts of PumboPerms (`{prefix}`, `{suffix}`, `%pumboperms_*%`) bring their color tags, decorations and gradients, into `<style:…>` too; clicks, hovers and other tags in them show as written.
 - Own placeholders for the players online, the ping, the world and the players in it, TPS, MSPT, the Pumpkin version, the uptime, the time online and the memory of the machine; other plugins get them through PumpkinPIE.
 - The shipped header, footer and scoreboard show the players online and the ping without PumpkinPIE.
 - `/pt toggle scoreboard`: a player hides his scoreboard, and the choice lasts across restarts.

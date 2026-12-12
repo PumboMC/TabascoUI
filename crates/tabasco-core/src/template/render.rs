@@ -4,7 +4,8 @@ use pumbo_common::rich;
 use pumbo_common::text as codes;
 use pumbo_text::template::escape_mini;
 
-use super::{Ask, Part, Template};
+use super::{Ask, Part, Placeholder, Template};
+use crate::text::trusted;
 
 /// What a render gets for a value.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,7 +28,9 @@ impl Template {
     /// The markup with every placeholder, slot and reference filled, or
     /// `None` while a value is pending. A value goes in through `rich::mini`:
     /// its codes become tags that close themselves and every `<` stays text,
-    /// so a value never brings a click, a hover or a font. A slot goes in
+    /// so a value never brings a click, a hover or a font. A rank text of
+    /// PumboPerms brings its colors, decorations and gradients too
+    /// (`text::trusted`). A slot goes in
     /// literally. The fallback of a placeholder stands in for an empty value
     /// and for one nobody answers; without a fallback, an unresolved
     /// placeholder is written back as it was written when `keep` is set, and
@@ -60,7 +63,7 @@ fn fill_parts(
                     }
                     (Fill::Value(_) | Fill::Unresolved, None) => String::new(),
                 };
-                let tags = style_tags(&codes);
+                let tags = if trusted::trusted(p) { trusted::style_tags(&codes) } else { style_tags(&codes) };
                 tags.iter().for_each(|tag| out.push_str(&format!("<{tag}>")));
                 styles.push(tags);
             }
@@ -75,13 +78,13 @@ fn fill_parts(
                     out.push_str(&fill_parts(fallback, slots, keep, ask)?);
                 }
                 (Fill::Unresolved, Some(fallback)) => out.push_str(&fill_parts(fallback, slots, keep, ask)?),
-                (Fill::Value(value), _) => out.push_str(&value_markup(&value)),
+                (Fill::Value(value), _) => out.push_str(&value_markup(p, &value)),
                 (Fill::Unresolved, None) if keep => out.push_str(&escape_mini(&p.written())),
                 (Fill::Unresolved, None) => {}
             },
             // Empty without an answer, also with `keep`.
             Part::Soft(p) => match ask(Ask::Value(p)) {
-                Fill::Value(value) => out.push_str(&value_markup(&value)),
+                Fill::Value(value) => out.push_str(&value_markup(p, &value)),
                 Fill::Unresolved => {}
                 Fill::Pending => return None,
             },
@@ -107,11 +110,14 @@ fn fill_parts(
     Some(out)
 }
 
-/// A value as markup: without `§`, which a vanilla client reads as a code
-/// inside the text of a component, without the character that marks the
-/// place of a chat message in a format (`modules/chat/format.rs`), and
-/// through `rich::mini`.
-fn value_markup(value: &str) -> String {
+/// The value of `placeholder` as markup: without `§`, which a vanilla client
+/// reads as a code inside the text of a component, without the character
+/// that marks the place of a chat message in a format
+/// (`modules/chat/format.rs`), and through `rich::mini`, or as a rank text.
+fn value_markup(placeholder: &Placeholder, value: &str) -> String {
+    if trusted::trusted(placeholder) {
+        return trusted::markup(value);
+    }
     rich::mini(&value.replace(['§', '\u{0}'], ""))
 }
 

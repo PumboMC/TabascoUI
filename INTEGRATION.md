@@ -36,6 +36,12 @@ All keys of one player whose time has come go in one message, joined by U+0001:
 
 While PumboPerms answers, `pumboperms_*` never goes to PumpkinPIE, not even after an error. The keys a tick asks are refreshed every 5 seconds by default (`placeholders.refresh` in `config.toml`), so a new rank shows within 5 seconds.
 
+#### Rank texts
+
+A value of `pumboperms_*` counts as text an admin wrote, whether PumboPerms or PumpkinPIE answered it. Its `&` codes, color tags, decorations, gradients and `<reset>` work; a click, a hover, an insertion, a font and every other tag show as written; and whatever the value opens ends with it, so it never colors the text after it. Values of any other namespace stay plain text with their `&` codes.
+
+A plugin that writes what a player types into a meta of PumboPerms hands that player colors and gradients in every text that shows the meta.
+
 ### PumpkinPIE
 
 TabascoUI sends `{"op":"ping"}` to `PumpkinPIE` with the first question or one second after it starts, and every 10 seconds while it is missing; protocol 0 is the one it speaks. Values go in `set_placeholders_batch`, one line per placeholder and player, so a value is never read as part of the text of an admin and the limit of extension calls per line never matters. A line longer than 32 KiB is never sent. An answer with another number of results than lines fails the batch; a line that comes back as it was sent is unresolved. A placeholder PumpkinPIE does not know is asked again in its interval, like any other, and costs one line of the batch.

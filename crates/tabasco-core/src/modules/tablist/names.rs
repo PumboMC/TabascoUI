@@ -33,7 +33,7 @@ impl Tablist {
 
 #[cfg(test)]
 mod tests {
-    use pumbo_text::Color;
+    use pumbo_text::{Color, NamedColor};
 
     use crate::api::ValueReply;
     use crate::engine::Core;
@@ -68,9 +68,9 @@ mod tests {
         answer(&mut core, 0, &[("pumboperms_prefix", "&c[Admin] "), ("pumboperms_suffix", "")]);
         let shown = names(&mut core);
         assert_eq!(shown.iter().map(crate::api::Text::plain).collect::<Vec<_>>(), ["[Admin] Alfa"]);
-        // `&c` of a value comes as its color code, like every value (`rich::mini`).
+        // `&c` of a rank text comes as the tag `<red>`.
         fn red(c: &pumbo_text::Component) -> bool {
-            c.style.color == Some(Color::Rgb(0xFF5555)) || c.extra.iter().any(red)
+            c.style.color == Some(Color::Named(NamedColor::Red)) || c.extra.iter().any(red)
         }
         assert!(shown.first().is_some_and(|t| red(t.component())), "the code of the prefix colors it: {shown:?}");
     }

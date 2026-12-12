@@ -10,6 +10,7 @@ pub mod codes;
 pub mod gradient;
 pub mod motion;
 pub mod rules;
+pub mod trusted;
 pub mod uri;
 
 use pumbo_text::template::escape_mini;

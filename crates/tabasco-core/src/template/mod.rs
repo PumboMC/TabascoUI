@@ -149,7 +149,8 @@ mod tests {
         let after = parts.iter().find(|c| c.plain_text() == " after").expect("the text after the value");
         assert_eq!(after.style.color, None);
         let prefix = parts.iter().find(|c| c.plain_text() == "[Admin]").expect("the value");
-        assert_eq!(prefix.style.color, Some(Color::Rgb(0xFF5555)));
+        // A rank text writes `&c` as the tag `<red>`.
+        assert_eq!(prefix.style.color, Some(Color::Named(NamedColor::Red)));
         // A code of the admin before the placeholder colours the value.
         let t = render("&6%server_online%", &[], Some("7"));
         assert_eq!(t.component().style.color, Some(Color::Named(NamedColor::Gold)));
@@ -260,6 +261,53 @@ mod tests {
         assert_eq!(t.plain(), "Alfa", "the text of the value does not show");
         assert!(no_events(t.component()), "{:?}", t.component());
         assert_eq!(styled("<style:%x_y%>{name}</style>", Some(value)).first(), Some(&('A', Some(0xFF5555), false)));
+    }
+
+    #[test]
+    fn style_takes_colors_and_a_gradient_from_a_rank_text() {
+        let source = "<style:%pumboperms_meta:namecolor%>{name}</style>!";
+        let shown = styled(source, Some("<gradient:#FF5740:#FFB540>"));
+        assert_eq!(shown.first(), Some(&('A', Some(0xFF5740), false)));
+        assert_eq!(shown.get(3), Some(&('a', Some(0xFFB540), false)));
+        assert_eq!(shown.last(), Some(&('!', None, false)), "</style> ends it");
+        // Tags count like codes, the last color first.
+        assert_eq!(styled(source, Some("<blue><red><bold>")).first(), Some(&('A', Some(0xFF5555), true)));
+        // A gradient that flows moves the nick with the clock.
+        let markup = compile(source).expect("compiles").template.render(&[("name", "Alfa")], true, |ask| match ask {
+            Ask::Value(_) => Some("<gradient:#FF5740:#FFB540:flow=2s>".into()),
+            _ => None,
+        });
+        let at = |now_ms| {
+            let (settled, _) = crate::text::motion::settle(&markup, now_ms, crate::api::PLAY);
+            crate::text::gradient::tests::colors(&Text::new(&settled).expect("a text"))
+        };
+        assert_ne!(at(0), at(1_000));
+        // A value of another source brings no tag.
+        assert_eq!(styled("<style:%x_y%>{name}</style>", Some("<red>")).first(), Some(&('A', None, false)));
+    }
+
+    #[test]
+    fn rank_text_brings_its_tags_into_the_template() {
+        let shown = styled("{prefix}{name} %pumboperms_suffix%", Some("<red>[A]"));
+        assert_eq!(shown.first(), Some(&('[', Some(0xFF5555), false)));
+        assert_eq!(shown.get(3), Some(&('A', None, false)), "the nick after the prefix");
+        assert_eq!(shown.last(), Some(&(']', Some(0xFF5555), false)));
+        // A gradient of the rank inside one of the admin: both keep their colors.
+        let prefix = "<gradient:#00ff00:#00ffff>VIP</gradient> ";
+        let t = render("<gradient:#ff0000:#0000ff>{prefix}{name}</gradient>!", &[("name", "Alfa")], Some(prefix));
+        assert_eq!(t.plain(), "VIP Alfa!");
+        let shown = crate::text::gradient::tests::colors(&t);
+        assert_eq!(shown.first(), Some(&('V', Some(0x00FF00), false)));
+        assert_eq!(shown.get(2), Some(&('P', Some(0x00FFFF), false)));
+        assert_eq!(shown.get(3), Some(&(' ', Some(0xFF0000), false)));
+        assert_eq!(shown.last(), Some(&('!', None, false)));
+    }
+
+    #[test]
+    fn value_of_another_source_stays_text() {
+        let t = render("%player_name% {name}", &[("name", "<img:owner>")], Some("<img:owner><red>x"));
+        assert_eq!(t.plain(), "<img:owner><red>x <img:owner>");
+        assert!(crate::text::gradient::tests::colors(&t).iter().all(|(_, rgb, _)| rgb.is_none()), "{t:?}");
     }
 
     #[test]
