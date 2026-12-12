@@ -49,7 +49,7 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: 
     // Animations show their frame of the moment of the command.
     let reported = with(state, host, |s| {
         s.links = links;
-        plan.report(&replies, keep, s.core.derived(), now_ms)
+        plan.report(&replies, keep, s.core.derived(), now_ms, &nick)
     });
     let (shown, unresolved) = reported.unwrap_or_default();
     let plain = shown.as_ref().map(|t| t.plain()).unwrap_or_default();

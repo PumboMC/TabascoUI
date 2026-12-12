@@ -303,6 +303,17 @@ mod tests {
     const OVERWORLD: &str = "minecraft:overworld";
 
     #[test]
+    fn name_slot_on_a_board_is_the_viewer() {
+        let mut core = core(&[("scoreboard.toml", "[[boards]]\ntitle = \"{name}\"\nlines = [\"x\"]\n")]);
+        join(&mut core, "Alfa", OVERWORLD);
+        join(&mut core, "Beta", OVERWORLD);
+        let ops = run(&mut core, 0, |_, _| None);
+        let wanted: BTreeMap<String, String> =
+            [("Alfa", "Alfa"), ("Beta", "Beta")].map(|(a, b)| (a.into(), b.into())).into();
+        assert_eq!(titles(&core, &ops), wanted);
+    }
+
+    #[test]
     fn text_change_keeps_the_line() {
         let scoreboard = "[[boards]]\ntitle = \"Top\"\nlines = [\"A\", \"Rank %x_rank%\", \"C\"]\n";
         let mut core = core(&[("scoreboard.toml", scoreboard)]);

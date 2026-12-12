@@ -51,6 +51,8 @@ pub struct Needs {
     pub conditions: BTreeSet<String>,
     /// The gradients that move in it, as written, each with its step.
     pub motions: BTreeSet<(String, u64)>,
+    /// It shows `{name}`.
+    pub viewer_name: bool,
     /// The animations that show their rest text in it.
     resting: BTreeSet<String>,
 }
@@ -79,6 +81,7 @@ impl Derived {
     pub fn needs(&self, template: &Template, quiet: bool, still_below_ms: u64, needs: &mut Needs) {
         template.placeholders().for_each(|p| needs.add(p, quiet));
         template.soft().for_each(|p| needs.add(p, true));
+        needs.viewer_name |= template.slots().any(|slot| slot == "name");
         needs.motions.extend(template.motions().filter(|(_, step_ms)| *step_ms >= still_below_ms).cloned());
         for reference in template.references() {
             match reference {

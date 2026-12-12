@@ -414,6 +414,22 @@ mod tests {
     }
 
     #[test]
+    fn name_slot_in_a_header_is_the_viewer() {
+        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+        let files = [
+            ("tablist.toml", "header = [\"Hi {name}\"]\nfooter = [\"%condition:me%\"]\nname = \"\"\nsort-by = \"\"\n"),
+            ("conditions.toml", "[me]\nall = [\"1 = 1\"]\nyes = \"&7You are {name}\"\nno = \"\"\n"),
+        ];
+        core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
+        join(&mut core, "Alfa", "minecraft:overworld");
+        join(&mut core, "Beta", "minecraft:overworld");
+        let ops = sent(&mut core);
+        let shown = headers(&core, &ops);
+        assert_eq!(shown.get("Alfa"), Some(&("Hi Alfa".to_string(), "You are Alfa".to_string())), "{shown:?}");
+        assert_eq!(shown.get("Beta"), Some(&("Hi Beta".to_string(), "You are Beta".to_string())), "{shown:?}");
+    }
+
+    #[test]
     fn lines_are_joined_with_line_breaks() {
         let mut core = core("header = [\"&6Top\", \"<red>Middle\", \"Bottom\"]\nfooter = [\"One\", \"Two\"]\n");
         join(&mut core, "Alfa", "minecraft:overworld");

@@ -20,6 +20,7 @@ Every text of every file takes the same pieces:
 | Click | `<click:run_command:'/spawn'>`, `<click:open_url:'https://example.com'>` |
 | Hover | `<hover:show_text:'text'>` |
 | Placeholder | `%tabasco_ping%`, `%pumboperms_meta:title%` |
+| Nick | `{name}` |
 | Fallback | `%pumboperms_meta:title\|&7Guest%` |
 | Image | `<img:coin>` |
 | Animation | `%animation:<name>%` |
@@ -29,6 +30,7 @@ Every text of every file takes the same pieces:
 | Light that sweeps | `<gradient:#fff1d6:#f28c28:#f28c28:sweep=0.9s:every=2.7s>…</gradient>` |
 | Style from a value | `<style:%pumboperms_meta:namecolor%>{name}</style>` |
 
+- **`{name}`** is a nick. In names, name tags and chat it is the player of that name or line; in the header, footer, scoreboard and action bar the player who sees it. Such a text is made once for each player, like a text with a value of a player.
 - **Values are text.** A value shows its `&` codes as colors. A tag in a value shows as written.
 - **Rank texts are markup.** An admin writes the values of PumboPerms (`%pumboperms_*%`, `{prefix}`, `{suffix}`), so color tags, the decorations `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>` and `<obfuscated>`, gradients, `<reset>` and images work in them too: a group prefix `<img:owner> ` shows the badge wherever `{prefix}` stands. Short forms such as `<b>`, clicks, hovers, fonts and every other tag show as written, and what a rank text opens ends with it.
 - **Style from a value** takes the codes of the value, and from a rank text its color tags, decorations and one gradient: a meta `namecolor = "<gradient:#ff5740:#ffb540>"` writes the nick in a gradient. A gradient with `flow=` there moves; the reload does not warn about it, because the value comes while the server runs.

@@ -256,6 +256,16 @@ mod tests {
     }
 
     #[test]
+    fn name_slot_in_a_bar_is_the_viewer() {
+        let mut core = core(&[("actionbar.toml", "[[bars]]\ntext = \"Hi {name}\"\n")]);
+        join(&mut core, "Alfa");
+        join(&mut core, "Beta");
+        let mut shown = at(&mut core, 0, nothing);
+        shown.sort();
+        assert_eq!(shown, [("Alfa".to_string(), "Hi Alfa".to_string()), ("Beta".to_string(), "Hi Beta".to_string())]);
+    }
+
+    #[test]
     fn bar_goes_again_before_it_fades() {
         let mut core = core(&[("actionbar.toml", "[[bars]]\ntext = \"HUD %x_n%\"\n")]);
         join(&mut core, "Alfa");

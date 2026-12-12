@@ -38,21 +38,23 @@ pub fn parse_plan(text: &str, player: PlayerId, settings: &Settings, derived: &D
 
 impl Parse {
     /// The text with the answers to [`Parse::requests`], an animation in its
-    /// frame of `now_ms` and a condition by those answers, and the
-    /// placeholders nobody answered, as written; a quiet one (`{prefix}`, a
-    /// permission) is not named.
+    /// frame of `now_ms`, a condition by those answers and `{name}` the nick
+    /// `name`, and the placeholders nobody answered, as written; a quiet one
+    /// (`{prefix}`, a permission) is not named.
     pub fn report(
         &self,
         replies: &[ValueReply],
         keep: bool,
         derived: &Derived,
         now_ms: u64,
+        name: &str,
     ) -> (Option<Text>, Vec<String>) {
         let value = |p: &Placeholder| match self.requests.iter().position(|r| r.placeholder == *p) {
             Some(i) if let Some(ValueReply::Value(value)) = replies.get(i) => Fill::Value(value.clone()),
             _ => Fill::Unresolved,
         };
-        let markup = derived.fill(&self.template, &[], keep, Moment { now_ms, still_below_ms: PLAY }, &value);
+        let at = Moment { now_ms, still_below_ms: PLAY };
+        let markup = derived.fill(&self.template, &[("name", name)], keep, at, &value);
         let markup = markup.map(|markup| motion::settle(&markup, now_ms, PLAY).0);
         let mut unresolved: Vec<String> = Vec::new();
         for (request, reply) in self.requests.iter().zip(replies) {
@@ -93,8 +95,11 @@ mod tests {
             parse.requests.iter().map(|r| (r.placeholder.written(), r.player.is_some())).collect();
         assert_eq!(asked, [("%player_ping%".into(), true), ("%server_online%".into(), false)]);
         let replies = [ValueReply::Value("7".into()), ValueReply::Unresolved];
-        let (text, unresolved) = parse.report(&replies, true, &derived, 0);
+        let (text, unresolved) = parse.report(&replies, true, &derived, 0, "Alfa");
         assert_eq!(text.map(|t| t.plain()).as_deref(), Some("7 %server_online% 7"));
         assert_eq!(unresolved, ["%server_online%"]);
+        // `{name}` is the player the text is parsed for.
+        let parse = parse_plan("Hi {name}", alfa(), &Settings::default(), &derived).expect("compiles");
+        assert_eq!(parse.report(&[], true, &derived, 0, "Alfa").0.map(|t| t.plain()).as_deref(), Some("Hi Alfa"));
     }
 }

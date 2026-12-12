@@ -107,6 +107,14 @@ impl Template {
         self.motions.iter()
     }
 
+    /// The slots it fills, `name` for `{name}`.
+    pub fn slots(&self) -> impl Iterator<Item = &str> {
+        self.every().filter_map(|p| match p {
+            Part::Slot(name) => Some(name.as_str()),
+            _ => None,
+        })
+    }
+
     /// The placeholders behind its `{prefix}` and `{suffix}`.
     pub fn soft(&self) -> impl Iterator<Item = &Placeholder> {
         self.every().filter_map(|p| match p {

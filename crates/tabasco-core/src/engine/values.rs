@@ -1,7 +1,8 @@
 //! Watched texts and choices, and their values. A watch
 //! is kept and given again whenever a value in it changes; only values some
 //! watch uses are asked, each at its own interval. A watch for everyone that
-//! shows a value of a player is given for each player (`Scope::Viewer`).
+//! shows a value of a player, or `{name}` without a nick of its own, is given
+//! for each player (`Scope::Viewer`), `{name}` being his nick.
 
 use std::collections::{BTreeSet, VecDeque};
 
@@ -139,7 +140,13 @@ impl Core {
 
     /// A render or a choice, with the gradients that move in the render.
     fn render_of(&self, watch: &Watched, slot: SlotId, scope: Scope) -> Option<(ModuleIn, Vec<Motion>)> {
-        let slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
+        let mut slots: Vec<(&str, &str)> = watch.args.iter().map(|(n, v)| (n.as_str(), v.as_str())).collect();
+        // `{name}` without a nick of the module is the player the render is for.
+        if !slots.iter().any(|(name, _)| *name == "name")
+            && let Some(player) = owner(scope).and_then(|id| self.roster.get(id))
+        {
+            slots.push(("name", &player.name));
+        }
         let value = |p: &Placeholder| match self.values.known(&values::key(&self.settings, p, owner(scope))) {
             Some(Known::Value(value)) => Fill::Value(value.clone()),
             Some(Known::Unresolved) => Fill::Unresolved,
@@ -237,7 +244,8 @@ impl Core {
         still_below_ms: u64,
     ) -> Vec<ModuleIn> {
         let mine = |(p, _): &(Placeholder, bool)| !values::global(&self.settings, p);
-        let per_viewer = at.2 == Scope::Global && needs.values.iter().any(mine);
+        let nick = needs.viewer_name && !args.iter().any(|(name, _)| name == "name");
+        let per_viewer = at.2 == Scope::Global && (nick || needs.values.iter().any(mine));
         let (shown, motions) = Default::default();
         let mut watch = Watched { what, args, per_viewer, still_below_ms, needs, taken: Vec::new(), shown, motions };
         let mut out = Vec::new();
