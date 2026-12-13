@@ -3,6 +3,8 @@
 #  Apply changes:  /ui reload
 #  Use one in any text as %animation:<name>%. Every player sees
 #  the same frame at the same time.
+#  {1..9} in a frame makes a frame for each number; `scroll` with
+#  `width` moves a plain text through a window in place of frames.
 # ══════════════════════════════════════════════════════════════
 
 [welcome]
@@ -13,3 +15,5 @@ frames = [
   "&fWelcome",
   "&eWelcome",
 ]
+# pause-ms = 2000             # after the last frame `rest` shows this long, then the frames start again
+# rest = "&6Welcome"          # the text while it stands: in the pause, in chat, above heads; without it the first frame
