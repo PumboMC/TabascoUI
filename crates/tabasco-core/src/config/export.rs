@@ -262,9 +262,9 @@ mod tests {
         other["plugin"] = json!("PumboPerms");
         assert_eq!(refused(&other), ["import/x.json: plugin: is PumboPerms; this is no document of TabascoUI"]);
         let mut other = document.clone();
-        other["files"]["sidebar.toml"] = json!({});
+        other["files"]["notes.toml"] = json!({});
         let problems = refused(&other);
-        assert!(problems[0].starts_with("import/x.json: files.sidebar.toml: no file of TabascoUI"), "{problems:?}");
+        assert!(problems[0].starts_with("import/x.json: files.notes.toml: no file of TabascoUI"), "{problems:?}");
         let mut other = document.clone();
         other["files"]["tablist.toml"]["header"][1] = Value::Null;
         assert_eq!(refused(&other), ["tablist.toml: header: null is no value a file can hold"]);

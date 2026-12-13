@@ -59,9 +59,6 @@ const EXAMPLES: &[(&str, Files)] = &[
     ("pack", &[("README.txt", include_bytes!("../../../assets/pack/README.txt"))]),
 ];
 
-/// Files of earlier builds and the files that took their place.
-const RENAMED: &[(&str, &str)] = &[("sidebar.toml", "scoreboard.toml")];
-
 /// Copies of what the plugin wrote.
 const GENERATED: &str = ".generated";
 /// What players hid (`/ui toggle`): the names of the parts by UUID.
@@ -218,21 +215,6 @@ fn text_of(path: &Path, name: &str) -> Result<Option<String>, Problem> {
     }
 }
 
-/// A warning for each file of an earlier build that is still in the folder:
-/// it is not read, and the file that took its place is named.
-fn renamed(dir: &Path) -> Vec<Problem> {
-    let there = RENAMED.iter().filter(|(old, _)| dir.join(old).is_file());
-    there
-        .map(|(old, new)| Problem {
-            file: (*old).to_string(),
-            key: String::new(),
-            message: format!("is not read any more; its settings belong in {new}, so move what you changed there"),
-            line: None,
-            warning: true,
-        })
-        .collect()
-}
-
 /// The shipped files and the files of messages.
 fn names(shipped: &[(&str, &str)]) -> Vec<String> {
     shipped.iter().map(|(name, _)| name.to_string()).chain(super::lang_files().map(|(_, file)| file)).collect()
@@ -292,7 +274,6 @@ fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summ
 pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
     log.extend(examples(dir));
-    log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
     let (glyphs, kept) = glyphs(dir);
     log.extend(kept.iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
     let (files, unreadable) = candidate(dir, shipped);
@@ -390,14 +371,14 @@ pub fn save_hidden(dir: &Path, hidden: &[(Uuid, Kind)], names: &[(&str, Kind)]) 
 pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(Summary, Log), Vec<Problem>> {
     let (files, unreadable) = candidate(dir, shipped);
     if !unreadable.is_empty() {
-        return Err(unreadable.into_iter().chain(renamed(dir)).collect());
+        return Err(unreadable);
     }
     let (glyphs, kept) = glyphs(dir);
     let files = files.with_glyphs(glyphs);
-    let more = || renamed(dir).into_iter().chain(kept.iter().cloned());
-    let mut summary =
-        core.commit(files.clone()).map_err(|problems| problems.into_iter().chain(more()).collect::<Vec<_>>())?;
-    summary.warnings.extend(more());
+    let mut summary = core
+        .commit(files.clone())
+        .map_err(|problems| problems.into_iter().chain(kept.iter().cloned()).collect::<Vec<_>>())?;
+    summary.warnings.extend(kept);
     let mut log = Vec::new();
     applied(dir, &files, shipped, &summary, &mut log);
     Ok((summary, log))
@@ -660,30 +641,5 @@ mod tests {
         assert_eq!(fs::read(dir.join("lines.toml")).expect("there"), owner, "the file of the owner stays");
         assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("UTF-8")), "{log:?}");
         assert!(!log.iter().any(|(_, line)| line.contains("wrote lines.toml")), "{log:?}");
-    }
-
-    /// The scoreboard was called the sidebar before: a file and a switch of
-    /// that name are not read, and the log says what took their place.
-    #[test]
-    fn old_sidebar_file_and_switch_are_named() {
-        let dir = folder("renamed");
-        fs::create_dir_all(&dir).expect("a folder");
-        write(&dir, "sidebar.toml", "[[boards]]\ntitle = \"Old\"\nlines = [\"a\"]\n");
-        write(&dir, "config.toml", "[features]\nsidebar = false\n");
-        let named = |log: &Log, old: &str, new: &str| {
-            log.iter().filter(|(level, line)| *level == Level::Warn && line.contains(old) && line.contains(new)).count()
-        };
-        let mut core = Core::new(Caps::pumpkin(), tabasco_core::modules::all());
-        let log = start(&dir, super::SHIPPED, &mut core);
-        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 1, "{log:?}");
-        assert_eq!(named(&log, "features.sidebar", "features.scoreboard"), 1, "{log:?}");
-        let (summary, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");
-        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 1, "{log:?}");
-        assert_eq!(named(&log, "features.sidebar", "features.scoreboard"), 1, "{log:?}");
-        assert_eq!(summary.warnings.len(), 2, "both count in the reply of /ui reload: {:?}", summary.warnings);
-        // Without the old file nothing is said about it.
-        fs::remove_file(dir.join("sidebar.toml")).expect("removed");
-        let (_, log) = reload(&dir, super::SHIPPED, &mut core).expect("a good set");
-        assert_eq!(named(&log, "sidebar.toml", "scoreboard.toml"), 0, "{log:?}");
     }
 }

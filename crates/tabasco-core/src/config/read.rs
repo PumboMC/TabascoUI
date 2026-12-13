@@ -36,9 +36,6 @@ impl fmt::Display for Problem {
     }
 }
 
-/// Keys of earlier builds and the keys that took their place.
-const RENAMED: &[(&str, &str)] = &[("features.sidebar", "features.scoreboard")];
-
 /// The value and the warnings, or every problem when one is an error.
 pub type Read<T> = Result<(T, Vec<Problem>), Vec<Problem>>;
 
@@ -72,9 +69,7 @@ pub fn read_tree<T: DeserializeOwned + Serialize + Default + JsonSchema>(file: &
         problems.iter().map(|p| p.key.clone()).chain(shared.iter().map(|(k, _)| k.clone())).collect();
     for key in unknown.into_iter().filter(|key| !named.contains(key)) {
         let last = key.rsplit('.').next().unwrap_or(&key).to_string();
-        let message = if let Some((_, new)) = RENAMED.iter().find(|(old, _)| *old == key) {
-            format!("unknown key, left out; it is called `{new}` now")
-        } else if key.contains('.') && top.contains(&last) {
+        let message = if key.contains('.') && top.contains(&last) {
             format!(
                 "unknown here: in TOML a key under a [table] belongs to it, so `{last}` goes to the top of the file, before the first [table]"
             )
