@@ -208,6 +208,11 @@ impl Derived {
         self.animations.get(name)
     }
 
+    /// Adds a condition a `when` writes in one line, under its text.
+    pub fn add_condition(&mut self, text: String, condition: Condition) {
+        self.conditions.insert(text, condition);
+    }
+
     /// The animations the fills since the last call showed, as bits
     /// ([`Animation::bit`]); none from now on.
     pub fn take_shown(&self) -> u64 {

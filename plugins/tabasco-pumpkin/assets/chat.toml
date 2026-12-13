@@ -21,7 +21,7 @@ suggestions = false           # @ offers the nicks of players online in the chat
 #   one click: suggest (writes into the chat box), run (runs a command), copy or url.
 # {message} stands only in the text of a part without a hover, a click or an insert.
 [[formats]]
-when = ""                     # a name from conditions.toml; empty = always
+when = ""                     # a name from conditions.toml, or expressions: "permission:tabasco:chat.color"; empty = always
 parts = [
   { text = "{prefix}&f{name}{suffix}", hover = "&7Click to write to {name}", suggest = "/msg {name} " },
   { text = " &8» &7{message}" },

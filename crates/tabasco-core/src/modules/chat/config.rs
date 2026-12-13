@@ -40,7 +40,8 @@ impl Default for Mentions {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Format {
-    /// A condition of `conditions.toml`; empty: always.
+    /// A condition of `conditions.toml`, or expressions in one line: `;` between expressions that all have to
+    /// hold, `|` between expressions of which one has to. Empty: always.
     pub when: String,
     /// The line as one text: `{name}` is the nick of the sender, `{message}` the message, `{prefix}` and `{suffix}`
     /// the rank texts from PumboPerms, empty without it. Placeholders show the values of the sender.

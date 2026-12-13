@@ -411,3 +411,79 @@ fn condition_without_expressions_is_a_config_error() {
     let found = errors(commit("ok", &[("conditions.toml", "[either]\ntype = \"OR\"\n")]));
     assert_eq!(found, [("conditions.toml".to_string(), "either.conditions".to_string())]);
 }
+
+/// The tablist module with `designs`, written after the header `Base`, and
+/// the conditions of `conditions`.
+fn designs(designs: &str, conditions: &str) -> Result<Core, Vec<Problem>> {
+    let tablist = format!("header = [\"Base\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n\n{designs}");
+    let files = [("tablist.toml", tablist.as_str()), ("conditions.toml", conditions)];
+    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
+    core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).map(|_| core)
+}
+
+#[test]
+fn expressions_in_one_line_switch_a_design() {
+    // `;` between expressions that all have to hold, `|` between expressions of which one has to.
+    let written = "[[designs]]\nwhen = \"%x_a%=1;%x_b% = 1\"\nheader = [\"Both\"]\n\n\
+                   [[designs]]\nwhen = \"%x_a%=1 | %x_w%|-the|%x_w%-|end\"\nheader = [\"One\"]\n";
+    let mut core = designs(written, "").expect("good files");
+    for nick in ["Alfa", "Beta", "Gamma", "Delta", "Epsilon"] {
+        join(&mut core, nick);
+    }
+    let values = [
+        ("Alfa", "1", "1", "overworld"),
+        ("Beta", "1", "0", "overworld"),
+        ("Gamma", "0", "1", "the_nether"),
+        ("Delta", "0", "1", "the_end"),
+        ("Epsilon", "0", "1", "overworld"),
+    ];
+    answer_with(&mut core, 0, |nick, placeholder| {
+        let (_, a, b, world) = values.iter().find(|(n, ..)| *n == nick).copied().unwrap_or_default();
+        ValueReply::Value(
+            match placeholder {
+                "%x_a%" => a,
+                "%x_b%" => b,
+                _ => world,
+            }
+            .into(),
+        )
+    });
+    let wanted = [("Alfa", "Both"), ("Beta", "One"), ("Gamma", "One"), ("Delta", "One"), ("Epsilon", "Base")];
+    assert_eq!(shown(&mut core, 0), seen(&wanted));
+    // A name of conditions.toml comes first; a `|` in a placeholder is its fallback.
+    let named = designs("[[designs]]\nwhen = \"a=b\"\nheader = [\"Named\"]\n", "[\"a=b\"]\nconditions = [\"1=2\"]\n");
+    let mut core = named.expect("good files");
+    join(&mut core, "Alfa");
+    assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "Base")]));
+    let fallback = designs("[[designs]]\nwhen = \"%x_a|none%=none\"\nheader = [\"Fallback\"]\n", "");
+    assert!(fallback.is_ok(), "{fallback:?}");
+}
+
+#[test]
+fn wrong_expressions_in_one_line_are_errors_of_their_key() {
+    let found = |when: &str| -> Vec<String> {
+        let written = format!("[[designs]]\nwhen = \"{when}\"\nheader = [\"x\"]\n");
+        let problems = designs(&written, "[slow]\nconditions = [\"%x_a%=1\"]\n").err().unwrap_or_default();
+        problems.iter().filter(|p| !p.warning).map(|p| format!("{}: {}: {}", p.file, p.key, p.message)).collect()
+    };
+    let key = "tablist.toml: designs[0].when: ";
+    // Both signs at once, a part that is no expression, a name that is not there.
+    for (when, start) in [
+        ("%x_a%=1;%x_b%=1|%x_c%=1", "takes `;` between expressions"),
+        ("%x_a%=1;nope", "no expression: write"),
+        ("%x_a%=1|", "no expression: write"),
+        ("nope", "there is no condition `nope` in conditions.toml"),
+    ] {
+        let found = found(when);
+        assert!(matches!(found.as_slice(), [one] if one.starts_with(&format!("{key}{start}"))), "{when}: {found:?}");
+    }
+    // A condition among expressions, or turned around: the message says how one goes in.
+    let by_text = "a condition goes in by the text it shows, like `%condition:<name>%=true`";
+    for when in ["slow;%x_a%=1", "!slow"] {
+        let found = found(when);
+        assert!(
+            matches!(found.as_slice(), [one] if one.starts_with(key) && one.ends_with(by_text)),
+            "{when}: {found:?}"
+        );
+    }
+}

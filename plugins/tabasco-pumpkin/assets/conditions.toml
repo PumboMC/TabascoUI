@@ -17,6 +17,8 @@
 #  permission:<node> and !permission:<node> ask the server, every 5 s.
 #  More outcomes: `false` shows another condition, or `cases` with
 #  `else` lists them in one table.
+#  `when` takes expressions in one line too: ; between ones that all
+#  have to hold, | between ones of which one has to.
 
 [slow]
 conditions = ["%tabasco_ping%>=150"]  # the expressions

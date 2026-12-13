@@ -29,7 +29,8 @@ pub struct TablistConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Design {
-    /// A condition of `conditions.toml`; empty: always.
+    /// A condition of `conditions.toml`, or expressions in one line: `;` between expressions that all have to
+    /// hold, `|` between expressions of which one has to. Empty: always.
     pub when: String,
     /// Lines above the player list while the condition holds.
     pub header: Vec<String>,

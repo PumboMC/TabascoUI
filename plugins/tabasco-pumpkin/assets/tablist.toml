@@ -18,6 +18,6 @@ clean-stale-entries = false   # read the note in the README before turning this 
 
 # A design replaces header and footer while its condition holds; the first match wins.
 # [[designs]]
-# when = "slow"                 # a name from conditions.toml; empty = always
+# when = "slow"                 # a name from conditions.toml, or expressions: "%tabasco_ping%>=150"; empty = always
 # header = ["&cYour connection is slow"]
 # footer = ["&7Ping: &f%tabasco_ping% ms"]

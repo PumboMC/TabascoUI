@@ -54,7 +54,8 @@ pub trait Module: Debug {
     }
 
     /// The `when` of a section, each with its key: the name of a condition
-    /// of `conditions.toml`, checked before anything changes.
+    /// of `conditions.toml` or expressions in one line, checked before
+    /// anything changes.
     fn when(&self, _section: &Value) -> Vec<(String, String)> {
         Vec::new()
     }
@@ -148,8 +149,8 @@ pub enum ModuleOut {
         quiet: bool,
         still_below_ms: u64,
     },
-    /// Choose a variant by `when`: names of conditions,
-    /// top first; an empty name always holds. The answer comes as
+    /// Choose a variant by `when`: names of conditions or expressions in
+    /// one line, top first; an empty one always holds. The answer comes as
     /// [`ModuleIn::Chosen`], per player when a condition depends on one, as
     /// soon as the values it needs have answers and again whenever one of
     /// them changes. [`ModuleOut::Unwatch`] ends it.

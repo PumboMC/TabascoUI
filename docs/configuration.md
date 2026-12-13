@@ -100,7 +100,7 @@ A design replaces `header` and `footer` for the players its condition holds for.
 
 | Key | What it does |
 | --- | --- |
-| `when` | A condition from `conditions.toml`. Empty: always. |
+| `when` | A condition from `conditions.toml`, or [expressions in one line](#expressions-in-when). Empty: always. |
 | `header` | Lines above the list. |
 | `footer` | Lines below the list. |
 
@@ -135,7 +135,7 @@ footer = ["&7Ping: &f%tabasco_ping% ms"]
 
 | Key | What it does |
 | --- | --- |
-| `when` | A condition from `conditions.toml`. Empty: always. |
+| `when` | A condition from `conditions.toml`, or [expressions in one line](#expressions-in-when). Empty: always. |
 | `title` | The text above the lines. |
 | `lines` | Up to 15 texts. `""` is an empty line. |
 
@@ -160,7 +160,7 @@ Needs `features.actionbar = true`.
 
 | Key | What it does |
 | --- | --- |
-| `when` | A condition from `conditions.toml`. Empty: always. |
+| `when` | A condition from `conditions.toml`, or [expressions in one line](#expressions-in-when). Empty: always. |
 | `text` | The line. Empty: no action bar. |
 
 ```toml
@@ -185,7 +185,7 @@ A format:
 
 | Key | What it does |
 | --- | --- |
-| `when` | A condition from `conditions.toml`. Empty: always. |
+| `when` | A condition from `conditions.toml`, or [expressions in one line](#expressions-in-when). Empty: always. |
 | `format` | The line as one text. `{name}` is the nick, `{message}` the message, `{prefix}` and `{suffix}` the rank texts. |
 | `parts` | The line in parts, in place of `format`. |
 
@@ -351,6 +351,21 @@ else = "&c%tabasco_ping%"
 
 - A table takes the keys of one of the two forms. Keys of both are an error of the reload.
 - In `when` a condition with cases holds while one of its cases does.
+
+### Expressions in `when`
+
+A `when` takes the name of a condition, or expressions in one line: `;` between expressions that all have to hold, `|` between expressions of which one has to.
+
+```toml
+# scoreboard.toml
+[[boards]]
+when = "%tabasco_world%=the_nether;%tabasco_ping%<100"
+title = "&cNether"
+lines = ["&7Players here: &f%tabasco_world_online%"]
+```
+
+- A line takes `;` or `|`, not both. A condition of `conditions.toml` joins both.
+- The `|` of `|-` and `-|`, and one inside a placeholder, belongs to its expression.
 
 ## Images
 

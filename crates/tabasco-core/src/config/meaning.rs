@@ -97,14 +97,6 @@ pub fn old_name(file: &str, key: &str, name: &str, problems: &mut Vec<Problem>) 
     }
 }
 
-/// `when` at `key` names a condition of `conditions.toml`; empty always holds.
-pub fn when(file: &str, key: &str, name: &str, names: &Names, problems: &mut Vec<Problem>) {
-    if !name.is_empty() && !names.conditions.contains(name) {
-        let message = format!("there is no condition `{name}` in conditions.toml");
-        problems.push(Problem { file: file.into(), key: key.into(), message, line: None, warning: false });
-    }
-}
-
 /// A warning for a text at `key` that goes to many players with each change
 /// when an animation, a moving gradient or a placeholder in it changes more
 /// often than every 5 s; an animation or a gradient faster than

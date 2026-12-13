@@ -106,7 +106,7 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
         glyphs
     };
     let names = Names { animations: tables(&animations), conditions: tables(&conditions), images, glyphs };
-    let derived = derived::read(&animations, &conditions, &names, &mut problems);
+    let mut derived = derived::read(&animations, &conditions, &names, &mut problems);
     let mut sections = Vec::new();
     let mut templates = BTreeMap::new();
     // The switch of a feature is named like its file: `tablist` for `tablist.toml`.
@@ -132,8 +132,10 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
                 templates.insert(source, template);
             }
         }
-        for (key, name) in module.when(&section) {
-            meaning::when(file, &key, &name, &names, &mut problems);
+        for (key, when) in module.when(&section) {
+            if let Some(condition) = condition::when(file, &key, &when, &names, &mut problems) {
+                derived.add_condition(when, condition);
+            }
         }
         problems.extend(module.check(&section));
         sections.push(section);

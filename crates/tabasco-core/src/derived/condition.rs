@@ -207,6 +207,9 @@ const NO_EXPRESSION: &str = "no expression: write `%placeholder%>=10` with one o
     >= > <= < = != <- |- -| !<- !|- !-|, `%placeholder% contains text` with one of the words contains, starts, \
     ends, !contains, !starts, !ends, or `permission:<node>`";
 
+/// How an expression asks for a condition.
+const BY_TEXT: &str = "a condition goes in by the text it shows, like `%condition:<name>%=true`";
+
 /// The conditions of the tree of `conditions.toml`; what is wrong goes to `problems`.
 pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMap<String, Condition> {
     let configs = match read_tree::<BTreeMap<String, ConditionConfig>>(FILE, tree) {
@@ -230,8 +233,8 @@ pub fn read(tree: &Value, names: &Names, problems: &mut Vec<Problem>) -> BTreeMa
         };
         let cases = cases.iter().zip(shows);
         let cases = cases.map(|(case, show)| Case {
-            all: expressions(&case.all, names, problems),
-            any: expressions(&case.any, names, problems),
+            all: expressions(FILE, &case.all, names, problems),
+            any: expressions(FILE, &case.any, names, problems),
             show,
         });
         out.insert(name, Condition { cases: cases.collect(), otherwise });
@@ -308,26 +311,87 @@ fn written<'a>(
     complete.then(|| (cases, (format!("{name}.else"), config.otherwise.as_str())))
 }
 
-/// The expressions written at their keys, compiled; what is wrong goes to `problems`.
-fn expressions(written: &[At<'_>], names: &Names, problems: &mut Vec<Problem>) -> Vec<Expression> {
+/// `when` at `key` of `file`: empty always holds and a name is a condition
+/// of `conditions.toml`; expressions in one line are a condition of their own,
+/// given back. What is wrong goes to `problems`.
+pub fn when(file: &str, key: &str, text: &str, names: &Names, problems: &mut Vec<Problem>) -> Option<Condition> {
+    if text.is_empty() || names.conditions.contains(text) {
+        return None;
+    }
+    let error = |message: String| Problem { file: file.into(), key: key.into(), message, line: None, warning: false };
+    let Some((written, one)) = split(text) else {
+        problems.push(error(BOTH_SIGNS.into()));
+        return None;
+    };
+    if written.len() == 1 && parse(text).is_none() {
+        problems.push(error(format!("there is no condition `{text}` in conditions.toml; {BY_TEXT}")));
+        return None;
+    }
+    let errors = |problems: &[Problem]| problems.iter().filter(|p| !p.warning).count();
+    let before = errors(problems);
+    let written: Vec<At<'_>> = written.into_iter().map(|expression| (key.to_string(), expression)).collect();
+    let expressions = expressions(file, &written, names, problems);
+    if errors(problems) > before {
+        return None;
+    }
+    let (all, any) = if one { (Vec::new(), expressions) } else { (expressions, Vec::new()) };
+    let case = Case { all, any, show: Template::default() };
+    Some(Condition { cases: vec![case], otherwise: Template::default() })
+}
+
+const BOTH_SIGNS: &str = "takes `;` between expressions that all have to hold or `|` between expressions of which \
+    one has to, not both; a condition of conditions.toml can join both";
+
+/// The expressions of a `when` in one line, and whether one of them is
+/// enough: `;` stands between expressions that all have to hold, `|` between
+/// expressions of which one has to; `None` with both. A `|` of `|-` and
+/// `-|` or inside a placeholder belongs to its expression.
+fn split(text: &str) -> Option<(Vec<&str>, bool)> {
+    let (mut inside, mut cuts, mut and, mut or) = (false, Vec::new(), false, false);
+    for (at, c) in text.char_indices() {
+        inside ^= c == '%';
+        let sign = text.get(..at).is_some_and(|before| before.ends_with('-'))
+            || text.get(at + 1..).is_some_and(|after| after.starts_with('-'));
+        match c {
+            ';' if !inside => and = true,
+            '|' if !inside && !sign => or = true,
+            _ => continue,
+        }
+        cuts.push(at);
+    }
+    if and && or {
+        return None;
+    }
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for cut in cuts {
+        parts.push(text.get(from..cut).unwrap_or_default());
+        from = cut + 1;
+    }
+    parts.push(text.get(from..).unwrap_or_default());
+    Some((parts, or))
+}
+
+/// The expressions written at their keys of `file`, compiled; what is wrong goes to `problems`.
+fn expressions(file: &str, written: &[At<'_>], names: &Names, problems: &mut Vec<Problem>) -> Vec<Expression> {
     let mut out = Vec::new();
     for (key, expression) in written {
         match parse(expression) {
             Some(Parsed::Permission(node, held)) if !node.is_empty() => {
-                meaning::old_name(FILE, key, node, problems);
+                meaning::old_name(file, key, node, problems);
                 out.push(Expression::Permission { node: node.into(), held });
             }
             Some(Parsed::Compare(left, operator, negated, right)) => {
-                let left = meaning::template(FILE, key, left, names, problems);
-                let right = meaning::template(FILE, key, right, names, problems);
+                let left = meaning::template(file, key, left, names, problems);
+                let right = meaning::template(file, key, right, names, problems);
                 if let (Some(left), Some(right)) = (left, right) {
                     out.push(Expression::Compare { left, operator, negated, right });
                 }
             }
             _ => problems.push(Problem {
-                file: FILE.into(),
+                file: file.into(),
                 key: key.clone(),
-                message: NO_EXPRESSION.into(),
+                message: format!("{NO_EXPRESSION}; {BY_TEXT}"),
                 line: None,
                 warning: false,
             }),

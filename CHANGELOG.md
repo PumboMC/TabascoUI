@@ -22,6 +22,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - The scoreboard: a title over up to 15 lines for each player, the board chosen by a condition.
 - Animations and conditions for any text, and header and footer chosen by a condition.
 - Conditions: expressions under `conditions`, joined by `type = "AND"` or `"OR"`, with a text for `true` and one for `false`. A condition can ask for another one (`%condition:name%=true`), and `cases` with `else` give several outcomes in one table. Expressions take their signs with or without spaces (`%tabasco_ping%>=150`), nothing on the right asks for an empty value, and `contains`, `starts` and `ends` work as words.
+- `when` of a design, a board, a bar and a chat format takes expressions in one line too: `%tabasco_world%=the_nether;%tabasco_ping%<100`, with `;` for all of them and `|` for one of them.
 - Animations can rest between runs: `pause-ms` shows the `rest` text after the last frame, and `{1..9}` in a frame makes a frame for each number.
 - `scroll` in an animation moves a plain text through a window of `width` characters.
 - A chat line shows the `rest` text of its animations, and so does a name tag for an animation faster than a second.
