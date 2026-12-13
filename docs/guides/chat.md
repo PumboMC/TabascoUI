@@ -14,16 +14,28 @@ Keep one plugin that formats chat, or players get every line twice.
 
 ## The format
 
+A line in parts, each with a hover and a click of its own:
+
 ```toml
 # chat.toml
 [[formats]]
-when = "vip_and_up"
-format = "<img:vip> &a{name}&7: &f{message}"
-
-[[formats]]
 when = ""
-format = "{prefix}&f{name} &8» &7{message}"
+parts = [
+  { text = "{prefix}", hover = ["&f%pumboperms_rank%", "&7Weight &f%pumboperms_weight%"], copy = "{name}" },
+  { text = "&f{name}", hover = "&7Click to write to {name}", suggest = "/msg {name} ", insert = "{name}" },
+  { text = " &8» &7{message}" },
+]
 ```
+
+| Key of a part | What it does |
+| --- | --- |
+| `text` | the text of the part; its colors and tags end with it |
+| `hover` | a text shown while the mouse is over the part, or a list of lines |
+| `suggest` | a click puts this into the chat box |
+| `run` | a click runs this command as the player who clicks |
+| `copy` | a click copies this |
+| `url` | a click opens this address; `http` and `https` only |
+| `insert` | a shift-click puts this into the chat box |
 
 | Slot | What it is |
 | --- | --- |
@@ -31,24 +43,25 @@ format = "{prefix}&f{name} &8» &7{message}"
 | `{message}` | the message |
 | `{prefix}`, `{suffix}` | the rank texts from PumboPerms |
 
+- A part takes one click: `suggest`, `run`, `copy` or `url`.
+- `{message}` stands in the `text` of a part without a hover, a click or `insert`.
 - A message goes out in the first format whose `when` holds for the sender. Put `when = ""` last.
 - Placeholders and conditions are about the sender.
-- A sent line stays as it is: animations do not move in chat.
-- Put `{message}` into the line itself, not inside a hover or a click.
+- A sent line stays as it is: animations show their `rest` text and gradients stand still.
 
-## Hovers
+## One line
 
-A text that shows while the mouse is over a part of the line:
+`format` writes the whole line as one text, with tags for hovers and clicks:
 
+```toml
+# chat.toml
+[[formats]]
+when = "vip_and_up"
+format = "<hover:show_text:'&7Ping &f%tabasco_ping% ms'>{prefix}&a{name}</hover>&7: &f{message}"
 ```
-<hover:show_text:'<gray>Ping <white>%tabasco_ping% ms'>{name}</hover>
-```
 
-- Inside a hover, colors are tags: `<gray>`, not `&7`.
-- `<br>` starts a new line.
-- Keep single quotes out of the text.
-
-## Clicks
+- In a hover, color codes work. `&&` shows a `&`, and `<br>` starts a new line.
+- A value in the quotes of a tag may hold `'`. A `'` you write there yourself takes a backslash, `\\'` in a TOML string.
 
 | Tag | What a click does |
 | --- | --- |
@@ -58,13 +71,7 @@ A text that shows while the mouse is over a part of the line:
 | `<click:open_url:'https://example.com'>` | opens the address; `http` and `https` only |
 | `<insert:{name}>` | on a shift-click, puts the text into the chat box |
 
-Close them with `</click>` and `</insert>`. A hover and a click go together:
-
-```
-<hover:show_text:'<gray>Click to write to {name}'><click:suggest_command:'/msg {name} '>{name}</click></hover>
-```
-
-The full line of the showcase is in [`examples/showcase/chat.toml`](../../examples/showcase/chat.toml).
+Close them with `</click>` and `</insert>`. The line of the showcase is in [`examples/showcase/chat.toml`](../../examples/showcase/chat.toml).
 
 ## Mentions
 

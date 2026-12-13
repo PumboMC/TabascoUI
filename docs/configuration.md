@@ -38,8 +38,8 @@ Every text of every file takes the same pieces:
 - **Values in quotes.** A value in the quoted text of a tag, such as `<hover:show_text:'Rank: %pumboperms_rank%'>`, may hold `'` and `\`. This holds for the quotes of the tag itself, not for those of a tag inside a hover text.
 - **Fallback.** The text after `|` shows while the placeholder has no value.
 - **Unanswered placeholders** stay as written, or are left out with `placeholders.unresolved = "hide"`.
-- **Gradients** take two colors or more, also by name: `<gradient:red:gold:green>`. A number after the colors moves the gradient: `<gradient:red:gold:%animation:flow%>`.
-- **Moving gradients.** `flow=2s` moves the gradient along the text, one pass in 2 s. `sweep=0.9s` runs the first color through the text once; `every=2.7s` starts it again, the text resting in the last color in between. Times are `900ms`, `0.9s` or `2s`; a pass has ten steps of at least 50 ms. A number before them still counts: `<gradient:red:gold:0.5:flow=2s>`. In chat a moving gradient stands, and above heads it stands while a step is shorter than a second.
+- **Gradients** take two colors or more, also by name: `<gradient:red:gold:green>`. A number after the colors shifts the gradient, `<gradient:red:gold:0.5>`, and an animation may give the number. A gradient that cannot be read, like one with `flow=2` and no unit, is an error of the reload.
+- **Moving gradients.** `flow=2s` moves the gradient along the text, one pass in 2 s. `sweep=0.9s` runs the first color through the text, run after run; with `every=2.7s` a run starts every 2.7 s and the text rests in the last color in between. Times are `900ms`, `0.9s` or `2s`; a pass has ten steps of at least 50 ms. A number before them still counts: `<gradient:red:gold:0.5:flow=2s>`. In chat a moving gradient stands, and above heads it stands while a step is shorter than a second.
 - **A link** has to start with `http` or `https`. The reload warns about a tag a client would refuse.
 
 ## Placeholders
@@ -124,7 +124,7 @@ footer = ["&7Ping: &f%tabasco_ping% ms"]
 | `disabled-worlds` | `[]` | Worlds without name tags of TabascoUI. |
 
 - Colors: `black`, `dark_blue`, `dark_green`, `dark_aqua`, `dark_red`, `dark_purple`, `gold`, `gray`, `dark_gray`, `blue`, `green`, `aqua`, `red`, `light_purple`, `yellow`, `white`.
-- A name tag changes at most once a second.
+- A name tag changes at most once a second. An animation faster than that shows its `rest` text there, and a moving gradient with a shorter step stands.
 
 ## scoreboard.toml
 

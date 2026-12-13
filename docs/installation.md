@@ -47,7 +47,6 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 
 - Both are optional and need no setting. TabascoUI finds them by itself, also when they load later.
 - PumboPerms 1.0 has no weight, so the list goes by nick.
-- PumboPerms behind PumboProx has not passed a live test with TabascoUI yet.
 
 ## Update
 

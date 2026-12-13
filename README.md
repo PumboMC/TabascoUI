@@ -24,7 +24,7 @@
 
 ## Pumpkin versions
 
-One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3). Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and every other placeholder from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
+One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3). TabascoUI answers the ping, the world, the health, the player limit and more by itself. Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and the placeholders of other plugins from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
 
 Installation: [the steps](docs/installation.md), with the lines for `pumpkin.toml`.
 

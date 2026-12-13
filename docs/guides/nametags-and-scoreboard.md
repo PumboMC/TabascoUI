@@ -8,23 +8,23 @@ A name tag is a prefix, the nick and a suffix:
 
 ```toml
 # nametags.toml
-prefix = "%condition:badge% "
+prefix = "{prefix}"
 suffix = " <img:heart>%condition:health%"
 color = "white"
 ```
 
 - **Prefix and suffix** take everything: colors, gradients, images, conditions, animations.
 - **The nick** takes one of the 16 named colors, the same for all players.
-- **At most one change a second.** Use `interval-ms = 1000` for animations here.
+- **At most one change a second.** An animation faster than that shows its `rest` text here, and a moving gradient with a shorter step stands; an animation of `interval-ms = 1000` plays.
 - **Placeholders** are those of the player under the tag: you see their ping, not yours.
 - **`disabled-worlds`** turns name tags off in a world: `disabled-worlds = ["the_end"]`.
 
-The health comes from PumpkinPIE (`%player_health%`, 20 is full). To ask for it less often:
+`%tabasco_health%` is the health in half hearts, 20 when full, read at most once a second. To ask for it less often:
 
 ```toml
 # config.toml
 [placeholders.refresh]
-player_health = 5000
+tabasco_health = 5000
 ```
 
 ## The scoreboard
@@ -38,13 +38,13 @@ when = ""
 title = "<img:pepper> &#F28C28&lMy server"
 lines = [
   "&8&m                            ",
-  " %condition:badge% &f%player_name%",
+  " %condition:badge% &f{name}",
   "",
   " &#FFC27A▸ &7Health <img:heart>%condition:health%",
   " &#FFC27A▸ &7Ping %condition:ping% &7ms",
   " &#FFC27A▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%server_max_players%",
+  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%tabasco_max_players%",
   "&8&m                            ",
   "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]
@@ -56,7 +56,7 @@ lines = [
 | An empty line | `""` |
 | A margin | start the line with a space |
 | Small print | `<font:minecraft:uniform>` |
-| The nick | `%player_name%` of PumpkinPIE; the scoreboard has no `{name}` |
+| The nick | `{name}`, the player who sees the board |
 
 - The red numbers on the right are hidden.
 - A line that changes updates alone. The board never flickers.

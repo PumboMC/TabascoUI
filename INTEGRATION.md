@@ -48,7 +48,7 @@ TabascoUI sends `{"op":"ping"}` to `PumpkinPIE` with the first question or one s
 
 ### `%tabasco_*%` for other plugins
 
-While PumpkinPIE answers, TabascoUI registers the namespace `tabasco` with it every 30 seconds, never cached, so a PumpkinPIE loaded again gets it back. Any plugin that asks PumpkinPIE gets the own placeholders of TabascoUI (the list is in `docs/configuration.md`): PumpkinPIE sends `on_request` and TabascoUI answers from what it knows, without asking anyone. It declines (`{"ok":true,"on_request":{}}`) an unknown name, a name with an argument, a value of a player without a viewer or for a viewer who is not online, and the memory of the machine or the health of a player before its first reading; the tick task reads them after such a question, so the next one gets them.
+While PumpkinPIE answers, TabascoUI registers the namespace `tabasco` with it every 30 seconds, never cached, so a PumpkinPIE loaded again gets it back. Any plugin that asks PumpkinPIE gets the own placeholders of TabascoUI, `%tabasco_name%`, `%tabasco_time_online_seconds%`, `%tabasco_max_players%` and `%tabasco_health%` among them (the list is in `docs/configuration.md`): PumpkinPIE sends `on_request` and TabascoUI answers from what it knows, without asking anyone. It declines (`{"ok":true,"on_request":{}}`) an unknown name, a name with an argument, a value of a player without a viewer or for a viewer who is not online, and the memory of the machine or the health of a player before its first reading; the tick task reads them after such a question, so the next one gets them.
 
 ## Chat
 

@@ -33,51 +33,62 @@ A badge is a small PNG you draw yourself and show with `<img:name>`. The files o
 
 ```toml
 # scoreboard.toml
-lines = ["<img:heart> &7Health: &f%player_health%"]
+[[boards]]
+lines = ["<img:heart> &7Health: &f%tabasco_health%"]
 ```
 
-- `<img:name>` works in every text of the files.
-- It does not work in a value: a prefix of PumboPerms or a chat message shows it as written.
+- `<img:name>` works in every text of the files, and in the rank texts of PumboPerms.
+- A chat message and a value of another plugin show it as written.
 - Put the image before a style code: `<img:coin>&l Shop`.
 
 ## A badge for each rank
 
-A condition picks the badge by the group of the player:
+The prefix of a group in PumboPerms can hold the badge. Set it once, in the console:
+
+```
+pp group owner meta setprefix 100 "<img:owner> "
+pp group admin meta setprefix 80 "<img:admin> "
+pp group vip meta setprefix 40 "<img:vip> "
+pp group default meta setprefix 1 "<img:player> "
+```
+
+Every `{prefix}` shows it: the shipped files have it in the player list, above heads and in chat.
+
+```toml
+# tablist.toml
+name = "{prefix}{name}"
+
+# nametags.toml
+prefix = "{prefix}"
+```
+
+- A new rank shows within 5 seconds, without a reload.
+- A prefix may hold colors and gradients too: `"<img:vip> &6VIP "`.
+- A badge name `images/` lacks shows nothing, and the log names it once.
+
+## A badge with a light
+
+A prefix shows one image. An [animation](animations.md#an-animated-badge) shows several in turn, and a condition picks it by the group:
 
 ```toml
 # conditions.toml
 [badge]
-conditions = ["%pumboperms_group% = owner"]
-true = "<img:owner>"
-false = "%condition:badge_admin%"
-
-[badge_admin]
-conditions = ["%pumboperms_group% = admin"]
-true = "<img:admin>"
-false = "%condition:badge_vip%"
-
-[badge_vip]
-conditions = ["%pumboperms_group% = vip"]
-true = "<img:vip>"
-false = "<img:player>"
+cases = [
+  { if = "%pumboperms_group%=owner", show = "%animation:badge_owner%" },
+  { if = "%pumboperms_group%=admin", show = "%animation:badge_admin%" },
+  { if = "%pumboperms_group%=vip", show = "%animation:badge_vip%" },
+]
+else = "%animation:badge_player%"
 ```
-
-Each `false` hands over to the next condition. The last `false` is the badge of everyone else.
-
-Use it everywhere:
 
 ```toml
 # tablist.toml
 name = "%condition:badge% {name}"
-
-# nametags.toml
-prefix = "%condition:badge% "
-
-# chat.toml
-format = "%condition:badge% &f{name}&7: &f{message}"
 ```
 
-A new rank shows within 5 seconds, without a reload.
+- The first case that holds wins; `else` is the badge of everyone else.
+- A name tag and a chat line show the `rest` text of such an animation, the plain badge a prefix shows too. The showcase keeps the light in the list and on the scoreboard, and the prefix everywhere else.
+- A new rank needs a case here and a prefix in PumboPerms.
 
 ### Without PumboPerms
 
@@ -85,9 +96,8 @@ Ask for a permission instead of a group:
 
 ```toml
 [badge]
-conditions = ["permission:myserver:badge.vip"]
-true = "<img:vip>"
-false = "<img:player>"
+cases = [{ if = "permission:myserver:badge.vip", show = "<img:vip>" }]
+else = "<img:player>"
 ```
 
 ## Order in the list

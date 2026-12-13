@@ -2,13 +2,13 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 
 ## Features
 
-- **Chat** (on by default; turn it off if another plugin formats chat): formats by rank or condition with hovers and clicks, highlighted mentions, and permissions for colors, styles and links.
+- **Chat** (on by default; turn it off if another plugin formats chat): formats by rank or condition, in parts with a hover and a click of their own, highlighted mentions, and permissions for colors, styles and links.
 - **Player list**: a header and a footer, names with the rank prefix, the order by the weight of the rank, ping bars that follow the real ping.
 - **Name tags**: prefix, suffix and the color of the nick above heads, next to the teams of other plugins.
 - **Scoreboard**: a title over up to 15 lines for each player; a player can hide it with `/ui toggle scoreboard`.
 - **Action bar** (off until you turn it on): a line above the hotbar that never fades, for a HUD that a core shader of your resource pack can move anywhere on the screen.
-- **Works with the other Pumbo plugins**: ranks, prefixes and the weight of the rank come straight from [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable), and every other placeholder through [PumpkinPIE](https://market.pumpkinmc.org/plugin/TV3Ord4H-pumpkinpie-placeholders-for-all).
-- **Animations, conditions and gradients** in any text, and own placeholders for the world, TPS, uptime and the time online.
+- **Works with the other Pumbo plugins**: ranks, prefixes and the weight of the rank come straight from [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable), with the badge images, colors and gradients of the rank texts, and the placeholders of other plugins through [PumpkinPIE](https://market.pumpkinmc.org/plugin/TV3Ord4H-pumpkinpie-placeholders-for-all).
+- **Animations, conditions and gradients** in any text: gradients that flow or sweep by themselves, animations that rest between runs, conditions with AND, OR and more outcomes. Own placeholders for the ping, the world, the health, the player limit, TPS, uptime and the time online.
 - **Images** in any text: PNG files of your own, through a resource pack that `/ui pack` builds.
 - **Export and import** of the whole configuration in one file, with a backup of the old files.
 - **`/ui reload` without flicker**: a player gets only what changed. A broken file never replaces the running configuration.
@@ -65,9 +65,9 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
    allowed_permissions = ["fs.read.data", "fs.write.data", "sys.info.ram"]
    ```
 
-3. Start the server, change the files in `plugins/data/tabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat starts with `chat = true` in `config.toml`, the action bar with `actionbar = true`.
+3. Start the server, change the files in `plugins/data/tabasco/` (`tablist.toml`, `nametags.toml`, `scoreboard.toml`, `actionbar.toml`, `chat.toml`), then run `/ui reload`. Chat is on from the start; the action bar starts with `actionbar = true` in `config.toml`.
 
-Ranks need [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable) 1.1.0 or newer; other placeholders need PumpkinPIE. Both are optional.
+Ranks need [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-permissions-stable) 1.1.0 or newer; the placeholders of other plugins need PumpkinPIE. Both are optional.
 
 ## Pumpkin versions
 

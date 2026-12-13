@@ -17,6 +17,7 @@ A short look under the hood. You do not need it to use the plugin.
 
 - Only placeholders your texts show are asked, each at its own interval.
 - A text appears once every value in it has an answer.
+- A value is text. The rank texts of PumboPerms are the one exception: their colors, gradients and images go into the text.
 - Without PumboPerms and PumpkinPIE, their placeholders stay as written.
 
 ## Work per tick
@@ -53,3 +54,9 @@ Pumpkin 0.2.1 and 0.2.2 keep one player list per world. Three bugs shape what Ta
 - `/ui reload` builds the new state next to the old one.
 - Players keep what they see until the new texts have their values, at most 2 seconds.
 - Then they get only what changed.
+
+## Animations and moving gradients
+
+- Every player sees the same frame at the same time: a frame follows from the clock alone.
+- A text is drawn again only when one of its animations shows a new frame or one of its gradients takes a step.
+- Where a text cannot change often, it stands still: a chat line shows the `rest` text of each animation, and a name tag does so for an animation faster than a second.
