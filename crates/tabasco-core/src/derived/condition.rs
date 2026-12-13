@@ -378,7 +378,6 @@ fn expressions(file: &str, written: &[At<'_>], names: &Names, problems: &mut Vec
     for (key, expression) in written {
         match parse(expression) {
             Some(Parsed::Permission(node, held)) if !node.is_empty() => {
-                meaning::old_name(file, key, node, problems);
                 out.push(Expression::Permission { node: node.into(), held });
             }
             Some(Parsed::Compare(left, operator, negated, right)) => {

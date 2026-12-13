@@ -62,12 +62,6 @@ pub fn settings(candidate: &Candidate) -> Result<(Settings, Vec<Problem>), Vec<P
     problems.extend(
         left_out.into_iter().map(|(key, message)| Problem { warning: true, ..error(CONFIG, key, message, None) }),
     );
-    let placeholders = &settings.placeholders;
-    let refresh = placeholders.refresh.keys().map(|name| (format!("placeholders.refresh.{name}"), name));
-    let global = placeholders.global.iter().enumerate().map(|(i, name)| (format!("placeholders.global[{i}]"), name));
-    for (key, name) in refresh.chain(global) {
-        meaning::old_name(CONFIG, &key, name, &mut problems);
-    }
     if problems.iter().any(|p| !p.warning) { Err(problems) } else { Ok((settings, problems)) }
 }
 

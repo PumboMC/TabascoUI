@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::read::Problem;
 use super::types::Settings;
 use crate::derived::{Derived, Needs};
-use crate::template::{Placeholder, Reference, Template, compile_with};
+use crate::template::{Reference, Template, compile_with};
 use crate::text::{codes, sanitize};
 use crate::values;
 
@@ -20,10 +20,6 @@ pub const CALM_MS: u64 = 5_000;
 /// at most this often without a warning: the server builds the text for
 /// every player, so with many players frames drop.
 pub const FRAME_MS: u64 = 250;
-
-/// The namespace of the own placeholders and of the permissions under the
-/// earlier name of the plugin; a config that still uses it gets a warning.
-const OLD_NAMESPACE: &str = "pumbotabasco";
 
 /// What templates may refer to: the tables of `animations.toml` and
 /// `conditions.toml`, and the images.
@@ -54,12 +50,6 @@ pub fn template(file: &str, key: &str, source: &str, names: &Names, problems: &m
             .into_iter()
             .map(|tag| problem(format!("{tag} breaks a rule of the client and shows as written"), true)),
     );
-    for placeholder in compiled.template.placeholders() {
-        if let Some(name) = renamed(&placeholder.name) {
-            let now = Placeholder { name, ..placeholder.clone() }.written();
-            problems.push(problem(format!("{} is called {now} now", placeholder.written()), true));
-        }
-    }
     for reference in compiled.template.references() {
         let (known, what, name, place) = match reference {
             Reference::Animation(name) => (&names.animations, "animation", name, "animations.toml"),
@@ -78,23 +68,6 @@ pub fn template(file: &str, key: &str, source: &str, names: &Names, problems: &m
         problems.push(problem(message, false));
     }
     Some(compiled.template)
-}
-
-/// The name now of a placeholder (`pumbotabasco_ping`, also with its
-/// argument) or a permission node (`pumbotabasco:reload`) under the old
-/// namespace.
-fn renamed(old: &str) -> Option<String> {
-    let rest = old.strip_prefix(OLD_NAMESPACE).filter(|rest| rest.starts_with(['_', ':']))?;
-    Some(format!("tabasco{rest}"))
-}
-
-/// A warning at `key` of `file` for a placeholder or a permission node still
-/// under the old namespace, with its name now.
-pub fn old_name(file: &str, key: &str, name: &str, problems: &mut Vec<Problem>) {
-    if let Some(now) = renamed(name) {
-        let message = format!("{name} is called {now} now");
-        problems.push(Problem { file: file.into(), key: key.into(), message, line: None, warning: true });
-    }
 }
 
 /// A warning for a text at `key` that goes to many players with each change
@@ -360,59 +333,5 @@ mod tests {
         );
         let name = warnings(&format!("{flow}{{name}}"), "", "");
         assert!(matches!(name.as_slice(), [one] if named(one, "name: ") && one.contains("every 5 s")), "{name:?}");
-    }
-
-    /// The warnings of a commit of `files`, as `file: key: message`.
-    fn warnings_of(files: &[(&str, &str)]) -> Vec<String> {
-        let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
-        let candidate = Candidate::from_texts(files.iter().map(|(f, t)| (f.to_string(), t.to_string())));
-        let summary = core.commit(candidate).expect("a warning is no error");
-        summary.warnings.into_iter().map(|w| format!("{}: {}: {}", w.file, w.key, w.message)).collect()
-    }
-
-    #[test]
-    fn old_placeholder_name_warns_with_the_new_one() {
-        let tablist = "header = [\"%pumbotabasco_online% %tabasco_online%\"]\nfooter = []\nname = \"{name}\"\n";
-        let animations = "[wave]\ninterval-ms = 5000\nframes = [\"%pumbotabasco_world%\"]\n";
-        let conditions =
-            "[lag]\nconditions = [\"%pumbotabasco_tps% < 19\"]\ntrue = \"%pumbotabasco_mspt%\"\nfalse = \"\"\n";
-        let files = [("tablist.toml", tablist), ("animations.toml", animations), ("conditions.toml", conditions)];
-        let mut found = warnings_of(&files);
-        found.sort();
-        assert_eq!(
-            found,
-            [
-                "animations.toml: wave.frames[0]: %pumbotabasco_world% is called %tabasco_world% now",
-                "conditions.toml: lag.conditions[0]: %pumbotabasco_tps% is called %tabasco_tps% now",
-                "conditions.toml: lag.true: %pumbotabasco_mspt% is called %tabasco_mspt% now",
-                "tablist.toml: header[0]: %pumbotabasco_online% is called %tabasco_online% now",
-            ]
-        );
-    }
-
-    #[test]
-    fn old_placeholder_name_in_the_settings_warns_with_the_new_one() {
-        let config = "[placeholders]\nglobal = [\"server_x\", \"pumbotabasco_online\"]\n\
-            [placeholders.refresh]\npumbotabasco_ping = 5000\nplayer_ping = 5000\n";
-        assert_eq!(
-            warnings_of(&[("config.toml", config), ("tablist.toml", "name = \"{name}\"\n")]),
-            [
-                "config.toml: placeholders.refresh.pumbotabasco_ping: pumbotabasco_ping is called tabasco_ping now",
-                "config.toml: placeholders.global[1]: pumbotabasco_online is called tabasco_online now",
-            ]
-        );
-    }
-
-    #[test]
-    fn old_permission_in_a_condition_warns_with_the_new_one() {
-        let conditions = "[staff]\nconditions = [\"permission:tabasco:cpu\", \"!permission:pumbotabasco:dump\", \
-            \"permission:pumbotabasco:reload\"]\ntrue = \"a\"\nfalse = \"b\"\n";
-        assert_eq!(
-            warnings_of(&[("conditions.toml", conditions)]),
-            [
-                "conditions.toml: staff.conditions[1]: pumbotabasco:dump is called tabasco:dump now",
-                "conditions.toml: staff.conditions[2]: pumbotabasco:reload is called tabasco:reload now",
-            ]
-        );
     }
 }

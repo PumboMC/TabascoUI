@@ -1,7 +1,6 @@
 //! The repository under its name: the earlier name of the plugin stays only
-//! in the warning that points from it to the new one, in a live check of that
-//! warning and in the history of the tests. Comments explain the code by
-//! themselves: no line points into a document kept outside the repository.
+//! in the history of the tests. Comments explain the code by themselves: no
+//! line points into a document kept outside the repository.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,8 +9,6 @@ use std::path::{Path, PathBuf};
 const FOLDERS: [&str; 6] = ["crates", "plugins", "tools", "docs", "examples", ".github"];
 /// Built files, caches, the notes of a file manager and the link of a worktree.
 const SKIPPED: [&str; 5] = ["target", "dist", "__pycache__", ".DS_Store", ".git"];
-const ALLOWED: [&str; 3] =
-    ["crates/tabasco-core/src/config/meaning.rs", "docs/test-results.md", "tools/tabasco-live/scenarios/l4.py"];
 /// The history of the tests, which quotes its runs as they were written.
 const HISTORY: &str = "docs/test-results.md";
 /// The name of the design notes that comments once pointed to.
@@ -80,7 +77,7 @@ fn note_marker(line: &str) -> bool {
 fn old_name_is_gone() {
     let mut found = Vec::new();
     for (name, path) in repository() {
-        if ALLOWED.contains(&name.as_str()) {
+        if name == HISTORY {
             continue;
         }
         if old_name(&name) {
