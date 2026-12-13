@@ -91,11 +91,19 @@ pub fn check(candidate: &Candidate, modules: &[Box<dyn Module>]) -> Result<Check
     let conditions = tree(candidate, condition::FILE, &mut problems);
     let tables = |tree: &Value| tree.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
     let images = candidate.images().clone();
-    // Without an address of the pack, images show nothing.
+    // Without an address of the pack, images show nothing; a name that is gone keeps its character in the
+    // data folder and none here.
     let glyphs = if settings.resource_pack.url.trim().is_empty() {
         BTreeMap::new()
     } else {
-        pack::glyphs(images.iter().map(String::as_str))
+        let (mut glyphs, warnings) = pack::assign(candidate.glyphs(), images.iter().map(String::as_str));
+        problems.extend(
+            warnings
+                .into_iter()
+                .map(|message| Problem { warning: true, ..error("images/", String::new(), message, None) }),
+        );
+        glyphs.retain(|name, _| images.contains(name));
+        glyphs
     };
     let names = Names { animations: tables(&animations), conditions: tables(&conditions), images, glyphs };
     let derived = derived::read(&animations, &conditions, &names, &mut problems);

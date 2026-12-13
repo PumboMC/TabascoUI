@@ -54,7 +54,7 @@ mod tests {
         assert!(rgba_size(&header(0, 8, 6)).is_err(), "no pixels");
         // The pack names the file.
         let images = [("logo".to_string(), header(16, 8, 2))].into();
-        let refused = super::super::build(&images).expect_err("refused");
+        let refused = super::super::build(&images, &std::collections::BTreeMap::new()).expect_err("refused");
         assert!(refused.iter().any(|e| e.starts_with("images/logo.png ") && e.contains("RGBA")), "{refused:?}");
     }
 }

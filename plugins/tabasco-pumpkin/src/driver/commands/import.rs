@@ -18,7 +18,7 @@ use tabasco_core::config::export;
 
 use super::{Run, reload};
 use crate::driver::files::{self, SHIPPED};
-use crate::driver::host::Host;
+use crate::driver::host::{Host, Level};
 use crate::driver::state::{State, with};
 
 pub fn sub() -> Sub<Run> {
@@ -56,6 +56,12 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
         Ok(backup) => backup,
         Err(e) => return style::error(lang, "import-unwritable", &arg(&e.to_string())),
     };
+    // The characters of the images of the other server, so the same pack fits both.
+    if let Some(glyphs) = export::glyphs(&text)
+        && let Err(e) = files::import_glyphs(dir, &backup, &glyphs)
+    {
+        host.log(Level::Warn, &format!("TabascoUI cannot write {}: {e}", files::GLYPHS));
+    }
     let mut reply = style::success(lang, "import-done", &arg(&shown).arg(style::value(backup)));
     reply.extend(reload::reply(lang, state, host, dir));
     reply
@@ -173,6 +179,31 @@ mod tests {
         // The next import has a backup of its own, though it comes in the same second.
         run(&mut stack, &dir, "import new.json");
         assert_eq!(fs::read_dir(dir.join("backup")).expect("backup/").count(), 2);
+    }
+
+    #[test]
+    fn export_and_import_carry_the_characters_of_the_images() {
+        let from = folder("glyphs-from");
+        fs::create_dir_all(from.join("images")).expect("a folder");
+        for name in ["coin", "logo"] {
+            fs::write(from.join("images").join(format!("{name}.png")), "the names count").expect("written");
+        }
+        fs::create_dir_all(from.join("pack")).expect("a folder");
+        fs::write(from.join("pack/glyphs.json"), r#"{ "coin": "E005", "logo": "E002" }"#).expect("written");
+        let mut stack = started(&from);
+        let document = export(&mut stack, &from);
+        assert_eq!(document["glyphs"], json!({ "coin": "E005", "logo": "E002" }));
+        // Another server takes the characters, and its backup keeps its own file.
+        let to = folder("glyphs-to");
+        let mut other = started(&to);
+        let own = fs::read_to_string(to.join("pack/glyphs.json")).expect("the file of the first start");
+        put(&to, "from.json", &document);
+        run(&mut other, &to, "import from.json");
+        let text = fs::read_to_string(to.join("pack/glyphs.json")).expect("written");
+        let written: Value = serde_json::from_str(&text).expect("JSON");
+        assert_eq!((&written["coin"], &written["logo"]), (&json!("E005"), &json!("E002")), "{text}");
+        let backup = fs::read_dir(to.join("backup")).expect("backup/").next().expect("one").expect("an entry").path();
+        assert_eq!(fs::read_to_string(backup.join("glyphs.json")).ok(), Some(own));
     }
 
     #[test]

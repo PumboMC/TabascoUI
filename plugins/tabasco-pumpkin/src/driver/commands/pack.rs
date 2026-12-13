@@ -32,7 +32,12 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Pa
         Ok(images) => images,
         Err(e) => return error("pack-unreadable", e.to_string()),
     };
-    let built = match pack::build(&images) {
+    // The characters the texts show, a new image with the first free one.
+    let (glyphs, kept) = files::glyphs(dir);
+    for problem in &kept {
+        host.log(Level::Warn, &format!("TabascoUI: {problem}"));
+    }
+    let built = match pack::build(&images, &glyphs) {
         Ok(built) => built,
         Err(problems) => {
             for problem in &problems {
@@ -123,9 +128,9 @@ mod tests {
         reply.plain().lines().map(String::from).collect()
     }
 
-    /// The pack the images of `dir` make now.
+    /// The pack the images of `dir` make now, with the characters the folder keeps.
     fn built(dir: &Path) -> Pack {
-        pack::build(&files::images(dir).expect("the images")).expect("a pack")
+        pack::build(&files::images(dir).expect("the images"), &files::glyphs(dir).0).expect("a pack")
     }
 
     /// The keys for `pumpkin.toml` in a reply, read as TOML.
@@ -191,6 +196,39 @@ mod tests {
         assert_eq!(archive(&dir), built(&dir).archive);
         assert_eq!(keys(&reply), json!({}), "{reply:#?}");
         assert!(reply.iter().any(|l| l.contains("resource-pack.url")), "{reply:#?}");
+    }
+
+    #[test]
+    fn pack_uses_the_characters_of_the_file() {
+        let dir = folder("characters", &format!("[resource-pack]\nurl = \"{URL}\"\n"), &["coin", "logo"]);
+        fs::write(dir.join("tablist.toml"), "header = [\"<img:coin><img:logo>\"]\n").expect("written");
+        let mut stack = started(&dir);
+        let alfa = stack.host.join("Alfa");
+        stack.calm();
+        assert_eq!(stack.host.client(alfa).header.plain_text(), "\u{E000}\u{E001}");
+        // A new image first in order: the others keep their characters in the texts and in the pack.
+        add(&dir, "apple", 6);
+        let lang = crate::driver::lang("en");
+        let allowed = |_: &str| true;
+        let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir: &dir, player: None };
+        commands::run(&["reload".to_string()], &sender, &stack.state, &mut stack.host);
+        stack.calm();
+        assert_eq!(stack.host.client(alfa).header.plain_text(), "\u{E000}\u{E001}");
+        run(&mut stack, &dir);
+        let font = fs::read(dir.join("pack/files/assets/tabasco/font/img.json")).expect("the font");
+        let font: Value = serde_json::from_slice(&font).expect("JSON");
+        let chars: BTreeMap<String, Value> = font["providers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|p| (p["file"].as_str().unwrap_or_default().to_string(), p["chars"][0].clone()))
+            .collect();
+        let wanted = [("apple", "\u{E002}"), ("coin", "\u{E000}"), ("logo", "\u{E001}")]
+            .map(|(name, glyph)| (format!("tabasco:img/{name}.png"), json!(glyph)));
+        assert_eq!(chars, BTreeMap::from(wanted));
+        let file: Value =
+            serde_json::from_slice(&fs::read(dir.join("pack/glyphs.json")).expect("the file")).expect("JSON");
+        assert_eq!(file, json!({ "apple": "E002", "coin": "E000", "logo": "E001" }));
     }
 
     #[test]

@@ -10,6 +10,9 @@ pub struct Candidate {
     off: BTreeSet<String>,
     /// The names of the images in `images/` (`coin` for `coin.png`).
     images: BTreeSet<String>,
+    /// The character of each image as the data folder keeps them; an image
+    /// without one gets the first free one at the commit.
+    glyphs: BTreeMap<String, char>,
 }
 
 impl Candidate {
@@ -21,6 +24,12 @@ impl Candidate {
     /// The same with the images `names` in place of the ones before.
     pub fn with_images(mut self, names: impl IntoIterator<Item = String>) -> Candidate {
         self.images = names.into_iter().collect();
+        self
+    }
+
+    /// The same with the characters `glyphs` of the images, in place of the ones before.
+    pub fn with_glyphs(mut self, glyphs: BTreeMap<String, char>) -> Candidate {
+        self.glyphs = glyphs;
         self
     }
 
@@ -46,5 +55,9 @@ impl Candidate {
 
     pub fn images(&self) -> &BTreeSet<String> {
         &self.images
+    }
+
+    pub fn glyphs(&self) -> &BTreeMap<String, char> {
+        &self.glyphs
     }
 }

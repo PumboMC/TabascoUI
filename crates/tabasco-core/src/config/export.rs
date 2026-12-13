@@ -1,7 +1,8 @@
 //! The whole configuration as one document: the tree of
 //! every file and its schema, for an editor and for moving a configuration to
-//! another server. The document names the images with their SHA-1; it does
-//! not carry them.
+//! another server. The document names the images with their SHA-1 and their
+//! characters in the pack, so another server keeps them; it does not carry
+//! the images.
 
 use std::collections::BTreeMap;
 
@@ -11,6 +12,7 @@ use sha1::{Digest, Sha1};
 use super::candidate::Candidate;
 use super::format::{self, FormatError};
 use super::read::Problem;
+use crate::pack;
 
 /// The format of the document this version writes and reads.
 pub const FORMAT: u64 = 1;
@@ -48,9 +50,22 @@ pub fn document(
     }
     let images: Vec<Value> =
         images.iter().map(|(name, png)| json!({ "name": name, "sha1": format!("{:x}", Sha1::digest(png)) })).collect();
-    Ok(
-        json!({ "format": FORMAT, "plugin": PLUGIN, "version": version, "files": files, "schema": schemas, "images": images }),
-    )
+    let mut document = json!({ "format": FORMAT, "plugin": PLUGIN, "version": version, "files": files, "schema": schemas, "images": images });
+    if !candidate.glyphs().is_empty()
+        && let Some(document) = document.as_object_mut()
+    {
+        let glyphs = candidate.glyphs().iter().map(|(name, glyph)| (name.clone(), json!(pack::code(*glyph))));
+        document.insert("glyphs".into(), Value::Object(glyphs.collect()));
+    }
+    Ok(document)
+}
+
+/// The character of every image a document names, when it names them; a
+/// code that is no character of the pack is left out.
+pub fn glyphs(text: &str) -> Option<BTreeMap<String, char>> {
+    let document: Value = serde_json::from_str(text).ok()?;
+    let glyphs = document.get("glyphs")?.as_object()?;
+    Some(glyphs.iter().filter_map(|(name, code)| Some((name.clone(), pack::from_code(code.as_str()?)?))).collect())
 }
 
 /// The texts of the files of a document. Each file of `files` (its name and
@@ -215,6 +230,22 @@ mod tests {
         assert_eq!(document["schema"], json!(schemas));
         assert_eq!(document["files"]["config.toml"]["placeholders"]["refresh"]["pumboperms_meta:rank"], json!(5000));
         assert_eq!(document["images"], json!([{ "name": "coin", "sha1": format!("{:x}", Sha1::digest(&png)) }]));
+    }
+
+    #[test]
+    fn document_carries_the_characters_of_the_images() {
+        let schemas = schema::files(&crate::modules::all());
+        let glyphs: BTreeMap<String, char> =
+            [("coin".to_string(), '\u{E001}'), ("logo".to_string(), '\u{E000}')].into();
+        let candidate = Candidate::from_texts(texts()).with_glyphs(glyphs.clone());
+        let document = document(&candidate, &schemas, "1.2.3", &BTreeMap::new()).expect("a document");
+        assert_eq!(document["glyphs"], json!({ "coin": "E001", "logo": "E000" }));
+        assert_eq!(super::glyphs(&document.to_string()), Some(glyphs));
+        // Without characters the document has none, and the format stays the same.
+        let plain = exported(&BTreeMap::new());
+        assert_eq!((plain.get("glyphs"), &plain["format"]), (None, &json!(1)));
+        assert_eq!(super::glyphs(&plain.to_string()), None);
+        assert!(import(&document).is_ok());
     }
 
     #[test]

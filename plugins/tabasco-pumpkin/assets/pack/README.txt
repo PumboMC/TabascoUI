@@ -5,6 +5,9 @@ The resource pack of TabascoUI
   server or a file host, at the address in resource-pack.url of config.toml.
 - files/: the same files loose. A server with a resource pack of its own
   copies them into that pack instead.
+- glyphs.json: the character of each image. An image keeps it while others
+  come and go. Delete the file to number the images from the start again,
+  then run /ui pack. Two servers with one pack share this file.
 
 /ui pack also prints three keys for the section [resource_pack.java] of
 pumpkin.toml:

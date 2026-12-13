@@ -49,6 +49,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - A mention can have colors of its own for everyone but the mentioned player, such as white for all while he keeps the highlight: `others` in `[mentions]` of `chat.toml`.
 - The message of a player who has not logged in (PumboAuth), who is in the bot check (PumboFilter) or who is muted (PumboBans) is left to that plugin.
 - Images in texts: `<img:name>` shows `images/name.png` through a resource pack. `/pt pack` builds the pack, writes its files loose too and prints the three keys for `pumpkin.toml`.
+- An image keeps its character in `pack/glyphs.json` while others are added or removed, so a player with an older pack misses only the new image; `/ui export` and `/ui import` carry the characters.
 - The first start writes `images/` with an example image and `pack/`, each with a `README.txt` that says what goes there.
 - `/pt export` writes the whole configuration, with the schema of every file, to one file in `export/`. `/pt import` checks such a file whole, keeps the old files in `backup/` and writes the new ones with a comment above every key.
 - Tab completes `/ui`: the subcommands, `scoreboard` and `actionbar` after `toggle`, and the nicks of the players online where a command takes a player; a selector such as `@a` works in place of a player.

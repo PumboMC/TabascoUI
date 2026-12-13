@@ -1,5 +1,6 @@
 //! The showcase in `examples/` is a set of files the plugin takes.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use tabasco_core::pack;
@@ -27,6 +28,8 @@ fn showcase_example_loads() {
         .collect();
     assert_eq!(quick, expected);
     assert_eq!(summary.warnings.len(), 15, "{:?}", summary.warnings);
-    let built = pack::build(&files::images(&dir).expect("images/")).expect("the images make a pack");
+    let built = pack::build(&files::images(&dir).expect("images/"), &BTreeMap::new()).expect("the images make a pack");
     assert!(built.warnings.iter().all(|w| w.starts_with("images/logo")), "{:?}", built.warnings);
+    // Reading the files writes nothing next to them.
+    assert!(!dir.join("pack").exists(), "the showcase got a pack/ folder");
 }

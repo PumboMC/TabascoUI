@@ -16,5 +16,6 @@ Players see the images through a resource pack:
 2. Run /ui pack. It writes the pack into pack/; pack/README.txt says what
    comes next.
 
-A new or removed image moves the others, so after any change here run
-/ui pack again and host the new file.
+Each image keeps its character in pack/glyphs.json, so a new image moves no
+other one: a player with the old pack misses only the new image. After any
+change here run /ui pack again and host the new file.

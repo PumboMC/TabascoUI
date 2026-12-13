@@ -24,7 +24,7 @@ pub fn compile(source: &str) -> Result<Compiled, String> {
 }
 
 /// [`compile`] with the characters of the images that show
-/// (`pack::glyphs`, none while the pack has no address): `<img:name>` is the
+/// (`pack::assign`, none while the pack has no address): `<img:name>` is the
 /// character of `name` in the font of the pack, white, so that the image
 /// keeps its own colors.
 pub fn compile_with(source: &str, glyphs: &BTreeMap<String, char>) -> Result<Compiled, String> {

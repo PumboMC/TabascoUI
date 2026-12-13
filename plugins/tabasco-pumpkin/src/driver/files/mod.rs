@@ -1,8 +1,10 @@
 //! The files of the plugin in its data folder: templates with comments written
 //! on the first start, with an example in `images/` and in `pack/`, a copy of
 //! the last set that worked, the candidate made
-//! of the files and the images, the pack of `/ui pack`, and the documents of
-//! `/ui export` and `/ui import` with the backup an import leaves. A file is
+//! of the files and the images, the character of each image and the pack of
+//! `/ui pack`, and the documents of `/ui export` and `/ui import` with the
+//! backup an import leaves. Only the start, a reload, `/ui pack` and an import
+//! write the characters; making a candidate writes nothing. A file is
 //! compared with the copy in `.generated/` byte for byte: one nobody changed
 //! follows a new template, a changed one is kept and the keys it lacks are
 //! named, except in a file of messages (`lang/en.toml`): the messages it
@@ -26,7 +28,7 @@ use super::host::Level;
 mod images;
 mod transfer;
 
-pub use self::images::{PACK, image_names, images, write_pack};
+pub use self::images::{GLYPHS, PACK, glyphs, image_names, images, import_glyphs, write_pack};
 pub use self::transfer::{read_import, replace, stamp, write_export};
 
 /// The files the plugin ships, with their templates.
@@ -266,9 +268,10 @@ fn keep(dir: &Path, set: &Candidate, shipped: &[(&str, &str)]) -> io::Result<()>
     fs::rename(&new, &old)
 }
 
-/// The last set that worked, with the images there are now.
-fn last_good(dir: &Path, shipped: &[(&str, &str)]) -> Option<Candidate> {
-    dir.join(LAST_GOOD).is_dir().then(|| candidate(&dir.join(LAST_GOOD), shipped).0.with_images(image_names(dir)))
+/// The last set that worked, with the images there are now and their characters.
+fn last_good(dir: &Path, shipped: &[(&str, &str)], glyphs: &BTreeMap<String, char>) -> Option<Candidate> {
+    let good = || candidate(&dir.join(LAST_GOOD), shipped).0.with_images(image_names(dir)).with_glyphs(glyphs.clone());
+    dir.join(LAST_GOOD).is_dir().then(good)
 }
 
 fn applied(dir: &Path, set: &Candidate, shipped: &[(&str, &str)], summary: &Summary, log: &mut Log) {
@@ -290,7 +293,10 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
     let mut log = prepare(dir, shipped);
     log.extend(examples(dir));
     log.extend(renamed(dir).iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
+    let (glyphs, kept) = glyphs(dir);
+    log.extend(kept.iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
     let (files, unreadable) = candidate(dir, shipped);
+    let files = files.with_glyphs(glyphs.clone());
     let problems = if unreadable.is_empty() {
         match core.commit(files.clone()) {
             Ok(summary) => {
@@ -303,7 +309,7 @@ pub fn start(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Log {
         unreadable
     };
     log.extend(problems.iter().map(|p| (Level::Warn, format!("TabascoUI: {p}"))));
-    if let Some(good) = last_good(dir, shipped)
+    if let Some(good) = last_good(dir, shipped, &glyphs)
         && core.commit(good).is_ok()
     {
         let line = format!(
@@ -386,9 +392,12 @@ pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(
     if !unreadable.is_empty() {
         return Err(unreadable.into_iter().chain(renamed(dir)).collect());
     }
+    let (glyphs, kept) = glyphs(dir);
+    let files = files.with_glyphs(glyphs);
+    let more = || renamed(dir).into_iter().chain(kept.iter().cloned());
     let mut summary =
-        core.commit(files.clone()).map_err(|problems| problems.into_iter().chain(renamed(dir)).collect::<Vec<_>>())?;
-    summary.warnings.extend(renamed(dir));
+        core.commit(files.clone()).map_err(|problems| problems.into_iter().chain(more()).collect::<Vec<_>>())?;
+    summary.warnings.extend(more());
     let mut log = Vec::new();
     applied(dir, &files, shipped, &summary, &mut log);
     Ok((summary, log))
@@ -589,7 +598,7 @@ mod tests {
         let (mut core, _, _) = core();
         start(&dir, SHIPPED, &mut core);
         let heart = fs::read(dir.join("images/heart.png")).unwrap_or_default();
-        let pack = tabasco_core::pack::build(&[("heart".to_string(), heart)].into());
+        let pack = tabasco_core::pack::build(&[("heart".to_string(), heart)].into(), &BTreeMap::new());
         assert_eq!(pack.map(|p| p.warnings), Ok(Vec::new()), "an image /ui pack takes as it is");
         assert_eq!(image_names(&dir), ["heart"]);
         for readme in ["images/README.txt", "pack/README.txt"] {

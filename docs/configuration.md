@@ -323,6 +323,7 @@ Both sides are compared without colors. Capitals count.
 5. Set the three keys under `[resource_pack.java]` in `pumpkin.toml` and restart the server.
 
 - After every change in `images/`, do steps 3 to 5 again.
+- Each image keeps its character in `pack/glyphs.json`, so a new image moves no other one: a player with the old pack misses only the new image. A removed image keeps its character until you delete the file; then the images are numbered from the start.
 - A server with its own resource pack copies `pack/files/` into it instead.
 - An image name that is not in `images/` is an error of the reload. In a rank text it shows nothing, and the log names it once.
 
@@ -331,7 +332,7 @@ Both sides are compared without colors. Capitals count.
 - `/ui export` writes every config file to `export/tabasco-<date>-<time>.json`.
 - `/ui import <file>` reads a file from `import/`. It checks the whole file first; a file with an error changes nothing.
 - The old files go to `backup/<date>-<time>/`.
-- Images are not in the file. Copy `images/` along and run `/ui pack`.
+- Images are not in the file, their characters are: an import writes them to `pack/glyphs.json`, so one pack fits both servers. Copy `images/` along and run `/ui pack`.
 
 ## Messages
 
