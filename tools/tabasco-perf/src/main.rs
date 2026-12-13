@@ -105,9 +105,10 @@ impl Sim {
         }
     }
 
-    /// The values of PumpkinPIE and PumboPerms: one admin and nine VIPs in a
-    /// hundred players, a ping that changes every 5 s, a time online that
-    /// changes every second.
+    /// The values of PumboPerms and of the plugin itself: one admin with a
+    /// crown and nine VIPs in a hundred players, a badge in every prefix, one
+    /// nick in a hundred in a gradient that flows, a ping that changes every
+    /// 5 s, a time online that changes every second.
     fn answer(&self, r: &ValueRequest) -> ValueReply {
         let i = r.player.and_then(|p| self.index.get(&p)).copied().unwrap_or(0);
         let s = self.now_ms / 1000;
@@ -118,22 +119,30 @@ impl Sim {
         };
         let pick = |of: [&str; 4]| of[rank].to_string();
         let online = s.saturating_sub(self.joined_s.get(i).copied().unwrap_or(0));
-        let value = match r.placeholder.name.as_str() {
-            "has-permission" | "has-right" => (rank == 3).to_string(),
-            "pumboperms_prefix" => pick(["", "&6[VIP] ", "", "&c[Admin] "]),
-            "pumboperms_suffix" | "pumboperms_meta" => String::new(),
-            "pumboperms_weight" => pick(["0", "10", "0", "100"]),
-            "pumboperms_group" | "pumboperms_primary_group" => pick(["default", "vip", "default", "admin"]),
-            "player_ping" | "tabasco_ping" => (20 + (i as u64 * 7 + self.now_ms / 5000) % 60).to_string(),
-            "player_name" => format!("Bot{i:04}"),
-            "player_health" => "20".into(),
-            "tabasco_time_online" => format!("{}m {}s", online / 60, online % 60),
-            "tabasco_uptime" => format!("{}m {}s", s / 60, s % 60),
-            "tabasco_online" | "server_online" | "tabasco_world_online" => self.players.to_string(),
-            "server_max_players" => "1000".into(),
-            "tabasco_tps" => "20.0".into(),
-            "tabasco_mspt" => "12.3".into(),
-            "tabasco_world" => "overworld".into(),
+        let value = match (r.placeholder.name.as_str(), r.placeholder.arg.as_deref()) {
+            ("has-permission" | "has-right", _) => (rank == 3).to_string(),
+            ("pumboperms_prefix", _) => pick(["<img:player> ", "<img:vip> ", "<img:player> ", "<img:admin> "]),
+            ("pumboperms_meta", Some("namecolor")) if i % 100 == 50 => {
+                "<gradient:#FF5740:#FFB540:#FF5740:flow=2s>".into()
+            }
+            ("pumboperms_meta", Some("crown")) if rank == 3 => "yes".into(),
+            ("pumboperms_suffix" | "pumboperms_meta", _) => String::new(),
+            ("pumboperms_weight", _) => pick(["0", "10", "0", "100"]),
+            ("pumboperms_group" | "pumboperms_primary_group" | "pumboperms_groups", _) => {
+                pick(["default", "vip", "default", "admin"])
+            }
+            ("pumboperms_rank", _) => pick(["Player", "VIP", "Player", "Admin"]),
+            ("tabasco_ping", _) => (20 + (i as u64 * 7 + self.now_ms / 5000) % 60).to_string(),
+            ("tabasco_name", _) => format!("Bot{i:04}"),
+            ("tabasco_health", _) => "20".into(),
+            ("tabasco_time_online", _) => format!("{}m {}s", online / 60, online % 60),
+            ("tabasco_time_online_seconds", _) => online.to_string(),
+            ("tabasco_uptime", _) => format!("{}m {}s", s / 60, s % 60),
+            ("tabasco_online" | "tabasco_world_online", _) => self.players.to_string(),
+            ("tabasco_max_players", _) => "1000".into(),
+            ("tabasco_tps", _) => "20.0".into(),
+            ("tabasco_mspt", _) => "12.3".into(),
+            ("tabasco_world", _) => "overworld".into(),
             _ => "0".into(),
         };
         ValueReply::Value(value)
