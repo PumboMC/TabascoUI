@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn parse_shows_the_frame_and_the_condition() {
         let wave = "[wave]\ninterval-ms = 1000\nframes = [\"A\", \"B %player_ping%\"]\n";
-        let vip = "[vip]\nall = [\"permission:server:vip\", \"%player_ping% < 100\"]\nyes = \"VIP\"\nno = \"guest\"\n";
+        let vip = "[vip]\nconditions = [\"permission:server:vip\", \"%player_ping% < 100\"]\ntrue = \"VIP\"\nfalse = \"guest\"\n";
         let (mut stack, alfa) = alfa(&[("animations.toml", wave), ("conditions.toml", vip)]);
         if let Some(player) = stack.host.player_mut(alfa) {
             player.permissions.push("server:vip".into());

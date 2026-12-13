@@ -338,7 +338,7 @@ mod tests {
         let scoreboard = "[[boards]]\nwhen = \"vip\"\ntitle = \"VIP\"\nlines = [\"v\"]\n\n\
                        [[boards]]\nwhen = \"staff\"\ntitle = \"Staff\"\nlines = [\"s\"]\n\n\
                        [[boards]]\ntitle = \"Base\"\nlines = [\"b\"]\n";
-        let conditions = "[vip]\nall = [\"%x_rank% <- a\"]\n\n[staff]\nall = [\"%x_rank% <- d\"]\n";
+        let conditions = "[vip]\nconditions = [\"%x_rank% <- a\"]\n\n[staff]\nconditions = [\"%x_rank% <- d\"]\n";
         let mut core = core(&[("scoreboard.toml", scoreboard), ("conditions.toml", conditions)]);
         for name in ["Alfa", "Beta", "Gamma"] {
             join(&mut core, name, OVERWORLD);

@@ -161,7 +161,7 @@ mod tests {
         assert_eq!(problems.len(), 2, "{messages:?}");
         assert!(messages.iter().any(|m| m.contains("animations.toml")), "{messages:?}");
         let animations = ("animations.toml", "[welcome]\ninterval-ms = 150\nframes = [\"a\"]\n");
-        let conditions = ("conditions.toml", "[slow]\nyes = \"x\"\n");
+        let conditions = ("conditions.toml", "[slow]\nconditions = [\"%x_y% = 1\"]\n");
         assert!(core.commit(candidate(&[lines, animations, conditions])).is_ok());
     }
 

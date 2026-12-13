@@ -221,24 +221,41 @@ impl Default for AnimationConfig {
 }
 
 /// A condition of `conditions.toml`: expressions about values and
-/// permissions, and a text for each outcome. A table takes `all`, `any`,
-/// `yes` and `no`, or `cases` and `else`.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+/// permissions, and a text for each outcome. A table takes `conditions`,
+/// `type`, `true` and `false`, or `cases` and `else`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ConditionConfig {
-    /// Expressions that all have to hold: `%player_ping% >= 150`, `permission:tabasco:vip`.
-    pub all: Vec<String>,
-    /// Expressions of which one has to hold, when there are any.
-    pub any: Vec<String>,
+    /// Expressions about values and permissions: `%player_ping%>=150`, `%tabasco_world%=the_end`,
+    /// `permission:tabasco:vip`.
+    pub conditions: Vec<String>,
+    /// `AND`: every expression has to hold; `OR`: one of them.
+    #[serde(rename = "type")]
+    pub kind: String,
     /// The text while the condition holds.
-    pub yes: String,
+    #[serde(rename = "true")]
+    pub if_true: String,
     /// The text while it does not.
-    pub no: String,
-    /// Outcomes checked from the top: the first case whose `if` holds shows its text.
+    #[serde(rename = "false")]
+    pub if_false: String,
+    /// In place of the keys above, outcomes checked from the top: the first case whose `if` holds shows its text.
     pub cases: Vec<Case>,
     /// The text while no case holds.
     #[serde(rename = "else")]
     pub otherwise: String,
+}
+
+impl Default for ConditionConfig {
+    fn default() -> Self {
+        ConditionConfig {
+            conditions: Vec::new(),
+            kind: "AND".into(),
+            if_true: "true".into(),
+            if_false: "false".into(),
+            cases: Vec::new(),
+            otherwise: String::new(),
+        }
+    }
 }
 
 /// A case of a condition.

@@ -382,7 +382,8 @@ mod tests {
     fn old_placeholder_name_warns_with_the_new_one() {
         let tablist = "header = [\"%pumbotabasco_online% %tabasco_online%\"]\nfooter = []\nname = \"{name}\"\n";
         let animations = "[wave]\ninterval-ms = 5000\nframes = [\"%pumbotabasco_world%\"]\n";
-        let conditions = "[lag]\nall = [\"%pumbotabasco_tps% < 19\"]\nyes = \"%pumbotabasco_mspt%\"\nno = \"\"\n";
+        let conditions =
+            "[lag]\nconditions = [\"%pumbotabasco_tps% < 19\"]\ntrue = \"%pumbotabasco_mspt%\"\nfalse = \"\"\n";
         let files = [("tablist.toml", tablist), ("animations.toml", animations), ("conditions.toml", conditions)];
         let mut found = warnings_of(&files);
         found.sort();
@@ -390,8 +391,8 @@ mod tests {
             found,
             [
                 "animations.toml: wave.frames[0]: %pumbotabasco_world% is called %tabasco_world% now",
-                "conditions.toml: lag.all[0]: %pumbotabasco_tps% is called %tabasco_tps% now",
-                "conditions.toml: lag.yes: %pumbotabasco_mspt% is called %tabasco_mspt% now",
+                "conditions.toml: lag.conditions[0]: %pumbotabasco_tps% is called %tabasco_tps% now",
+                "conditions.toml: lag.true: %pumbotabasco_mspt% is called %tabasco_mspt% now",
                 "tablist.toml: header[0]: %pumbotabasco_online% is called %tabasco_online% now",
             ]
         );
@@ -412,13 +413,13 @@ mod tests {
 
     #[test]
     fn old_permission_in_a_condition_warns_with_the_new_one() {
-        let conditions = "[staff]\nall = [\"permission:tabasco:cpu\", \"!permission:pumbotabasco:dump\"]\n\
-            any = [\"permission:pumbotabasco:reload\"]\nyes = \"a\"\nno = \"b\"\n";
+        let conditions = "[staff]\nconditions = [\"permission:tabasco:cpu\", \"!permission:pumbotabasco:dump\", \
+            \"permission:pumbotabasco:reload\"]\ntrue = \"a\"\nfalse = \"b\"\n";
         assert_eq!(
             warnings_of(&[("conditions.toml", conditions)]),
             [
-                "conditions.toml: staff.all[1]: pumbotabasco:dump is called tabasco:dump now",
-                "conditions.toml: staff.any[0]: pumbotabasco:reload is called tabasco:reload now",
+                "conditions.toml: staff.conditions[1]: pumbotabasco:dump is called tabasco:dump now",
+                "conditions.toml: staff.conditions[2]: pumbotabasco:reload is called tabasco:reload now",
             ]
         );
     }

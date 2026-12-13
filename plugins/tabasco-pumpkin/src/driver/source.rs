@@ -296,7 +296,7 @@ mod tests {
         let mut stack = Stack::new();
         let mut state = State::new(&stack.host.version);
         let tablist = "header = [\"%condition:vip%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n".to_string();
-        let vip = "[vip]\nall = [\"permission:server:vip\"]\nyes = \"VIP\"\nno = \"guest\"\n".to_string();
+        let vip = "[vip]\nconditions = [\"permission:server:vip\"]\ntrue = \"VIP\"\nfalse = \"guest\"\n".to_string();
         let config = "[features]\nnametags = false\nscoreboard = false\nchat = false\n".to_string();
         let files = [("tablist.toml".into(), tablist), ("conditions.toml".into(), vip), ("config.toml".into(), config)];
         state.core.commit(Candidate::from_texts(files)).expect("configured");

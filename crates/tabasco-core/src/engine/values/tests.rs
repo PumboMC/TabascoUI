@@ -466,7 +466,7 @@ fn frames_drop_under_load_instead_of_the_tick() {
 fn frames_of_a_branch_nobody_sees_ask_for_no_render() {
     // A player of rank vip sees a fast animation, the others a plain text.
     let tablist = "header = [\"%condition:vip%\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
-    let conditions = "[vip]\nall = [\"%x_rank% = vip\"]\nyes = \"%animation:fast%\"\nno = \"plain\"\n";
+    let conditions = "[vip]\nconditions = [\"%x_rank% = vip\"]\ntrue = \"%animation:fast%\"\nfalse = \"plain\"\n";
     let fast = "[fast]\ninterval-ms = 100\nframes = [\"A\", \"B\"]\n";
     let files = [("tablist.toml", tablist), ("conditions.toml", conditions), ("animations.toml", fast)];
     let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);

@@ -283,34 +283,74 @@ width = 11
 
 Each table is a condition. Use it as `%condition:<name>%`, or by its name in `when`.
 
-| Key | What it does |
-| --- | --- |
-| `all` | Expressions that all have to hold. |
-| `any` | Expressions of which one has to hold. |
-| `yes` | The text while the condition holds. |
-| `no` | The text while it does not. |
-| `cases` | In place of the four keys above: cases checked from the top, each with `if` and `show`. |
-| `if` | One expression of a case, or a list of them that all have to hold. |
-| `show` | The text while its case is the first one that holds. |
-| `else` | The text while no case holds. |
+| Key | Default | What it does |
+| --- | --- | --- |
+| `conditions` | none | Expressions about values and permissions, at least one. |
+| `type` | `"AND"` | `AND`: every expression has to hold. `OR`: one of them. |
+| `true` | `"true"` | The text while the condition holds. |
+| `false` | `"false"` | The text while it does not. |
 
 ```toml
 [slow]
-all = ["%tabasco_ping% >= 150"]
-yes = "&cslow"
-no = "&afast"
+conditions = ["%tabasco_ping%>=150"]
+true = "&cslow"
+false = "&afast"
 ```
+
+- Without `true` and `false` a condition shows the words `true` and `false`. `false = ""` shows nothing.
+- AND and OR together: an expression asks for another condition by the text it shows, like `"%condition:slow%=slow"` for the one above, or `"%condition:<name>%=true"` for a condition without texts of its own.
 
 | Expression | Holds when |
 | --- | --- |
-| `a >= b`, `>`, `<=`, `<` | both sides are numbers and the comparison is true |
-| `a = b`, `a != b` | the texts are the same, or not |
-| `a <- b`, `a !<- b` | `a` contains `b`, or not |
-| `a \|- b`, `a !\|- b` | `a` starts with `b`, or not |
-| `a -\| b`, `a !-\| b` | `a` ends with `b`, or not |
+| `%a%>=10`, `>`, `<=`, `<` | both sides are numbers and the comparison is true |
+| `%a%=text`, `%a%!=text` | the texts are the same, or not |
+| `%a%=`, `%a%!=` | the value is empty, or not |
+| `%a%<-text`, `%a%!<-text` | the left side contains the right side, or not |
+| `%a%\|-text`, `%a%!\|-text` | the left side starts with the right side, or not |
+| `%a%-\|text`, `%a%!-\|text` | the left side ends with the right side, or not |
+| `%a% contains text`, `starts`, `ends`, `!contains`, `!starts`, `!ends` | the same in words, with a space on each side |
 | `permission:<node>`, `!permission:<node>` | the player has the permission, or not |
 
-Both sides are compared without colors. Capitals count.
+- Spaces around a sign are optional: `%tabasco_ping% >= 150` is the same expression.
+- Both sides are compared without colors. Capitals count.
+- `%a%<-5` asks whether the value contains `5`. A number below −5 is `%a% < -5`, with the space.
+
+### More outcomes
+
+Three outcomes as a chain, `false` showing the next condition:
+
+```toml
+[ping]
+conditions = ["%tabasco_ping%<80"]
+true = "&a%tabasco_ping%"
+false = "%condition:ping_slow%"
+
+[ping_slow]
+conditions = ["%tabasco_ping%<200"]
+true = "&e%tabasco_ping%"
+false = "&c%tabasco_ping%"
+```
+
+The same in one table, with cases checked from the top:
+
+```toml
+[ping]
+cases = [
+  { if = "%tabasco_ping%<80", show = "&a%tabasco_ping%" },
+  { if = "%tabasco_ping%<200", show = "&e%tabasco_ping%" },
+]
+else = "&c%tabasco_ping%"
+```
+
+| Key | What it does |
+| --- | --- |
+| `cases` | In place of `conditions`, `type`, `true` and `false`: cases checked from the top. |
+| `if` | The expression of a case, or a list of them that all have to hold. |
+| `show` | The text while its case is the first one that holds. |
+| `else` | The text while no case holds. Empty by default. |
+
+- A table takes the keys of one of the two forms. Keys of both are an error of the reload.
+- In `when` a condition with cases holds while one of its cases does.
 
 ## Images
 

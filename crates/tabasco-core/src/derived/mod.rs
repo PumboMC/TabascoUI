@@ -175,7 +175,7 @@ impl Derived {
     ) -> Option<(&Condition, Picked)> {
         let side = |text: &Template| {
             let markup = self.fill(text, slots, keep, at, value)?;
-            Some(pumbo_text::parse_mini(&markup).plain_text().trim().to_string())
+            Some(pumbo_text::parse_mini(&crate::text::gradient::expand(&markup)).plain_text().trim().to_string())
         };
         let allowed = |node: &str| match value(&values::permission(node)) {
             Fill::Value(answer) => Some(answer == "true"),

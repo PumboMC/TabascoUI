@@ -418,7 +418,7 @@ mod tests {
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         let files = [
             ("tablist.toml", "header = [\"Hi {name}\"]\nfooter = [\"%condition:me%\"]\nname = \"\"\nsort-by = \"\"\n"),
-            ("conditions.toml", "[me]\nall = [\"1 = 1\"]\nyes = \"&7You are {name}\"\nno = \"\"\n"),
+            ("conditions.toml", "[me]\nconditions = [\"1 = 1\"]\ntrue = \"&7You are {name}\"\nfalse = \"\"\n"),
         ];
         core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
         join(&mut core, "Alfa", "minecraft:overworld");
@@ -464,7 +464,7 @@ mod tests {
         let tablist = "header = [\"Base\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n\n\
                        [[designs]]\nwhen = \"vip\"\nheader = [\"VIP\"]\n\n\
                        [[designs]]\nwhen = \"staff\"\nheader = [\"Staff\"]\n";
-        let conditions = "[vip]\nall = [\"%x_rank% <- a\"]\n\n[staff]\nall = [\"%x_rank% <- d\"]\n";
+        let conditions = "[vip]\nconditions = [\"%x_rank% <- a\"]\n\n[staff]\nconditions = [\"%x_rank% <- d\"]\n";
         let files = [("tablist.toml", tablist), ("conditions.toml", conditions)];
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Tablist::default())]);
         core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");

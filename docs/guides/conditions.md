@@ -2,15 +2,15 @@
 
 A condition looks at the values and permissions of a player and gives one text or another. Write it in `conditions.toml`. It has two uses:
 
-- **In a text**: `%condition:<name>%` shows its `yes` or its `no` text.
+- **In a text**: `%condition:<name>%` shows its `true` or its `false` text.
 - **As a switch**: `when = "<name>"` picks a header, a scoreboard or a chat format.
 
 ```toml
 # conditions.toml
 [slow]
-all = ["%tabasco_ping% >= 150"]
-yes = "&cslow"
-no = "&afast"
+conditions = ["%tabasco_ping% >= 150"]
+true = "&cslow"
+false = "&afast"
 ```
 
 ```toml
@@ -20,10 +20,10 @@ footer = ["&7Your connection is %condition:slow%"]
 
 | Key | What it does |
 | --- | --- |
-| `all` | expressions that all have to hold |
-| `any` | expressions of which one has to hold |
-| `yes` | the text while the condition holds; may be left out |
-| `no` | the text while it does not; may be left out |
+| `conditions` | the expressions |
+| `type` | `AND`: every expression has to hold (the default); `OR`: one of them |
+| `true` | the text while the condition holds; `true` without it |
+| `false` | the text while it does not; `false` without it |
 
 ## Expressions
 
@@ -45,7 +45,7 @@ Both sides are compared without colors. Capitals count.
 ```toml
 # conditions.toml
 [in_nether]
-all = ["%tabasco_world% = the_nether"]
+conditions = ["%tabasco_world% = the_nether"]
 ```
 
 ```toml
@@ -77,10 +77,10 @@ lines = ["&7Online: &f%tabasco_online%"]
 ```toml
 # conditions.toml
 [is_vip]
-all = ["%pumboperms_group% = vip"]
+conditions = ["%pumboperms_group% = vip"]
 
 [vip_and_up]
-all = ["permission:myserver:vip"]
+conditions = ["permission:myserver:vip"]
 ```
 
 - `is_vip` holds for the main group `vip` only.
@@ -94,9 +94,9 @@ all = ["permission:myserver:vip"]
 ```toml
 # conditions.toml
 [health]
-all = ["%player_health% <= 6"]
-yes = "&c&l%player_health%"
-no = "&f%player_health%"
+conditions = ["%player_health% <= 6"]
+true = "&c&l%player_health%"
+false = "&f%player_health%"
 ```
 
 ```toml
@@ -111,7 +111,7 @@ lines = [" &7Health <img:heart>%condition:health%"]
 ```toml
 # conditions.toml
 [newcomer]
-all = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
+conditions = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
 ```
 
 ```toml
@@ -124,19 +124,19 @@ lines = [" &7Hold &fTab&7 for the list", " &7Type &f@nick&7 to mention"]
 
 ## Three outcomes
 
-Let `no` hand over to a second condition:
+Let `false` hand over to a second condition:
 
 ```toml
 # conditions.toml
 [ping]
-all = ["%tabasco_ping% < 80"]
-yes = "&#5BE37D%tabasco_ping%"
-no = "%condition:ping_slow%"
+conditions = ["%tabasco_ping% < 80"]
+true = "&#5BE37D%tabasco_ping%"
+false = "%condition:ping_slow%"
 
 [ping_slow]
-all = ["%tabasco_ping% < 200"]
-yes = "&#FFD54F%tabasco_ping%"
-no = "&#FF5A4F%tabasco_ping%"
+conditions = ["%tabasco_ping% < 200"]
+true = "&#FFD54F%tabasco_ping%"
+false = "&#FF5A4F%tabasco_ping%"
 ```
 
 `&7Ping %condition:ping% &7ms` shows the ping in green, yellow or red.

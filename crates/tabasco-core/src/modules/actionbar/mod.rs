@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn first_matching_bar_is_shown() {
         let file = "[[bars]]\nwhen = \"vip\"\ntext = \"VIP\"\n\n[[bars]]\ntext = \"Base\"\n";
-        let conditions = "[vip]\nall = [\"%x_rank% = admin\"]\n";
+        let conditions = "[vip]\nconditions = [\"%x_rank% = admin\"]\n";
         let mut core = core(&[("actionbar.toml", file), ("conditions.toml", conditions)]);
         join(&mut core, "Alfa");
         join(&mut core, "Beta");

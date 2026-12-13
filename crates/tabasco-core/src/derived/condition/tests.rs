@@ -134,7 +134,7 @@ fn seen(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
 
 #[test]
 fn condition_sees_placeholder_values() {
-    let slow = "[slow]\nall = [\"%player_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n";
+    let slow = "[slow]\nconditions = [\"%player_ping%>=150\"]\ntrue = \"&cslow\"\nfalse = \"&afast\"\n";
     let mut core = commit("Ping: %condition:slow%", &[("conditions.toml", slow)]).expect("good files");
     join(&mut core, "Alfa");
     join(&mut core, "Beta");
@@ -153,13 +153,14 @@ fn errors(result: Result<Core, Vec<Problem>>) -> Vec<(String, String)> {
 
 #[test]
 fn cycle_is_a_config_error() {
-    let pair = "[a]\nyes = \"%condition:b%\"\n[b]\nall = [\"%condition:a% = x\"]\n";
+    let pair =
+        "[a]\nconditions = [\"%x_y% = 1\"]\ntrue = \"%condition:b%\"\n[b]\nconditions = [\"%condition:a% = x\"]\n";
     let found = errors(commit("ok", &[("conditions.toml", pair)]));
     let named: Vec<(&str, &str)> = found.iter().map(|(f, k)| (f.as_str(), k.as_str())).collect();
     assert_eq!(named, [("conditions.toml", "a"), ("conditions.toml", "b")]);
     // Through an animation.
     let animations = ("animations.toml", "[w]\nframes = [\"%condition:c%\"]\n");
-    let conditions = ("conditions.toml", "[c]\nno = \"%animation:w%\"\n");
+    let conditions = ("conditions.toml", "[c]\nconditions = [\"%x_y% = 1\"]\nfalse = \"%animation:w%\"\n");
     let found = errors(commit("ok", &[animations, conditions]));
     let named: Vec<(&str, &str)> = found.iter().map(|(f, k)| (f.as_str(), k.as_str())).collect();
     assert_eq!(named, [("animations.toml", "w"), ("conditions.toml", "c")]);
@@ -170,14 +171,14 @@ fn cycle_is_a_config_error() {
     let named: Vec<(&str, &str)> = found.iter().map(|(f, k)| (f.as_str(), k.as_str())).collect();
     assert_eq!(named, [("conditions.toml", "a"), ("conditions.toml", "b")]);
     // A condition used twice is no cycle.
-    let twice = "[a]\nyes = \"%condition:b% %condition:b%\"\n[b]\nyes = \"1\"\n";
+    let twice = "[a]\nconditions = [\"%x_y% = 1\"]\ntrue = \"%condition:b% %condition:b%\"\n[b]\nconditions = [\"%x_y% = 1\"]\n";
     assert!(commit("%condition:a%", &[("conditions.toml", twice)]).is_ok());
 }
 
 #[test]
 fn chained_conditions_pick_down_the_chain() {
-    let chain = "[gold]\nall = [\"%x_rank% = gold\"]\nyes = \"G\"\nno = \"%condition:silver%\"\n\n\
-                 [silver]\nany = [\"%x_rank% = silver\", \"%x_rank% |- iron\"]\nyes = \"S\"\nno = \"-\"\n";
+    let chain = "[gold]\nconditions = [\"%x_rank% = gold\"]\ntrue = \"G\"\nfalse = \"%condition:silver%\"\n\n\
+                 [silver]\ntype = \"OR\"\nconditions = [\"%x_rank%=silver\", \"%x_rank%|-iron\"]\ntrue = \"S\"\nfalse = \"-\"\n";
     let mut core = commit("%condition:gold%", &[("conditions.toml", chain)]).expect("good files");
     for nick in ["Alfa", "Beta", "Gamma", "Delta"] {
         join(&mut core, nick);
@@ -247,10 +248,14 @@ fn mixed_condition_is_a_config_error() {
         let found = errors(commit("%condition:ping%", &[("conditions.toml", file)]));
         found.into_iter().map(|(file, key)| format!("{file}: {key}")).collect()
     };
-    // `all` next to `cases`, `yes` next to `else`.
-    let mixed = "[ping]\nall = [\"%x_a% = 1\"]\ncases = [{ if = \"%x_a% = 2\", show = \"b\" }]\n";
+    // `conditions` next to `cases`, `true` next to `else`, `type` next to `cases`.
+    let mixed = "[ping]\nconditions = [\"%x_a% = 1\"]\ncases = [{ if = \"%x_a% = 2\", show = \"b\" }]\n";
     assert_eq!(keys(mixed), ["conditions.toml: ping"]);
-    assert_eq!(keys("[ping]\nyes = \"a\"\nelse = \"b\"\n"), ["conditions.toml: ping"]);
+    assert_eq!(keys("[ping]\ntrue = \"a\"\nelse = \"b\"\n"), ["conditions.toml: ping"]);
+    assert_eq!(
+        keys("[ping]\ntype = \"OR\"\ncases = [{ if = \"%x_a% = 2\", show = \"b\" }]\n"),
+        ["conditions.toml: ping"]
+    );
     // `else` without cases, a case without `if`.
     assert_eq!(keys("[ping]\nelse = \"b\"\n"), ["conditions.toml: ping.else"]);
     let bare = "[ping]\ncases = [{ show = \"a\" }, { if = [], show = \"b\" }]\n";
@@ -276,4 +281,133 @@ fn condition_with_cases_switches_a_design() {
     answer(&mut core, 0, &[("Alfa", "40"), ("Beta", "120"), ("Gamma", "250")]);
     // A case holds for Alfa and Beta; `else` is no match.
     assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "Quick"), ("Beta", "Quick"), ("Gamma", "Base")]));
+}
+
+#[test]
+fn signs_work_with_and_without_spaces() {
+    // As written: the left side, the operator, whether it is turned around, the right side.
+    let table = [
+        ("%ping%>=100", "%ping%", Operator::AtLeast, false, "100"),
+        ("%ping% >= 100", "%ping%", Operator::AtLeast, false, "100"),
+        ("%ping%>100", "%ping%", Operator::Above, false, "100"),
+        ("%ping%<=100", "%ping%", Operator::AtMost, false, "100"),
+        ("%ping%<100", "%ping%", Operator::Below, false, "100"),
+        ("%server%=lobby", "%server%", Operator::Equal, false, "lobby"),
+        ("%server% = lobby", "%server%", Operator::Equal, false, "lobby"),
+        ("%server%!=lobby", "%server%", Operator::Equal, true, "lobby"),
+        ("%x%<-abc", "%x%", Operator::Contains, false, "abc"),
+        ("%x%!<-abc", "%x%", Operator::Contains, true, "abc"),
+        ("%x%|-ab", "%x%", Operator::StartsWith, false, "ab"),
+        ("%x%!|-ab", "%x%", Operator::StartsWith, true, "ab"),
+        ("%x%-|bc", "%x%", Operator::EndsWith, false, "bc"),
+        ("%x%!-|bc", "%x%", Operator::EndsWith, true, "bc"),
+        // Nothing on the right: the value is empty, or it is not.
+        ("%x%=", "%x%", Operator::Equal, false, ""),
+        ("%x% =", "%x%", Operator::Equal, false, ""),
+        ("%x%!=", "%x%", Operator::Equal, true, ""),
+        ("%x% != ", "%x%", Operator::Equal, true, ""),
+    ];
+    for (text, left, operator, negated, right) in table {
+        assert_eq!(parse(text), Some(Parsed::Compare(left, operator, negated, right)), "{text}");
+    }
+    assert_eq!(parse("permission:tabasco:vip"), Some(Parsed::Permission("tabasco:vip", true)));
+    assert_eq!(parse("!permission:tabasco:vip"), Some(Parsed::Permission("tabasco:vip", false)));
+    // A word needs its spaces.
+    assert_eq!(parse("%x%contains a"), None);
+}
+
+#[test]
+fn nothing_on_the_right_asks_for_an_empty_value() {
+    let file = "[blank]\nconditions = [\"%x_a%=\"]\n\n[filled]\nconditions = [\"%x_a% !=\"]\n";
+    let mut core = commit("%condition:blank% %condition:filled%", &[("conditions.toml", file)]).expect("good files");
+    join(&mut core, "Alfa");
+    join(&mut core, "Beta");
+    answer(&mut core, 0, &[("Alfa", ""), ("Beta", "x")]);
+    assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "true false"), ("Beta", "false true")]));
+}
+
+#[test]
+fn type_asks_for_every_expression_or_one() {
+    let file = "[both]\nconditions = [\"%x_a%=1\", \"%x_b%=1\"]\n\n\
+                [either]\ntype = \"or\"\nconditions = [\"%x_a%=1\", \"%x_b%=1\"]\n\n\
+                [all_of]\ntype = \"AND\"\nconditions = [\"%x_a%=1\", \"%x_b%=1\"]\n";
+    let header = "%condition:both% %condition:either% %condition:all_of%";
+    let mut core = commit(header, &[("conditions.toml", file)]).expect("good files");
+    for nick in ["Alfa", "Beta", "Gamma"] {
+        join(&mut core, nick);
+    }
+    let values = [("Alfa", "1", "1"), ("Beta", "1", "0"), ("Gamma", "0", "0")];
+    answer_with(&mut core, 0, |nick, placeholder| {
+        let (_, a, b) = values.iter().find(|(n, ..)| *n == nick).copied().unwrap_or_default();
+        ValueReply::Value(if placeholder == "%x_a%" { a } else { b }.into())
+    });
+    let wanted = [("Alfa", "true true true"), ("Beta", "false true false"), ("Gamma", "false false false")];
+    assert_eq!(shown(&mut core, 0), seen(&wanted));
+    // Another word is an error at the key.
+    let found = errors(commit("%condition:x%", &[("conditions.toml", "[x]\ntype = \"XOR\"\nconditions = []\n")]));
+    assert_eq!(found, [("conditions.toml".to_string(), "x.type".to_string())]);
+}
+
+#[test]
+fn texts_of_an_outcome_are_true_and_false_without_keys() {
+    // `hot` asks for the outcome of `nether` and for a value: one condition in another.
+    let file = "[nether]\nconditions = [\"%x_w%=the_nether\"]\n\n\
+                [hot]\nconditions = [\"%condition:nether%=true\", \"%x_t%>30\"]\ntrue = \"hot\"\nfalse = \"\"\n";
+    let mut core = commit("%condition:nether%:%condition:hot%", &[("conditions.toml", file)]).expect("good files");
+    for nick in ["Alfa", "Beta", "Gamma"] {
+        join(&mut core, nick);
+    }
+    let values = [("Alfa", "the_nether", "40"), ("Beta", "the_nether", "20"), ("Gamma", "overworld", "40")];
+    answer_with(&mut core, 0, |nick, placeholder| {
+        let (_, world, heat) = values.iter().find(|(n, ..)| *n == nick).copied().unwrap_or_default();
+        ValueReply::Value(if placeholder == "%x_w%" { world } else { heat }.into())
+    });
+    assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "true:hot"), ("Beta", "true:"), ("Gamma", "false:")]));
+}
+
+#[test]
+fn rank_text_compares_as_a_player_reads_it() {
+    let file = "[owner]\nconditions = [\"%pumboperms_prefix%=[Owner]\"]\n";
+    let mut core = commit("%condition:owner%", &[("conditions.toml", file)]).expect("good files");
+    for nick in ["Alfa", "Beta", "Gamma"] {
+        join(&mut core, nick);
+    }
+    let prefixes = [
+        ("Alfa", "<gradient:red:gold>[Owner]</gradient>"),
+        ("Beta", "&c[Owner]"),
+        ("Gamma", "<gradient:red:gold:flow=2s>[Owner]"),
+    ];
+    answer(&mut core, 0, &prefixes);
+    assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "true"), ("Beta", "true"), ("Gamma", "true")]));
+}
+
+#[test]
+fn chain_goes_as_deep_as_it_is_written() {
+    // Forty conditions, each handing over to the next one.
+    let mut file = String::new();
+    for i in 0..40 {
+        let next = if i == 39 { "none".to_string() } else { format!("%condition:c{}%", i + 1) };
+        file.push_str(&format!("[c{i}]\nconditions = [\"%x_n%={i}\"]\ntrue = \"{i}\"\nfalse = \"{next}\"\n\n"));
+    }
+    let mut core = commit("%condition:c0%", &[("conditions.toml", file.as_str())]).expect("good files");
+    for nick in ["Alfa", "Beta", "Gamma"] {
+        join(&mut core, nick);
+    }
+    answer(&mut core, 0, &[("Alfa", "0"), ("Beta", "39"), ("Gamma", "99")]);
+    assert_eq!(shown(&mut core, 0), seen(&[("Alfa", "0"), ("Beta", "39"), ("Gamma", "none")]));
+}
+
+#[test]
+fn condition_without_expressions_is_a_config_error() {
+    // A misspelled key is left out, and the condition would hold for everyone.
+    let typo = "[staff]\ncondtions = [\"permission:x\"]\ntrue = \"S\"\n";
+    let problems = commit("ok", &[("conditions.toml", typo)]).err().unwrap_or_default();
+    let found: Vec<String> = problems.iter().map(|p| format!("{} {}: {}", p.warning, p.key, p.message)).collect();
+    let needs = "a condition needs at least one expression here, or `cases`";
+    assert_eq!(
+        found,
+        ["true staff.condtions: unknown key, left out".to_string(), format!("false staff.conditions: {needs}")]
+    );
+    let found = errors(commit("ok", &[("conditions.toml", "[either]\ntype = \"OR\"\n")]));
+    assert_eq!(found, [("conditions.toml".to_string(), "either.conditions".to_string())]);
 }

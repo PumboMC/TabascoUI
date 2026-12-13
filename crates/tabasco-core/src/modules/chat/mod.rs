@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn first_matching_format_wins() {
         let chat = "[[formats]]\nwhen = \"vip\"\nformat = \"[V] {name}: {message}\"\n\n[[formats]]\nformat = \"{name}: {message}\"\n";
-        let mut core = core(chat, "[vip]\nall = [\"%x_rank% = vip\"]\n");
+        let mut core = core(chat, "[vip]\nconditions = [\"%x_rank% = vip\"]\n");
         let alfa = join(&mut core, "Alfa");
         let beta = join(&mut core, "Beta");
         // Before the values come, no format holds: the message is left to the server.

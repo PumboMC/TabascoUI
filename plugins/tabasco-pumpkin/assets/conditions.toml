@@ -2,20 +2,24 @@
 #  TabascoUI · conditions.toml · texts by values and rights
 #  Apply changes:  /ui reload
 #  Use one in any text as %condition:<name>%, or by its name in
-#  `when` of a design in tablist.toml.
+#  `when` of a design, a board, a bar or a chat format.
 # ══════════════════════════════════════════════════════════════
 #
 #  An expression compares two texts with placeholders the way a
-#  player reads them, without colors:
+#  player reads them, without colors. Spaces around a sign are
+#  optional: %tabasco_ping%>=150 or %tabasco_ping% >= 150.
 #    >= > <= <      numbers
-#    = !=           the same text, or not
-#    <- !<-         contains, or not
-#    |- !|-         starts with, or not
-#    -| !-|         ends with, or not
+#    = !=           the same text, or not; %x%= is an empty value
+#    <- !<-         contains, or not   (also: contains, !contains)
+#    |- !|-         starts with, or not   (starts, !starts)
+#    -| !-|         ends with, or not   (ends, !ends)
+#  A word needs a space on each side: %tabasco_world% contains end.
 #  permission:<node> and !permission:<node> ask the server, every 5 s.
+#  More outcomes: `false` shows another condition, or `cases` with
+#  `else` lists them in one table.
 
 [slow]
-all = ["%tabasco_ping% >= 150"]       # every one has to hold
-any = []                              # one of these, when there are any
-yes = "&cslow"                        # the text while it holds
-no = "&afast"                         # the text while it does not
+conditions = ["%tabasco_ping%>=150"]  # the expressions
+type = "AND"                          # AND: every one has to hold; OR: one of them
+true = "&cslow"                       # the text while it holds; without it "true"
+false = "&afast"                      # the text while it does not; without it "false"

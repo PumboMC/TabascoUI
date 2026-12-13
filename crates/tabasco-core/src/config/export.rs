@@ -156,7 +156,7 @@ mod tests {
         ("animations.toml", "[wave]\ninterval-ms = 200\nframes = [\"a\", \"b\"]\n"),
         (
             "conditions.toml",
-            "[slow]\nall = [\"%tabasco_ping% >= 150\"]\nyes = \"&cslow\"\nno = \"&afast\"\n\n\
+            "[slow]\nconditions = [\"%tabasco_ping% >= 150\"]\ntrue = \"&cslow\"\nfalse = \"&afast\"\n\n\
              [ping]\ncases = [{ if = \"%tabasco_ping% < 80\", show = \"&a\" }, { if = [\"%tabasco_ping% < 200\"], show = \"&e\" }]\nelse = \"&c\"\n",
         ),
     ];

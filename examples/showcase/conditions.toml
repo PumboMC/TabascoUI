@@ -6,7 +6,7 @@
 # ══════════════════════════════════════════════════════════════
 #
 #  An expression compares two texts with placeholders the way a
-#  player reads them, without colors:
+#  player reads them, without colors; spaces around a sign are optional:
 #    >= > <= <      numbers
 #    = !=           the same text, or not
 #    <- !<-         contains, or not
@@ -16,69 +16,69 @@
 
 # ── Rank badges ───────────────────────────────────────────────
 # One name in the texts, %condition:badge%: it asks for the group of the
-# player and hands over to the next condition in `no` until one holds. The
-# last `no` is the badge of everyone else. A new rank is one more step.
+# player and hands over to the next condition in `false` until one holds. The
+# last `false` is the badge of everyone else. A new rank is one more step.
 [badge]
-all = ["%pumboperms_group% = owner"]
-yes = "%animation:badge_owner%"
-no = "%condition:badge_admin%"
+conditions = ["%pumboperms_group% = owner"]
+true = "%animation:badge_owner%"
+false = "%condition:badge_admin%"
 
 [badge_admin]
-all = ["%pumboperms_group% = admin"]
-yes = "%animation:badge_admin%"
-no = "%condition:badge_moderator%"
+conditions = ["%pumboperms_group% = admin"]
+true = "%animation:badge_admin%"
+false = "%condition:badge_moderator%"
 
 [badge_moderator]
-all = ["%pumboperms_group% = moderator"]
-yes = "%animation:badge_mod%"
-no = "%condition:badge_vip%"
+conditions = ["%pumboperms_group% = moderator"]
+true = "%animation:badge_mod%"
+false = "%condition:badge_vip%"
 
 [badge_vip]
-all = ["%pumboperms_group% = vip"]
-yes = "%animation:badge_vip%"
-no = "%animation:badge_player%"
+conditions = ["%pumboperms_group% = vip"]
+true = "%animation:badge_vip%"
+false = "%animation:badge_player%"
 
 # The same for name tags, with the slow animation.
 [badge_tag]
-all = ["%pumboperms_group% = owner"]
-yes = "%animation:badge_tag_owner%"
-no = "%condition:badge_tag_admin%"
+conditions = ["%pumboperms_group% = owner"]
+true = "%animation:badge_tag_owner%"
+false = "%condition:badge_tag_admin%"
 
 [badge_tag_admin]
-all = ["%pumboperms_group% = admin"]
-yes = "%animation:badge_tag_admin%"
-no = "%condition:badge_tag_moderator%"
+conditions = ["%pumboperms_group% = admin"]
+true = "%animation:badge_tag_admin%"
+false = "%condition:badge_tag_moderator%"
 
 [badge_tag_moderator]
-all = ["%pumboperms_group% = moderator"]
-yes = "%animation:badge_tag_mod%"
-no = "%condition:badge_tag_vip%"
+conditions = ["%pumboperms_group% = moderator"]
+true = "%animation:badge_tag_mod%"
+false = "%condition:badge_tag_vip%"
 
 [badge_tag_vip]
-all = ["%pumboperms_group% = vip"]
-yes = "%animation:badge_tag_vip%"
-no = "%animation:badge_tag_player%"
+conditions = ["%pumboperms_group% = vip"]
+true = "%animation:badge_tag_vip%"
+false = "%animation:badge_tag_player%"
 
 # The same for chat, without an animation: a sent line keeps the frame it got.
 [badge_still]
-all = ["%pumboperms_group% = owner"]
-yes = "<img:owner>"
-no = "%condition:badge_still_admin%"
+conditions = ["%pumboperms_group% = owner"]
+true = "<img:owner>"
+false = "%condition:badge_still_admin%"
 
 [badge_still_admin]
-all = ["%pumboperms_group% = admin"]
-yes = "<img:admin>"
-no = "%condition:badge_still_moderator%"
+conditions = ["%pumboperms_group% = admin"]
+true = "<img:admin>"
+false = "%condition:badge_still_moderator%"
 
 [badge_still_moderator]
-all = ["%pumboperms_group% = moderator"]
-yes = "<img:mod>"
-no = "%condition:badge_still_vip%"
+conditions = ["%pumboperms_group% = moderator"]
+true = "<img:mod>"
+false = "%condition:badge_still_vip%"
 
 [badge_still_vip]
-all = ["%pumboperms_group% = vip"]
-yes = "<img:vip>"
-no = "<img:player>"
+conditions = ["%pumboperms_group% = vip"]
+true = "<img:vip>"
+false = "<img:player>"
 
 # ── Nicks ─────────────────────────────────────────────────────
 # The look of a nick comes from the meta of the player in PumboPerms:
@@ -87,68 +87,72 @@ no = "<img:player>"
 #   /pp user Steve meta set namecolor "&#3FD0FF&l"   one color, here bold
 # Without any of them the nick is white.
 [nick]
-all = ["%pumboperms_meta:nickstyle% = fire"]
-yes = "<gradient:#FF5740:#FFB540:#FF5740:%animation:flow%>{name}</gradient>"
-no = "%condition:nick_ice%"
+conditions = ["%pumboperms_meta:nickstyle% = fire"]
+true = "<gradient:#FF5740:#FFB540:#FF5740:%animation:flow%>{name}</gradient>"
+false = "%condition:nick_ice%"
 
 [nick_ice]
-all = ["%pumboperms_meta:nickstyle% = ice"]
-yes = "<gradient:#3FD0FF:#A855F7>{name}</gradient>"
-no = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>"
+conditions = ["%pumboperms_meta:nickstyle% = ice"]
+true = "<gradient:#3FD0FF:#A855F7>{name}</gradient>"
+false = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>"
 
 # The crown after the nick: /pp user Steve meta set crown yes
 [crown]
-all = ["%pumboperms_meta:crown% = yes"]
-yes = " %animation:crown%"
+conditions = ["%pumboperms_meta:crown% = yes"]
+true = " %animation:crown%"
+false = ""
 
 [crown_tag]
-all = ["%pumboperms_meta:crown% = yes"]
-yes = " %animation:crown_slow%"
+conditions = ["%pumboperms_meta:crown% = yes"]
+true = " %animation:crown_slow%"
+false = ""
 
 # ── Worlds and the first minute ───────────────────────────────
 [in_nether]
-all = ["%tabasco_world% = the_nether"]
+conditions = ["%tabasco_world% = the_nether"]
 
 [in_end]
-all = ["%tabasco_world% = the_end"]
+conditions = ["%tabasco_world% = the_end"]
 
 # The time online reads 42s, 4m 12s, 3h 4m, 2d 5h: without m, h and d it is
 # the first minute.
 [newcomer]
-all = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
+conditions = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
 
 # ── Values in colors ──────────────────────────────────────────
 # The color of an outcome stays in it, so the value goes inside the outcome.
 [ping]
-all = ["%tabasco_ping% < 80"]
-yes = "&#5BE37D%tabasco_ping%"
-no = "%condition:ping_slow%"
+conditions = ["%tabasco_ping% < 80"]
+true = "&#5BE37D%tabasco_ping%"
+false = "%condition:ping_slow%"
 
 [ping_slow]
-all = ["%tabasco_ping% < 200"]
-yes = "&#FFD54F%tabasco_ping%"
-no = "&#FF5A4F%tabasco_ping%"
+conditions = ["%tabasco_ping% < 200"]
+true = "&#FFD54F%tabasco_ping%"
+false = "&#FF5A4F%tabasco_ping%"
 
 # Red and bold at three hearts and below (health counts half hearts).
 [health]
-all = ["%player_health% <= 6"]
-yes = "&c&l%player_health%"
-no = "&f%player_health%"
+conditions = ["%player_health% <= 6"]
+true = "&c&l%player_health%"
+false = "&f%player_health%"
 
 # ── Staff ─────────────────────────────────────────────────────
 # Admins (reload) and moderators (kick) see TPS and MSPT in the footer.
 [staff_stats]
-any = ["permission:tabasco:reload", "permission:minecraft:command.kick"]
-yes = "  &8•  &7TPS &f%tabasco_tps%  &8•  &7MSPT &f%tabasco_mspt%"
+type = "OR"
+conditions = ["permission:tabasco:reload", "permission:minecraft:command.kick"]
+true = "  &8•  &7TPS &f%tabasco_tps%  &8•  &7MSPT &f%tabasco_mspt%"
+false = ""
 
 # ── Chat ──────────────────────────────────────────────────────
 # The sign before the message: red in the nether, purple in the end.
 [arrow]
-all = ["%tabasco_world% = the_nether"]
-yes = "&#FF5A1F»"
-no = "%condition:arrow_end%"
+conditions = ["%tabasco_world% = the_nether"]
+true = "&#FF5A1F»"
+false = "%condition:arrow_end%"
 
 [arrow_end]
-all = ["%tabasco_world% = the_end"]
-yes = "&#B98CFF»"
-no = "&8»"
+conditions = ["%tabasco_world% = the_end"]
+true = "&#B98CFF»"
+false = "&8»"

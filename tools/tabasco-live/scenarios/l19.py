@@ -18,7 +18,7 @@ from mc import join, now, plain, texts  # noqa: E402
 PROBE = os.path.join(live.HERE, 'probe', 'target', 'wasm32-wasip2', 'release', 'tabtest.wasm')
 ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 CONFIG = open(os.path.join(ASSETS, 'config.toml')).read()
-CONDITIONS = open(os.path.join(ASSETS, 'conditions.toml')).read() + '\n[crowd]\nall = ["%tabasco_online% >= 2"]\n'
+CONDITIONS = open(os.path.join(ASSETS, 'conditions.toml')).read() + '\n[crowd]\nconditions = ["%tabasco_online% >= 2"]\n'
 HUD = '[[bars]]\ntext = "<#fffffe>HUD"\n'
 BARS = ('[[bars]]\nwhen = "crowd"\ntext = "<#fffffe>Crowd %tabasco_online%"\n\n'
         '[[bars]]\ntext = "<#fffffe>Alone %tabasco_time_online%"\n')

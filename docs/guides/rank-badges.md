@@ -47,22 +47,22 @@ A condition picks the badge by the group of the player:
 ```toml
 # conditions.toml
 [badge]
-all = ["%pumboperms_group% = owner"]
-yes = "<img:owner>"
-no = "%condition:badge_admin%"
+conditions = ["%pumboperms_group% = owner"]
+true = "<img:owner>"
+false = "%condition:badge_admin%"
 
 [badge_admin]
-all = ["%pumboperms_group% = admin"]
-yes = "<img:admin>"
-no = "%condition:badge_vip%"
+conditions = ["%pumboperms_group% = admin"]
+true = "<img:admin>"
+false = "%condition:badge_vip%"
 
 [badge_vip]
-all = ["%pumboperms_group% = vip"]
-yes = "<img:vip>"
-no = "<img:player>"
+conditions = ["%pumboperms_group% = vip"]
+true = "<img:vip>"
+false = "<img:player>"
 ```
 
-Each `no` hands over to the next condition. The last `no` is the badge of everyone else.
+Each `false` hands over to the next condition. The last `false` is the badge of everyone else.
 
 Use it everywhere:
 
@@ -85,9 +85,9 @@ Ask for a permission instead of a group:
 
 ```toml
 [badge]
-all = ["permission:myserver:badge.vip"]
-yes = "<img:vip>"
-no = "<img:player>"
+conditions = ["permission:myserver:badge.vip"]
+true = "<img:vip>"
+false = "<img:player>"
 ```
 
 ## Order in the list

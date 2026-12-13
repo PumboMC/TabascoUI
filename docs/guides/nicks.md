@@ -52,14 +52,14 @@ A condition picks a look by a meta value:
 ```toml
 # conditions.toml
 [nick]
-all = ["%pumboperms_meta:nickstyle% = fire"]
-yes = "<gradient:#FF5740:#FFB540:#FF5740:%animation:flow%>{name}</gradient>"
-no = "%condition:nick_ice%"
+conditions = ["%pumboperms_meta:nickstyle% = fire"]
+true = "<gradient:#FF5740:#FFB540:#FF5740:%animation:flow%>{name}</gradient>"
+false = "%condition:nick_ice%"
 
 [nick_ice]
-all = ["%pumboperms_meta:nickstyle% = ice"]
-yes = "<gradient:#3FD0FF:#A855F7>{name}</gradient>"
-no = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>"
+conditions = ["%pumboperms_meta:nickstyle% = ice"]
+true = "<gradient:#3FD0FF:#A855F7>{name}</gradient>"
+false = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>"
 ```
 
 ```toml
@@ -76,8 +76,9 @@ name = "%condition:badge% %condition:nick%"
 ```toml
 # conditions.toml
 [crown]
-all = ["%pumboperms_meta:crown% = yes"]
-yes = " %animation:crown%"
+conditions = ["%pumboperms_meta:crown% = yes"]
+true = " %animation:crown%"
+false = ""
 ```
 
 ```toml

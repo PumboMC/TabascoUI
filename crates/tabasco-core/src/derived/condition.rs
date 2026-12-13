@@ -1,8 +1,8 @@
 //! `conditions.toml`: expressions about values and permissions, and a text
 //! for each outcome. A condition is a list of cases checked from the top and
-//! a text while none holds; `all`, `any`, `yes` and `no` write one case.
-//! Both sides of an expression are texts with placeholders, compared the way
-//! a player reads them: without colors and the spaces around.
+//! a text while none holds; `conditions` with `type`, `true` and `false`
+//! write one case. Both sides of an expression are texts with placeholders,
+//! compared the way a player reads them: without colors and the spaces around.
 
 use std::collections::BTreeMap;
 
@@ -24,7 +24,7 @@ pub struct Condition {
 }
 
 /// A case holds when every expression of `all` holds, and one of `any` when
-/// it has some.
+/// it has some: `type = "AND"` fills `all`, `type = "OR"` fills `any`.
 #[derive(Debug, Clone)]
 struct Case {
     all: Vec<Expression>,
@@ -203,7 +203,7 @@ impl Condition {
     }
 }
 
-const NO_EXPRESSION: &str = "no expression: write `%placeholder% >= 10` with one of \
+const NO_EXPRESSION: &str = "no expression: write `%placeholder%>=10` with one of \
     >= > <= < = != <- |- -| !<- !|- !-|, `%placeholder% contains text` with one of the words contains, starts, \
     ends, !contains, !starts, !ends, or `permission:<node>`";
 
@@ -250,9 +250,9 @@ struct Written<'a> {
 }
 
 /// The cases of condition `name` and the text while none holds, as its
-/// table writes them; `None` after a problem. The table takes `all`, `any`,
-/// `yes` and `no`, which are one case and the text while it does not hold,
-/// or `cases` and `else`: the keys it has decide, not their values.
+/// table writes them; `None` after a problem. The table takes `conditions`,
+/// `type`, `true` and `false`, which are one case and the text while it does
+/// not hold, or `cases` and `else`: the keys it has decide, not their values.
 fn written<'a>(
     name: &str,
     config: &'a ConditionConfig,
@@ -263,21 +263,30 @@ fn written<'a>(
     let mut error = |key: String, message: &str| {
         problems.push(Problem { file: FILE.into(), key, message: message.into(), line: None, warning: false });
     };
-    let outcome = ["all", "any", "yes", "no"].into_iter().any(has);
+    let outcome = ["conditions", "type", "true", "false"].into_iter().any(has);
     if outcome && ["cases", "else"].into_iter().any(has) {
-        error(name.into(), "takes `all`, `any`, `yes` and `no`, or `cases` and `else`, not both");
+        error(name.into(), "takes `conditions`, `type`, `true` and `false`, or `cases` and `else`, not both");
         return None;
     }
     let list = |field: &str, written: &'a [String]| -> Vec<At<'a>> {
         written.iter().enumerate().map(|(i, e)| (format!("{name}.{field}[{i}]"), e.as_str())).collect()
     };
     if !has("cases") && !has("else") {
-        let case = Written {
-            all: list("all", &config.all),
-            any: list("any", &config.any),
-            show: (format!("{name}.yes"), &config.yes),
+        let expressions = list("conditions", &config.conditions);
+        let (all, any) = match config.kind.to_ascii_uppercase().as_str() {
+            "AND" => (expressions, Vec::new()),
+            "OR" => (Vec::new(), expressions),
+            _ => {
+                error(format!("{name}.type"), "takes `AND`, every expression has to hold, or `OR`, one of them");
+                return None;
+            }
         };
-        return Some((vec![case], (format!("{name}.no"), &config.no)));
+        if config.conditions.is_empty() {
+            error(format!("{name}.conditions"), "a condition needs at least one expression here, or `cases`");
+            return None;
+        }
+        let case = Written { all, any, show: (format!("{name}.true"), &config.if_true) };
+        return Some((vec![case], (format!("{name}.false"), &config.if_false)));
     }
     if !has("cases") {
         error(format!("{name}.else"), "`else` goes with `cases`");
