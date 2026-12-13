@@ -5,32 +5,33 @@
 
 # The logo is 34 pixels tall and stands on the fourth line: an image grows
 # upward from its line, so three empty lines go before it. &k is the
-# obfuscated style.
+# obfuscated style. Under the title a bar of struck-through spaces in a
+# gradient that flows.
 header = [
   "",
   "",
   "",
   "%animation:logo%",
   "&8&k||&r %animation:title% &8&k||",
-  "%animation:bar%",
+  "<gradient:#FF6240:#FFD040:#FF6240:flow=2s><strikethrough>                        </strikethrough></gradient>",
   "<font:minecraft:uniform>%animation:tips%</font>",
   "",
 ]
 footer = [
   "",
-  "<font:minecraft:uniform>&7Online &f%tabasco_online%&8/&7%server_max_players%  &8•  &7Ping %condition:ping% &7ms%condition:staff_stats%</font>",
+  "<font:minecraft:uniform>&7Online &f%tabasco_online%&8/&7%tabasco_max_players%  &8•  &7Ping %condition:ping% &7ms%condition:staff_stats%</font>",
   "<font:minecraft:uniform>&8up %tabasco_uptime%  •  you %tabasco_time_online%</font>",
 ]
-# The badge of the rank with its light, the nick in the look of the player and
-# the crown, all picked in conditions.toml.
-name = "%condition:badge% %condition:nick%%condition:crown%"
+# The badge of the rank with its light, the nick in the color of the meta
+# namecolor of PumboPerms (white without it) and the crown.
+name = "%condition:badge% <style:%pumboperms_meta:namecolor|&f%>{name}</style>%condition:crown%"
 sort-by = "%pumboperms_weight%"   # higher first, then by name
 disabled-worlds = []
 clean-stale-entries = false
 
 # Another look in the nether and in the end; the first design whose condition holds wins.
 [[designs]]
-when = "in_nether"
+when = "%tabasco_world%=the_nether"
 header = [
   "",
   "",
@@ -43,7 +44,7 @@ header = [
 footer = ["", "&#FF5A1F&oCareful, it is hot.  &7Ping %condition:ping% &7ms"]
 
 [[designs]]
-when = "in_end"
+when = "%tabasco_world%=the_end"
 header = [
   "",
   "",

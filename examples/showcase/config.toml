@@ -13,22 +13,21 @@ nametags = true               # prefix and suffix above heads  (nametags.toml)
 scoreboard = true             # scoreboard.toml
 chat = true                   # chat format  (chat.toml)
 
-# ── Placeholders (from PumboPerms and PumpkinPIE) ─────────────
+# ── Placeholders (from PumboPerms and TabascoUI) ──────────────
 [placeholders]
 refresh-ms = 1000             # how often a value is asked again
 global = []                   # placeholders with one value for all players
 unresolved = "hide"           # a placeholder nobody answers shows nothing
 
 [placeholders.refresh]        # per placeholder, in ms
-player_ping = 5000
-pumboperms_prefix = 5000
+pumboperms_prefix = 5000      # ranks change rarely
 pumboperms_suffix = 5000
 pumboperms_weight = 5000
-pumboperms_group = 5000       # ranks change rarely
-"pumboperms_meta:nickstyle" = 5000
+pumboperms_group = 5000
+pumboperms_rank = 5000
+pumboperms_groups = 5000
 "pumboperms_meta:namecolor" = 5000
 "pumboperms_meta:crown" = 5000
-player_name = 60000           # nicks do not change
 tabasco_ping = 5000           # TabascoUI reads pings every 5 s
 
 # ── Images ────────────────────────────────────────────────────

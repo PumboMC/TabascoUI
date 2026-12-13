@@ -4,9 +4,9 @@ The showcase as three players see it. Written by tests/showcase.rs (PUMBO_SNAPSH
 list Newbie: <img:player_shine1>[-] [ffffff]Newbie
 list Owner: <img:owner_shine1>[-] [3fd0ffb]Owner[-] <img:crown1>
 list Vip: <img:vip_shine1>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Owner header:  /  /  / <img:logo_hop1> / [555555k]||[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
+Owner board: <img:pepper_hop>[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I
     [555555s]                            
     [-] <img:owner_shine1>[-] [ffffff]Owner
     
@@ -18,11 +18,11 @@ Owner board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
+Vip header:  /  /  / <img:logo_hop1> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
-Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
+Vip board: <img:pepper_hop>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
     [555555s]                            
     [-] <img:vip_shine1>[-] [ffffff]Vip
     
@@ -36,11 +36,11 @@ Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e0
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Newbie header:  /  /  / <img:logo_hop1> / [555555k]||[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
+Newbie board: <img:pepper_hop>[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -52,16 +52,16 @@ Newbie board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
     [555555i]This board shows in
     [555555i]your first minute
 Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == 80 ms
 list Newbie: <img:player_shine2>[-] [ffffff]Newbie
 list Owner: <img:owner_shine2>[-] [3fd0ffb]Owner[-] <img:crown1>
 list Vip: <img:vip_shine2>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Owner header:  /  /  / <img:logo_hop1> / [555555k]||[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
+Owner board: <img:pepper_hop>[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I
     [555555s]                            
     [-] <img:owner_shine2>[-] [ffffff]Owner
     
@@ -73,11 +73,11 @@ Owner board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
+Vip header:  /  /  / <img:logo_hop1> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
-Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
+Vip board: <img:pepper_hop>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
     [555555s]                            
     [-] <img:vip_shine2>[-] [ffffff]Vip
     
@@ -91,11 +91,11 @@ Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e0
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Newbie header:  /  /  / <img:logo_hop1> / [555555k]||[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
+Newbie board: <img:pepper_hop>[-] [fff1d6b]T[f9bf7fb]a[f28c28b]basco[fff1d6b]U[e8432eb]I
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -107,16 +107,16 @@ Newbie board: <img:pepper>[-] [f7b46eb]P[f28c28b]umbo[f18971b]T[e8432eb]abasco
     [555555i]This board shows in
     [555555i]your first minute
 Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == 720 ms
 list Newbie: <img:player>[-] [ffffff]Newbie
 list Owner: <img:owner>[-] [3fd0ffb]Owner[-] <img:crown4>
 list Vip: <img:vip>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ffa440s] [ffae40s] [ffb740s] [ffc140s] [ffca40s] [ffcc40s] [ffc340s] [ffb940s] [ffaf40s] [ffa640s] [ff9c40s] [ff9340s] [ff8940s] [ff8040s] [ff7640s] [ff6d40s] [ff6340s] [ff6b40s] [ff7440s] [ff7e40s] [ff8740s] [ff9140s] [ff9a40s] [ffa440s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Owner header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Taba[f6ae62b]s[fde0b9b]c[fbcf9cb]o[e8432eb]U[f7b79eb]I[-] [555555k]|| / [ffa440s] [ffae40s] [ffb740s] [ffc140s] [ffca40s] [ffcc40s] [ffc340s] [ffb940s] [ffaf40s] [ffa640s] [ff9c40s] [ff9340s] [ff8940s] [ff8040s] [ff7640s] [ff6d40s] [ff6340s] [ff6b40s] [ff7440s] [ff7e40s] [ff8740s] [ff9140s] [ff9a40s] [ffa440s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Owner board: <img:pepper>[-] [f28c28b]Taba[f6ae62b]s[fde0b9b]c[fbcf9cb]o[e8432eb]U[f7b79eb]I
     [555555s]                            
     [-] <img:owner>[-] [ffffff]Owner
     
@@ -128,7 +128,7 @@ Owner board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
@@ -146,11 +146,11 @@ Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e0
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ffa440s] [ffae40s] [ffb740s] [ffc140s] [ffca40s] [ffcc40s] [ffc340s] [ffb940s] [ffaf40s] [ffa640s] [ff9c40s] [ff9340s] [ff8940s] [ff8040s] [ff7640s] [ff6d40s] [ff6340s] [ff6b40s] [ff7440s] [ff7e40s] [ff8740s] [ff9140s] [ff9a40s] [ffa440s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Taba[f6ae62b]s[fde0b9b]c[fbcf9cb]o[e8432eb]U[f7b79eb]I[-] [555555k]|| / [ffa440s] [ffae40s] [ffb740s] [ffc140s] [ffca40s] [ffcc40s] [ffc340s] [ffb940s] [ffaf40s] [ffa640s] [ff9c40s] [ff9340s] [ff8940s] [ff8040s] [ff7640s] [ff6d40s] [ff6340s] [ff6b40s] [ff7440s] [ff7e40s] [ff8740s] [ff9140s] [ff9a40s] [ffa440s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Newbie board: <img:pepper>[-] [f28c28b]Taba[f6ae62b]s[fde0b9b]c[fbcf9cb]o[e8432eb]U[f7b79eb]I
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -162,16 +162,16 @@ Newbie board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     [555555i]This board shows in
     [555555i]your first minute
 Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == 900 ms
 list Newbie: <img:player>[-] [ffffff]Newbie
 list Owner: <img:owner>[-] [3fd0ffb]Owner[-] <img:crown5>
 list Vip: <img:vip>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Owner header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Tabasco[e8432eb]UI[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Owner board: <img:pepper>[-] [f28c28b]Tabasco[e8432eb]UI
     [555555s]                            
     [-] <img:owner>[-] [ffffff]Owner
     
@@ -183,7 +183,7 @@ Owner board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
@@ -201,11 +201,11 @@ Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e0
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Tabasco[e8432eb]UI[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Newbie board: <img:pepper>[-] [f28c28b]Tabasco[e8432eb]UI
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -217,16 +217,16 @@ Newbie board: <img:pepper>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     [555555i]This board shows in
     [555555i]your first minute
 Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == 2880 ms
 list Newbie: <img:player_shine1>[-] [ffffff]Newbie
 list Owner: <img:owner_shine1>[-] [3fd0ffb]Owner[-] <img:crown3>
 list Vip: <img:vip_shine1>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]T[fde0c5b]a[f6ab93b]b[ea543fb]a[e8432eb]sco[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Owner header:  /  /  / <img:logo> / [555555k]||[-] [f6ae62b]T[fde0b9b]a[fbcf9cb]b[f49d45b]a[f28c28b]sco[f07d66b]U[e8432eb]I[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper>[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]T[fde0c5b]a[f6ab93b]b[ea543fb]a[e8432eb]sco
+Owner board: <img:pepper>[-] [f6ae62b]T[fde0b9b]a[fbcf9cb]b[f49d45b]a[f28c28b]sco[f07d66b]U[e8432eb]I
     [555555s]                            
     [-] <img:owner_shine1>[-] [ffffff]Owner
     
@@ -238,7 +238,7 @@ Owner board: <img:pepper>[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]T
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown7>[-] <img:heart>[ffffff]20
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
@@ -256,11 +256,11 @@ Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e0
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
 Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown7>[-] <img:heart>[ffffff]20
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]T[fde0c5b]a[f6ab93b]b[ea543fb]a[e8432eb]sco[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
+Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f6ae62b]T[fde0b9b]a[fbcf9cb]b[f49d45b]a[f28c28b]sco[f07d66b]U[e8432eb]I[-] [555555k]|| / [ffba40s] [ffc440s] [ffcd40s] [ffc940s] [ffc040s] [ffb640s] [ffad40s] [ffa340s] [ff9940s] [ff9040s] [ff8640s] [ff7d40s] [ff7340s] [ff6a40s] [ff6440s] [ff6d40s] [ff7740s] [ff8140s] [ff8a40s] [ff9440s] [ff9d40s] [ffa740s] [ffb040s] [ffba40s]  / [aaaaaa @uniform]Ranks by [f28c28 @uniform]Pumbo[ffd54f @uniform]Perms / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper>[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]T[fde0c5b]a[f6ab93b]b[ea543fb]a[e8432eb]sco
+Newbie board: <img:pepper>[-] [f6ae62b]T[fde0b9b]a[fbcf9cb]b[f49d45b]a[f28c28b]sco[f07d66b]U[e8432eb]I
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -272,16 +272,16 @@ Newbie board: <img:pepper>[-] [f7b46eb]P[fde2bcb]u[f39639b]m[f28c28b]bo[f18971b]
     [555555i]This board shows in
     [555555i]your first minute
 Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown7>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
 Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == 4000 ms
 list Newbie: <img:player>[-] [ffffff]Newbie
 list Owner: <img:owner>[-] [3fd0ffb]Owner[-] <img:crown9>
 list Vip: <img:vip>[-] [ffffff]Vip
-Owner header:  /  /  / <img:logo_hop1> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Name tags, scoreboard and chat by [f28c28 @uniform]Tabasco / 
+Owner header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Tabasco[e8432eb]UI[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Name tags, scoreboard and chat by [f28c28 @uniform]TabascoUI / 
 Owner footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [5be37d @uniform]40[aaaaaa @uniform] ms  [555555 @uniform]•  [aaaaaa @uniform]TPS [ffffff @uniform]20.0  [555555 @uniform]•  [aaaaaa @uniform]MSPT [ffffff @uniform]12.3 / [555555 @uniform]up 2h 5m  •  you 4m 12s
-Owner board: <img:pepper_hop>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Owner board: <img:pepper>[-] [f28c28b]Tabasco[e8432eb]UI
     [555555s]                            
     [-] <img:owner>[-] [ffffff]Owner
     
@@ -292,12 +292,12 @@ Owner board: <img:pepper_hop>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     [-] [ffc27a]▸ [aaaaaa]Players [ffffff]3[555555]/[aaaaaa]100
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
-Owner sees the tag of Newbie: <img:player_bright>[-]  | [-] <img:heart>[ffffff]14
-Owner sees the tag of Owner: <img:owner_bright>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
-Owner sees the tag of Vip: <img:vip_bright>[-]  | [-] <img:heart>[ff5555b]6
-Vip header:  /  /  / <img:logo_hop1> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
+Owner sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
+Owner sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
+Owner sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
+Vip header:  /  /  / <img:logo> / [ffb030b]T[fca22eb]h[f8942cb]e[f5852bb] [f17729b]N[ee6927b]e[ea5b25b]t[e74c24b]h[e33e22b]e[e03020b]r / [aaaaaa]Players down here: [ffffff]1 / 
 Vip footer:  / [ff5a1fi]Careful, it is hot.  [aaaaaa]Ping [ffd54f]120[aaaaaa] ms
-Vip board: <img:pepper_hop>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
+Vip board: <img:pepper>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]e[e03020b]r
     [555555s]                            
     [-] <img:vip>[-] [ffffff]Vip
     
@@ -310,12 +310,12 @@ Vip board: <img:pepper_hop>[-] [ffb030b]N[f9962db]e[f37d2ab]t[ec6326b]h[e64a23b]
     [555555i]Careful, it is hot
     [555555s]                            
     [555555 @uniform]/ui toggle scoreboard
-Vip sees the tag of Newbie: <img:player_bright>[-]  | [-] <img:heart>[ffffff]14
-Vip sees the tag of Owner: <img:owner_bright>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
-Vip sees the tag of Vip: <img:vip_bright>[-]  | [-] <img:heart>[ff5555b]6
-Newbie header:  /  /  / <img:logo_hop1> / [555555k]||[-] [f28c28b]Pumbo[e8432eb]Tabasco[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Name tags, scoreboard and chat by [f28c28 @uniform]Tabasco / 
+Vip sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
+Vip sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
+Vip sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
+Newbie header:  /  /  / <img:logo> / [555555k]||[-] [f28c28b]Tabasco[e8432eb]UI[-] [555555k]|| / [ff6240s] [ff6c40s] [ff7540s] [ff7f40s] [ff8840s] [ff9240s] [ff9b40s] [ffa540s] [ffaf40s] [ffb840s] [ffc240s] [ffcb40s]  [ffc240s] [ffb840s] [ffaf40s] [ffa540s] [ff9b40s] [ff9240s] [ff8840s] [ff7f40s] [ff7540s] [ff6c40s] [ff6240s]  / [aaaaaa @uniform]Name tags, scoreboard and chat by [f28c28 @uniform]TabascoUI / 
 Newbie footer:  / [aaaaaa @uniform]Online [ffffff @uniform]3[555555 @uniform]/[aaaaaa @uniform]100  [555555 @uniform]•  [aaaaaa @uniform]Ping [ff5a4f @uniform]250[aaaaaa @uniform] ms / [555555 @uniform]up 2h 5m  •  you 42s
-Newbie board: <img:pepper_hop>[-] [f28c28b]Pumbo[e8432eb]Tabasco
+Newbie board: <img:pepper>[-] [f28c28b]Tabasco[e8432eb]UI
     
     [ffc27ab]Welcome!
     [-] [aaaaaa]Hold [ffffff]Tab[aaaaaa] for the list
@@ -326,11 +326,11 @@ Newbie board: <img:pepper_hop>[-] [f28c28b]Pumbo[e8432eb]Tabasco
     
     [555555i]This board shows in
     [555555i]your first minute
-Newbie sees the tag of Newbie: <img:player_bright>[-]  | [-] <img:heart>[ffffff]14
-Newbie sees the tag of Owner: <img:owner_bright>[-]  | [-] <img:crown1>[-] <img:heart>[ffffff]20
-Newbie sees the tag of Vip: <img:vip_bright>[-]  | [-] <img:heart>[ff5555b]6
+Newbie sees the tag of Newbie: <img:player>[-]  | [-] <img:heart>[ffffff]14
+Newbie sees the tag of Owner: <img:owner>[-]  | [-] <img:crown>[-] <img:heart>[ffffff]20
+Newbie sees the tag of Vip: <img:vip>[-]  | [-] <img:heart>[ff5555b]6
 
 == chat at 4000 ms
-Owner: [copy Owner hover {[ffffff]Owner / [aaaaaa]Weight [ffffff]100 / [aaaaaa]Groups [ffffff]owner /  / [555555]Click to copy the nick}]<img:owner>[-] [3fd0ffb suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner]Owner[- suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner] [suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner]<img:crown1>[-] [555555 run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi
-Vip: [copy Vip hover {[ffffff]VIP / [aaaaaa]Weight [ffffff]40 / [aaaaaa]Groups [ffffff]vip /  / [555555]Click to copy the nick}]<img:vip>[-] [ffffff suggest /msg Vip  hover {[ffffff]Vip / [aaaaaa]Ping [ffffff]120 ms / [aaaaaa]Online for [ffffff]3h 4m / [aaaaaa]World [ffffff]the_nether /  / [555555]Click: /msg   Shift-click: insert} insert Vip]Vip[-] [ff5a1f run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi
-Newbie: [copy Newbie hover {[ffffff]Player / [aaaaaa]Weight [ffffff]1 / [aaaaaa]Groups [ffffff]default /  / [555555]Click to copy the nick}]<img:player>[-] [ffffff suggest /msg Newbie  hover {[ffffff]Newbie / [aaaaaa]Ping [ffffff]250 ms / [aaaaaa]Online for [ffffff]42s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Newbie]Newbie[-] [555555 run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi
+Owner: [copy Owner hover {[ffffff]Owner / [aaaaaa]Weight [ffffff]100 / [aaaaaa]Groups [ffffff]owner /  / [555555]Click to copy the nick}]<img:owner>[- copy Owner hover {[ffffff]Owner / [aaaaaa]Weight [ffffff]100 / [aaaaaa]Groups [ffffff]owner /  / [555555]Click to copy the nick}] [3fd0ffb suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner]Owner[- suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner] [suggest /msg Owner  hover {[ffffff]Owner / [aaaaaa]Ping [ffffff]40 ms / [aaaaaa]Online for [ffffff]4m 12s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Owner]<img:crown>[- run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}] [555555 run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi
+Vip: [copy Vip hover {[ffffff]VIP / [aaaaaa]Weight [ffffff]40 / [aaaaaa]Groups [ffffff]vip /  / [555555]Click to copy the nick}]<img:vip>[- copy Vip hover {[ffffff]VIP / [aaaaaa]Weight [ffffff]40 / [aaaaaa]Groups [ffffff]vip /  / [555555]Click to copy the nick}] [ffffff suggest /msg Vip  hover {[ffffff]Vip / [aaaaaa]Ping [ffffff]120 ms / [aaaaaa]Online for [ffffff]3h 4m / [aaaaaa]World [ffffff]the_nether /  / [555555]Click: /msg   Shift-click: insert} insert Vip]Vip[- run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}] [ff5a1f run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi
+Newbie: [copy Newbie hover {[ffffff]Player / [aaaaaa]Weight [ffffff]1 / [aaaaaa]Groups [ffffff]default /  / [555555]Click to copy the nick}]<img:player>[- copy Newbie hover {[ffffff]Player / [aaaaaa]Weight [ffffff]1 / [aaaaaa]Groups [ffffff]default /  / [555555]Click to copy the nick}] [ffffff suggest /msg Newbie  hover {[ffffff]Newbie / [aaaaaa]Ping [ffffff]250 ms / [aaaaaa]Online for [ffffff]42s / [aaaaaa]World [ffffff]overworld /  / [555555]Click: /msg   Shift-click: insert} insert Newbie]Newbie[- run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}] [555555 run /ui toggle scoreboard hover {[aaaaaa]Click to hide or show your scoreboard}]»[-] [aaaaaa]hi

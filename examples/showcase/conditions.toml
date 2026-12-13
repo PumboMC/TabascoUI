@@ -9,133 +9,45 @@
 #  player reads them, without colors; spaces around a sign are optional:
 #    >= > <= <      numbers
 #    = !=           the same text, or not
-#    <- !<-         contains, or not
-#    |- !|-         starts with, or not
-#    -| !-|         ends with, or not
+#    <- !<-         contains, or not   (also: contains, !contains)
+#    |- !|-         starts with, or not   (starts, !starts)
+#    -| !-|         ends with, or not   (ends, !ends)
 #  permission:<node> and !permission:<node> ask the server, every 5 s.
+#  A condition takes `conditions`, `type`, `true` and `false`, or
+#  `cases` checked from the top and `else`.
 
 # ── Rank badges ───────────────────────────────────────────────
-# One name in the texts, %condition:badge%: it asks for the group of the
-# player and hands over to the next condition in `false` until one holds. The
-# last `false` is the badge of everyone else. A new rank is one more step.
+# The badge of the group with its light, in the list and on the scoreboard.
+# Above heads and in chat the badge is the prefix of the group (README).
 [badge]
-conditions = ["%pumboperms_group% = owner"]
-true = "%animation:badge_owner%"
-false = "%condition:badge_admin%"
-
-[badge_admin]
-conditions = ["%pumboperms_group% = admin"]
-true = "%animation:badge_admin%"
-false = "%condition:badge_moderator%"
-
-[badge_moderator]
-conditions = ["%pumboperms_group% = moderator"]
-true = "%animation:badge_mod%"
-false = "%condition:badge_vip%"
-
-[badge_vip]
-conditions = ["%pumboperms_group% = vip"]
-true = "%animation:badge_vip%"
-false = "%animation:badge_player%"
-
-# The same for name tags, with the slow animation.
-[badge_tag]
-conditions = ["%pumboperms_group% = owner"]
-true = "%animation:badge_tag_owner%"
-false = "%condition:badge_tag_admin%"
-
-[badge_tag_admin]
-conditions = ["%pumboperms_group% = admin"]
-true = "%animation:badge_tag_admin%"
-false = "%condition:badge_tag_moderator%"
-
-[badge_tag_moderator]
-conditions = ["%pumboperms_group% = moderator"]
-true = "%animation:badge_tag_mod%"
-false = "%condition:badge_tag_vip%"
-
-[badge_tag_vip]
-conditions = ["%pumboperms_group% = vip"]
-true = "%animation:badge_tag_vip%"
-false = "%animation:badge_tag_player%"
-
-# The same for chat, without an animation: a sent line keeps the frame it got.
-[badge_still]
-conditions = ["%pumboperms_group% = owner"]
-true = "<img:owner>"
-false = "%condition:badge_still_admin%"
-
-[badge_still_admin]
-conditions = ["%pumboperms_group% = admin"]
-true = "<img:admin>"
-false = "%condition:badge_still_moderator%"
-
-[badge_still_moderator]
-conditions = ["%pumboperms_group% = moderator"]
-true = "<img:mod>"
-false = "%condition:badge_still_vip%"
-
-[badge_still_vip]
-conditions = ["%pumboperms_group% = vip"]
-true = "<img:vip>"
-false = "<img:player>"
-
-# ── Nicks ─────────────────────────────────────────────────────
-# The look of a nick comes from the meta of the player in PumboPerms:
-#   /pp user Steve meta set nickstyle fire        a gradient that flows
-#   /pp user Steve meta set nickstyle ice         a gradient that stands
-#   /pp user Steve meta set namecolor "&#3FD0FF&l"   one color, here bold
-# Without any of them the nick is white.
-[nick]
-conditions = ["%pumboperms_meta:nickstyle% = fire"]
-true = "<gradient:#FF5740:#FFB540:#FF5740:%animation:flow%>{name}</gradient>"
-false = "%condition:nick_ice%"
-
-[nick_ice]
-conditions = ["%pumboperms_meta:nickstyle% = ice"]
-true = "<gradient:#3FD0FF:#A855F7>{name}</gradient>"
-false = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>"
+cases = [
+  { if = "%pumboperms_group%=owner", show = "%animation:badge_owner%" },
+  { if = "%pumboperms_group%=admin", show = "%animation:badge_admin%" },
+  { if = "%pumboperms_group%=moderator", show = "%animation:badge_mod%" },
+  { if = "%pumboperms_group%=vip", show = "%animation:badge_vip%" },
+]
+else = "%animation:badge_player%"
 
 # The crown after the nick: /pp user Steve meta set crown yes
 [crown]
-conditions = ["%pumboperms_meta:crown% = yes"]
+conditions = ["%pumboperms_meta:crown%=yes"]
 true = " %animation:crown%"
 false = ""
-
-[crown_tag]
-conditions = ["%pumboperms_meta:crown% = yes"]
-true = " %animation:crown_slow%"
-false = ""
-
-# ── Worlds and the first minute ───────────────────────────────
-[in_nether]
-conditions = ["%tabasco_world% = the_nether"]
-
-[in_end]
-conditions = ["%tabasco_world% = the_end"]
-
-# The time online reads 42s, 4m 12s, 3h 4m, 2d 5h: without m, h and d it is
-# the first minute.
-[newcomer]
-conditions = ["%tabasco_time_online% !<- m", "%tabasco_time_online% !<- h", "%tabasco_time_online% !<- d"]
 
 # ── Values in colors ──────────────────────────────────────────
 # The color of an outcome stays in it, so the value goes inside the outcome.
 [ping]
-conditions = ["%tabasco_ping% < 80"]
-true = "&#5BE37D%tabasco_ping%"
-false = "%condition:ping_slow%"
-
-[ping_slow]
-conditions = ["%tabasco_ping% < 200"]
-true = "&#FFD54F%tabasco_ping%"
-false = "&#FF5A4F%tabasco_ping%"
+cases = [
+  { if = "%tabasco_ping%<80", show = "&#5BE37D%tabasco_ping%" },
+  { if = "%tabasco_ping%<200", show = "&#FFD54F%tabasco_ping%" },
+]
+else = "&#FF5A4F%tabasco_ping%"
 
 # Red and bold at three hearts and below (health counts half hearts).
 [health]
-conditions = ["%player_health% <= 6"]
-true = "&c&l%player_health%"
-false = "&f%player_health%"
+conditions = ["%tabasco_health%<=6"]
+true = "&c&l%tabasco_health%"
+false = "&f%tabasco_health%"
 
 # ── Staff ─────────────────────────────────────────────────────
 # Admins (reload) and moderators (kick) see TPS and MSPT in the footer.
@@ -148,11 +60,8 @@ false = ""
 # ── Chat ──────────────────────────────────────────────────────
 # The sign before the message: red in the nether, purple in the end.
 [arrow]
-conditions = ["%tabasco_world% = the_nether"]
-true = "&#FF5A1F»"
-false = "%condition:arrow_end%"
-
-[arrow_end]
-conditions = ["%tabasco_world% = the_end"]
-true = "&#B98CFF»"
-false = "&8»"
+cases = [
+  { if = "%tabasco_world%=the_nether", show = "&#FF5A1F»" },
+  { if = "%tabasco_world%=the_end", show = "&#B98CFF»" },
+]
+else = "&8»"

@@ -3,10 +3,10 @@
 #  Apply changes:  /ui reload
 # ══════════════════════════════════════════════════════════════
 
-# The badge of the rank, a second brighter every five (a name tag changes at
-# most once a second).
-prefix = "%condition:badge_tag% "
-# The crown, turning color once a second, then a heart and the health.
-suffix = "%condition:crown_tag% <img:heart>%condition:health%"
+# The badge: the prefix of the group in PumboPerms (README).
+prefix = "{prefix}"
+# The crown, then a heart and the health. Above heads an animation faster
+# than a second shows its rest text, so the crown stands still here.
+suffix = "%condition:crown% <img:heart>%condition:health%"
 color = "white"               # one of the 16 named colors, the same for everyone
 disabled-worlds = []

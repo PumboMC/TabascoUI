@@ -1,7 +1,6 @@
 # ══════════════════════════════════════════════════════════════
 #  TabascoUI · chat.toml · the chat of the showcase
 #  Apply changes:  /ui reload
-#  Inside a tag colors go as tags (<gray>), not as &-codes.
 # ══════════════════════════════════════════════════════════════
 
 # The look of a link a player may click (tabasco:chat.link).
@@ -13,10 +12,15 @@ highlight = "&#F28C28"        # orange for the mentioned player
 others = "&f"                 # white for everyone else, the sender too
 
 # One line, four parts:
-#   the badge   hover: rank, weight and groups; click: copy the nick
+#   the badge   the prefix of the group; hover: rank, weight and groups; click: copy the nick
 #   the nick    hover: ping, time online, world; click: /msg; shift-click: insert the nick
 #   »           click: hide or show the scoreboard; red in the nether, purple in the end
 #   the message in gray
 [[formats]]
 when = ""
-format = "<hover:show_text:'<white>%pumboperms_rank%<br><gray>Weight <white>%pumboperms_weight%<br><gray>Groups <white>%pumboperms_groups%<br><br><dark_gray>Click to copy the nick'><click:copy_to_clipboard:'{name}'>%condition:badge_still%</click></hover> <hover:show_text:'<white>{name}<br><gray>Ping <white>%tabasco_ping% ms<br><gray>Online for <white>%tabasco_time_online%<br><gray>World <white>%tabasco_world%<br><br><dark_gray>Click: /msg   Shift-click: insert'><click:suggest_command:'/msg {name} '><insert:{name}>%condition:nick%%condition:crown%</insert></click></hover> <hover:show_text:'<gray>Click to hide or show your scoreboard'><click:run_command:'/ui toggle scoreboard'>%condition:arrow%</click></hover> &7{message}"
+parts = [
+  { text = "{prefix}", hover = ["&f%pumboperms_rank%", "&7Weight &f%pumboperms_weight%", "&7Groups &f%pumboperms_groups%", "", "&8Click to copy the nick"], copy = "{name}" },
+  { text = "<style:%pumboperms_meta:namecolor|&f%>{name}</style>%condition:crown%", hover = ["&f{name}", "&7Ping &f%tabasco_ping% ms", "&7Online for &f%tabasco_time_online%", "&7World &f%tabasco_world%", "", "&8Click: /msg   Shift-click: insert"], suggest = "/msg {name} ", insert = "{name}" },
+  { text = " %condition:arrow%", hover = "&7Click to hide or show your scoreboard", run = "/ui toggle scoreboard" },
+  { text = " &7{message}" },
+]

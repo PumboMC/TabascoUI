@@ -1,6 +1,6 @@
 # The showcase
 
-A whole configuration to copy: a player list with a logo, rank badges, nicks in gradients, name tags with health, a scoreboard that changes with the world, and a chat line you can hover and click. The [guides](../../docs/guides/README.md) explain each part.
+A whole configuration to copy: a player list with a logo, rank badges, nicks in colors and gradients, name tags with health, a scoreboard that changes with the world, and a chat line you can hover and click. The [guides](../../docs/guides/README.md) explain each part.
 
 | File | What is in it |
 | --- | --- |
@@ -8,16 +8,15 @@ A whole configuration to copy: a player list with a logo, rank badges, nicks in 
 | `tablist.toml` | header with the logo and an animated title, footer with the ping, another look in the nether and in the end |
 | `nametags.toml` | the badge before the nick, a heart and the health after it |
 | `scoreboard.toml` | four boards: the nether, the end, the first minute, the main one |
-| `chat.toml` | one format with hovers and clicks, mentions in orange |
+| `chat.toml` | one format in four parts with hovers and clicks, mentions in orange |
 | `animations.toml` | every animation the other files use |
-| `conditions.toml` | which badge, nick and color, by rank, meta, world and health |
-| `images/` | 74 PNG files: badges, the crown, the logo, a pepper, a heart |
+| `conditions.toml` | the badge, the crown and the colors, by rank, meta, world, ping and health |
+| `images/` | 69 PNG files: badges, the crown, the logo, a pepper, a heart |
 
 ## What it needs
 
 - TabascoUI on Pumpkin 0.2.1 or 0.2.2.
 - [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer, for the ranks.
-- PumpkinPIE, for `%player_health%`, `%player_name%` and `%server_max_players%`.
 - A place to host one file, the resource pack.
 
 ## Copy it
@@ -59,35 +58,47 @@ pp group owner permission set *
 pp group default setdisplayname Player
 ```
 
+The prefix of each group is its badge, above heads and in chat:
+
+```
+pp group owner meta setprefix 100 "<img:owner> "
+pp group admin meta setprefix 80 "<img:admin> "
+pp group moderator meta setprefix 60 "<img:mod> "
+pp group vip meta setprefix 40 "<img:vip> "
+pp group default meta setprefix 1 "<img:player> "
+```
+
+In the list and on the scoreboard `badge` of `conditions.toml` shows the badge with its light. A new rank needs both: a prefix and a case in `badge`.
+
 Try the looks on a player:
 
 ```
 pp user Steve parent set admin
-pp user Steve meta set nickstyle fire
 pp user Steve meta set crown yes
 pp user Steve meta set namecolor "&#3FD0FF&l"
+pp user Steve meta set namecolor "<gradient:#3FD0FF:#A855F7>"
+pp user Steve meta set namecolor "<gradient:#FF5740:#FFB540:#FF5740:flow=2s>"
 ```
 
-`nickstyle` takes `fire` and `ice`. `namecolor` works for a player without a `nickstyle`.
+`namecolor` takes color codes, a color tag or a gradient, also one that flows. Without it the nick is white.
 
 ## Warnings at the reload
 
-`/ui reload` prints fifteen warnings with these files. They are expected: the showcase animates names, name tags and titles.
+`/ui reload` prints fourteen warnings with these files. They are expected: the showcase animates names, the header and the titles.
 
-To make it lighter, take the motion out of names and name tags:
+- `tablist.toml: name` and `nametags.toml: suffix` change more often than every 5 s.
+- Lines 4 to 6 of the header, line 4 of both designs, the titles of the four boards and the badge line of three of them change more often than every 250 ms.
+
+To make it lighter, take the motion out of names and the health out of name tags:
 
 ```toml
 # tablist.toml
-name = "%condition:badge_still% %condition:nick%"
-
-# nametags.toml
-prefix = "%condition:badge_still% "
-suffix = " <img:heart>%condition:health%"
+name = "{prefix}{name}"
 ```
 
 ```toml
 # config.toml, under [placeholders.refresh]
-player_health = 5000
+tabasco_health = 5000
 ```
 
 Give the other animations an `interval-ms` of 250 or more.

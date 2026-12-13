@@ -8,11 +8,11 @@ disabled-worlds = []
 # A player sees the first board whose condition holds: the nether, the end,
 # his first minute online, then the main board.
 [[boards]]
-when = "in_nether"
+when = "%tabasco_world%=the_nether"
 title = "%animation:pepper% <gradient:#FFB030:#E03020><bold>Nether</bold></gradient>"
 lines = [
   "&8&m                            ",
-  " %condition:badge% &f%player_name%",
+  " %condition:badge% &f{name}",
   "",
   " &#FF5A1F▸ &7Health <img:heart>%condition:health%",
   " &#FF5A1F▸ &7Ping %condition:ping% &7ms",
@@ -26,11 +26,11 @@ lines = [
 ]
 
 [[boards]]
-when = "in_end"
+when = "%tabasco_world%=the_end"
 title = "%animation:pepper% <gradient:#E0C0FF:#8A5CFF><bold>The End</bold></gradient>"
 lines = [
   "&8&m                            ",
-  " %condition:badge% &f%player_name%",
+  " %condition:badge% &f{name}",
   "",
   " &#B98CFF▸ &7Health <img:heart>%condition:health%",
   " &#B98CFF▸ &7Ping %condition:ping% &7ms",
@@ -44,7 +44,7 @@ lines = [
 ]
 
 [[boards]]
-when = "newcomer"
+when = "%tabasco_time_online_seconds%<60"
 title = "%animation:pepper% %animation:title%"
 lines = [
   "",
@@ -64,13 +64,13 @@ when = ""
 title = "%animation:pepper% %animation:title%"
 lines = [
   "&8&m                            ",
-  " %condition:badge% &f%player_name%",
+  " %condition:badge% &f{name}",
   "",
   " &#FFC27A▸ &7Health <img:heart>%condition:health%",
   " &#FFC27A▸ &7Ping %condition:ping% &7ms",
   " &#FFC27A▸ &7Online for &f%tabasco_time_online%",
   "",
-  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%server_max_players%",
+  " &#FFC27A▸ &7Players &f%tabasco_online%&8/&7%tabasco_max_players%",
   "&8&m                            ",
   "<font:minecraft:uniform>&8/ui toggle scoreboard</font>",
 ]
