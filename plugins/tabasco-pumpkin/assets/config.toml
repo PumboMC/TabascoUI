@@ -21,7 +21,7 @@ global = []                   # placeholders with one value for all players
 unresolved = "keep"           # keep | hide: a placeholder nobody answers
 
 [placeholders.refresh]        # per placeholder, in ms
-player_ping = 5000
+tabasco_ping = 5000
 pumboperms_prefix = 5000
 pumboperms_suffix = 5000
 pumboperms_weight = 5000

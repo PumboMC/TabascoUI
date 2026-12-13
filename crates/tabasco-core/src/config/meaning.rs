@@ -284,7 +284,7 @@ mod tests {
             "{fast:?}"
         );
         // Ranks and ping every 5 s, a header, a placeholder asked less often: calm.
-        let calm = warnings("{prefix}{name}{suffix} %player_ping%", "%animation:wave% %server_online%", "");
+        let calm = warnings("{prefix}{name}{suffix} %tabasco_ping%", "%animation:wave% %server_online%", "");
         assert_eq!(calm, Vec::<String>::new());
         assert_eq!(
             warnings("%clan_tag% {name}", "", "[placeholders.refresh]\nclan_tag = 10000\n"),

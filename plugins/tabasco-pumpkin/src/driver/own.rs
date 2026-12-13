@@ -445,8 +445,8 @@ mod tests {
                 p.ping = ms;
             }
         }
-        // The tick task looks at every ping every 5 s.
-        stack.ticks(100);
+        // The tick task looks at every ping every 5 s, and the ping is asked every 5 s.
+        stack.ticks(220);
         assert_eq!((header(&stack, "Alfa"), header(&stack, "Beta")), ("2 42".into(), "2 230".into()));
         stack.host.leave(beta);
         stack.ticks(25);
@@ -470,7 +470,7 @@ mod tests {
         if let Some(p) = stack.host.player_mut(alfa) {
             p.ping = 42;
         }
-        stack.ticks(120);
+        stack.ticks(220);
         assert_eq!(stack.host.client(alfa).sidebar_lines(), Some(("T".to_string(), vec!["42".to_string()])));
     }
 
@@ -499,7 +499,7 @@ mod tests {
             if let Some(p) = stack.host.player_mut(alfa) {
                 p.ping = 42;
             }
-            stack.ticks(160);
+            stack.ticks(220);
             for uuid in [alfa, beta] {
                 let client = stack.host.client(uuid);
                 assert_eq!(client.sidebar_lines().map(|(_, lines)| lines.len()), Some(4));

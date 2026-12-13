@@ -79,15 +79,15 @@ fn unused_placeholder_is_never_asked() {
 
 #[test]
 fn value_is_asked_again_after_its_interval() {
-    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Watcher("%a_b% %player_ping%"))]);
+    let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Watcher("%a_b% %tabasco_ping%"))]);
     join(&mut core, "Alfa", 1);
-    assert_eq!(asked(&mut core, 0), ["%a_b% Alfa", "%player_ping% Alfa"]);
+    assert_eq!(asked(&mut core, 0), ["%a_b% Alfa", "%tabasco_ping% Alfa"]);
     answer_all(&mut core, "1");
     assert_eq!(asked(&mut core, 999), Vec::<String>::new());
     assert_eq!(asked(&mut core, 1_000), ["%a_b% Alfa"]);
     answer_all(&mut core, "2");
-    // `player_ping` has its own interval of 5 s.
-    assert_eq!(asked(&mut core, 5_000), ["%a_b% Alfa", "%player_ping% Alfa"]);
+    // `tabasco_ping` has its own interval of 5 s.
+    assert_eq!(asked(&mut core, 5_000), ["%a_b% Alfa", "%tabasco_ping% Alfa"]);
 }
 
 #[test]

@@ -130,7 +130,7 @@ pub struct Placeholders {
 impl Default for Placeholders {
     fn default() -> Self {
         // Ping and ranks change rarely; a new rank shows within 5 s.
-        let slow = ["player_ping", "pumboperms_prefix", "pumboperms_suffix", "pumboperms_weight"];
+        let slow = ["tabasco_ping", "pumboperms_prefix", "pumboperms_suffix", "pumboperms_weight"];
         Placeholders {
             refresh_ms: 1000,
             global: Vec::new(),
@@ -226,7 +226,7 @@ impl Default for AnimationConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ConditionConfig {
-    /// Expressions about values and permissions: `%player_ping%>=150`, `%tabasco_world%=the_end`,
+    /// Expressions about values and permissions: `%tabasco_ping%>=150`, `%tabasco_world%=the_end`,
     /// `permission:tabasco:vip`.
     pub conditions: Vec<String>,
     /// `AND`: every expression has to hold; `OR`: one of them.

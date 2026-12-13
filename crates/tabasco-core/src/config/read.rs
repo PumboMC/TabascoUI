@@ -136,7 +136,7 @@ fn free_keys(schema: &Value, tree: &Value) -> Vec<(String, String)> {
                     let around = if at.is_empty() { "the top of the file".into() } else { format!("[{at}]") };
                     format!("`{key}` is a setting of {around}, not a placeholder: write it above [{path}]")
                 } else if !placeholder(key) {
-                    "a key here is the name of a placeholder, like `player_ping`".into()
+                    "a key here is the name of a placeholder, like `tabasco_ping`".into()
                 } else {
                     continue;
                 };

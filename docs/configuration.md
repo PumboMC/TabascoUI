@@ -77,7 +77,7 @@ TabascoUI answers these itself:
 | `features.actionbar` | `false` | The action bar (`actionbar.toml`). |
 | `features.chat` | `true` | Chat formats (`chat.toml`). Turn it off to leave chat to the server. |
 | `placeholders.refresh-ms` | `1000` | How often values are asked again, in ms. At least 50. |
-| `placeholders.refresh` | `player_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | The same for single placeholders. |
+| `placeholders.refresh` | `tabasco_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | The same for single placeholders. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players. |
 | `placeholders.unresolved` | `"keep"` | An unanswered placeholder: `keep` shows it as written, `hide` leaves it out. |
 | `resource-pack.url` | `""` | Address of the image pack. Empty: images are off. |
