@@ -9,7 +9,9 @@
 # `<chat>`; with TabascoUI first it names the plugin that holds it, and
 # after `plugin unload pumboauth` PumboFilter alone holds the bot in the check.
 # A mention of a bot whose client stopped reading leaves `tick gap max` below
-# 200 ms.
+# 200 ms. With TabascoUI first, a format in parts brings a hover of two lines
+# with codes, a copy, an insertion, a command and an address with `&`, and a
+# message with `'` and `<` stays as written.
 #
 #   PUMBOAUTH_WASM=... PUMBOFILTER_WASM=... PUMBOBANS_WASM=... python3 l15.py <version> <port> [work dir]
 #
@@ -36,7 +38,8 @@ FILTER_CONFIG = 'filter:\n  whitelist: [{}]\nclient-check:\n  enabled: false\n'.
     ', '.join(f'"{n}@127.0.0.1"' for n in FREE + ['TbGamma', 'TbStall']))
 AUTH_CONFIG = 'auth:\n  ip-registrations-max: 50\n'
 CHAT = ('system_chat', 'disguised_chat', 'player_chat')
-SHIPPED = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/config.toml')).read()
+ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
+SHIPPED = open(os.path.join(ASSETS, 'config.toml')).read()
 
 
 def lines(bot, t0, needle=''):
@@ -56,6 +59,38 @@ def name_node(content, nick):
         if text == nick:
             return st.get('click_event') or {}, st.get('hover_event') or {}
     return {}, {}
+
+
+PARTS = '''
+[[formats]]
+parts = [
+  { text = "&f{name}", hover = ["&6Line one &lbold", "&7Line two"], copy = "copied {name}", insert = "{name}" },
+  { text = " [run]", run = "/ui toggle scoreboard" },
+  { text = " [url]", url = "https://example.com/?a=1&ref=2" },
+  { text = " &8» &7{message}" },
+]
+'''
+
+
+def styled(c, style=None):
+    """(text, style inherited from the parents, insertion too) of every node of a component."""
+    style = dict(style or {})
+    if isinstance(c, list):
+        for x in c:
+            yield from styled(x, style)
+        return
+    if not isinstance(c, dict):
+        yield str(c), style
+        return
+    style.update({k: c[k] for k in ('color', 'bold', 'click_event', 'hover_event', 'insertion') if k in c})
+    yield str(c.get('text', c.get('', ''))), style
+    for x in c.get('extra', []):
+        yield from styled(x, style)
+
+
+def at(content, text):
+    """The style of the first node whose text is `text`."""
+    return next((st for t, st in styled(content) if t == text), {})
 
 
 def yellow(content):
@@ -118,7 +153,7 @@ async def run(checks, version, port, work, tabasco_first):
         checks.add(f'{tag}: every free bot gets one system line and no line of the server {sorted(system)}',
                    len(system) == len(free))
         text = got['TbBeta'][0][1] if got['TbBeta'] else ''
-        checks.add(f'{tag}: the line as written {text!r}', text == 'TbAlfa: hello <b>bold</b> &cred')
+        checks.add(f'{tag}: the line as written {text!r}', text == 'TbAlfa » hello <b>bold</b> &cred')
         click, hover = name_node(got['TbBeta'][0][2]['content'], 'TbAlfa') if got['TbBeta'] else ({}, {})
         checks.add(f'{tag}: the name carries the click and the hover of the format {click} {plain(hover.get("value"))!r}',
                    click.get('action') == 'suggest_command' and click.get('command') == '/msg TbAlfa '
@@ -178,6 +213,40 @@ async def run(checks, version, port, work, tabasco_first):
             left = s.lines_since(pos, 'chat message of TbFilt is left to pumbofilter')
             checks.add(f'{tag}: without PumboAuth, PumboFilter holds the bot in the bot check {left[-1:]}, '
                        f'nothing reaches anybody {leaked}', bool(left) and not leaked)
+
+        if tabasco_first:
+            # A format in parts with every kind of click.
+            open(os.path.join(data, 'chat.toml'), 'w').write(PARTS)
+            pos = s.mark()
+            await s.cmd('ui reload')
+            reply = s.lines_since(pos, r'Configuration reloaded|Reloaded with|TabascoUI: chat')
+            checks.add(f'{tag}: a format in parts with every click reloads without a warning {reply}',
+                       any('Configuration reloaded' in l for l in reply))
+            message = "it's <b>x</b> 'q' \\ & <3"
+            t0 = await say(alfa, message)
+            got = lines(beta, t0, "it's")
+            content = got[0][2]['content'] if got else None
+            text = plain(content) if content else ''
+            checks.add(f'{tag}: the line in parts {text!r}', text == f'TbAlfa [run] [url] » {message}')
+            name = at(content, 'TbAlfa')
+            hover = name.get('hover_event') or {}
+            shown = [(t, str(st.get('color', '')).lower(), bool(st.get('bold'))) for t, st in styled(hover.get('value')) if t]
+            print(f'  name: click {name.get("click_event")}, insertion {name.get("insertion")!r}, hover {shown}')
+            checks.add(f'{tag}: the hover of two lines with codes {plain(hover.get("value"))!r}',
+                       plain(hover.get('value')) == 'Line one bold\nLine two'
+                       and ('Line one ', 'gold', False) in shown and ('bold', 'gold', True) in shown
+                       and any(t.endswith('Line two') and c == 'gray' for t, c, _ in shown))
+            click = name.get('click_event') or {}
+            checks.add(f'{tag}: copy and insertion on the nick {click} {name.get("insertion")!r}',
+                       click.get('action') == 'copy_to_clipboard' and 'copied TbAlfa' in click.values()
+                       and name.get('insertion') == 'TbAlfa')
+            run_click = at(content, ' [run]').get('click_event') or {}
+            url_click = at(content, ' [url]').get('click_event') or {}
+            checks.add(f'{tag}: a command and an address with & {run_click} {url_click}',
+                       run_click.get('action') == 'run_command' and '/ui toggle scoreboard' in run_click.values()
+                       and url_click.get('action') == 'open_url' and 'https://example.com/?a=1&ref=2' in url_click.values())
+            open(os.path.join(data, 'chat.toml'), 'w').write(open(os.path.join(ASSETS, 'chat.toml')).read())
+            await s.cmd('ui reload')
 
         # A mention of a bot whose client stopped reading.
         stall.frozen = True
