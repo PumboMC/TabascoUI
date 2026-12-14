@@ -7,7 +7,10 @@
 # address serves the same file, and the glyphs in the header carry the font
 # `tabasco:img` and the color white. The first start writes the examples
 # of `images/` and `pack/`; the scenario deletes the example image, as an
-# owner would, and it does not come back with the restart.
+# owner would, and it does not come back with the restart. `pack/glyphs.json`
+# keeps the characters: a third image and `ui pack` leave the first two
+# where they were in the header the bot gets, and without the file the
+# images are numbered from the start again.
 #
 #   python3 l13.py <version> <port> [work dir]
 #
@@ -126,12 +129,41 @@ async def main():
         checks.add('the bot gets the pack in the configuration phase with the printed address and SHA-1',
                    len(offer) == 1 and offer[0]['url'] == url and offer[0]['hash'] == keys.get('sha1'))
         await asyncio.sleep(2)
+        # The example image of the first start keeps its character after it is deleted.
+        glyphs_file = os.path.join(data, 'pack', 'glyphs.json')
+        written = json.load(open(glyphs_file)) if os.path.exists(glyphs_file) else None
+        checks.add(f'pack/glyphs.json after the start {written}', written == {'coin': 'E001', 'heart': 'E000', 'logo': 'E002'})
         heads = [f['header'] for t, n, f in bot.log if n == 'tab_list']
-        glyphs = [(text, st) for text, st in texts(heads[-1] if heads else None) if text in ('', '')]
+        glyphs = [(text, st) for text, st in texts(heads[-1] if heads else None) if text in ('\ue001', '\ue002')]
         print(f'  glyphs: {glyphs}')
         checks.add('both glyphs reach the header in the font tabasco:img, white',
-                   sorted(t for t, _ in glyphs) == ['', '']
+                   sorted(t for t, _ in glyphs) == ['\ue001', '\ue002']
                    and all(st.get('font') == 'tabasco:img' and st.get('color') == 'white' for _, st in glyphs))
+        # A third image, first by name: the two others keep their characters.
+        open(os.path.join(data, 'images', 'apple.png'), 'wb').write(png(8, 8, coin))
+        open(os.path.join(data, 'tablist.toml'), 'w').write(tablist.replace(HEADER, HEADER.replace('<img:logo>', '<img:logo><img:apple>')))
+        pos = s.mark()
+        await s.cmd('ui reload')
+        await s.cmd('ui pack')
+        await s.found('sha1 = ', 5, pos)
+        await asyncio.sleep(2)
+        heads = [f['header'] for t, n, f in bot.log if n == 'tab_list']
+        glyphs = [text for text, st in texts(heads[-1]) if st.get('font') == 'tabasco:img']
+        written = json.load(open(glyphs_file))
+        print(f'  after a third image: {[hex(ord(g)) for g in glyphs]} {written}')
+        checks.add('a third image and ui pack keep the characters of the first two in the header',
+                   glyphs == ['\ue001', '\ue002', '\ue003']
+                   and written == {'apple': 'E003', 'coin': 'E001', 'heart': 'E000', 'logo': 'E002'})
+        # Without the file the images are numbered from the start, by name.
+        os.remove(glyphs_file)
+        await s.cmd('ui reload')
+        await asyncio.sleep(2)
+        heads = [f['header'] for t, n, f in bot.log if n == 'tab_list']
+        glyphs = [text for text, st in texts(heads[-1]) if st.get('font') == 'tabasco:img']
+        written = json.load(open(glyphs_file)) if os.path.exists(glyphs_file) else None
+        print(f'  without the file: {[hex(ord(g)) for g in glyphs]} {written}')
+        checks.add('without pack/glyphs.json the images are numbered from the start',
+                   glyphs == ['\ue001', '\ue002', '\ue000'] and written == {'apple': 'E000', 'coin': 'E001', 'logo': 'E002'})
         checks.add('no packet a vanilla client rejects', not bot.violations)
         checks.add('the bot stayed connected', not bot.closed)
         bot.close()
