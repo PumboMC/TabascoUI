@@ -8,7 +8,10 @@
 # Without PumboPerms (with PumpkinPIE and without): the order is 0 for all
 # (by nick), no log line names PumboPerms or `pumboperms_prefix`, and
 # `%pumboperms_rank%` written in the header stays as written with one line
-# about it. The cost of `fill` from the debug lines: the median of 200 calls
+# about it. `pp group admin permission set tabasco:reload` lets an admin run
+# `/ui reload` and a VIP not, and so does a group with `*` alone, although
+# PumboPerms 1.1.0 lists the nodes of TabascoUI by their old names.
+# The cost of `fill` from the debug lines: the median of 200 calls
 # below 150 µs and the first call of each player below 500 µs. (Calls made
 # back to back cost about 50 µs; calls 50 ms apart cost 86 µs at the median
 # in the IPC call alone, see docs/test-results.md.)
@@ -20,7 +23,7 @@ import asyncio, glob, os, re, statistics, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
-from mc import join, plain  # noqa: E402
+from mc import join, now, plain  # noqa: E402
 
 PIE = os.environ.get('PUMPKIN_PIE_WASM', '')
 PERMS = os.environ.get('PUMBOPERMS_WASM', '')
@@ -43,6 +46,15 @@ def name(bot, uuid):
     got = [e.get('display') for t, n, f in bot.log if n == 'player_info_update' and f['actions'] & 0x20
            for e in f['entries'] if e['uuid'] == uuid]
     return plain(got[-1]) if got and got[-1] is not None else None
+
+
+async def reload_by(bot):
+    """The replies of the server to `/ui reload` sent by the bot."""
+    t0 = now()
+    bot.command('ui reload')
+    await bot.w.drain()
+    await asyncio.sleep(1.5)
+    return [plain(f['content']) for t, n, f in bot.since(t0, 'system_chat')]
 
 
 def fills(text):
@@ -100,6 +112,17 @@ async def with_perms(checks, version, port, work):
             first.setdefault(nick, us)
         checks.add(f'{tag}: the first fill of each player below 500 µs {first}',
                    len(first) == 3 and max(first.values()) < 500)
+        # The nodes of TabascoUI by their names now.
+        await s.cmd('pp group admin permission set tabasco:reload')
+        await asyncio.sleep(1)
+        got = {b.name: await reload_by(b) for b in (alfa, beta)}
+        checks.add(f'{tag}: tabasco:reload lets the admin reload, not the VIP {got}',
+                   any('eloaded' in l for l in got['TbAlfa']) and not any('eloaded' in l for l in got['TbBeta']))
+        for c in ['pp creategroup star', 'pp group star permission set *', 'pp user TbBeta parent set star']:
+            await s.cmd(c)
+        await asyncio.sleep(1)
+        got = await reload_by(beta)
+        checks.add(f'{tag}: a group with * alone lets him reload {got}', any('eloaded' in l for l in got))
         checks.add(f'{tag}: no packet a vanilla client rejects', not any(b.violations for b in bots))
     finally:
         for b in bots:
