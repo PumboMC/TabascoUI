@@ -359,16 +359,16 @@ mod tests {
         assert!(header(&mut bare).ends_with(" · /tabasco"), "{}", header(&mut bare));
     }
 
-    /// Replies to `/ui` get `[UI]`; what a player
-    /// hides or shows for himself starts with a dot, or with the server's own
-    /// `prefix`; the prefix of the older look counts as none.
+    /// A reply of one line to `/ui` and what a player hides or shows for
+    /// himself start with a dot, or with the server's own `prefix`; the prefix
+    /// of the older look counts as none.
     #[test]
     fn prefix_stands_before_messages_to_players() {
         let dir = folder("prefix");
         let mut stack = started(&dir);
         stack.host.join("Alfa");
         let unknown = "There is no nope to hide; one of: scoreboard, actionbar";
-        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("[UI] {unknown}"));
+        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("    • {unknown}"));
         assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle scoreboard"), "    • The scoreboard is hidden for Alfa.");
         // The standard prefix of the older look, built from the name the shared look knows.
         let older = format!("prefix = \"{}\"", style::prefix_code(pumbo_common::ui::TABASCO.name, style::BRAND));
@@ -384,7 +384,7 @@ mod tests {
             pt(&mut stack, &dir, Some("Alfa"), "toggle scoreboard"),
             "SkyBlock » The scoreboard is hidden for Alfa."
         );
-        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("[UI] {unknown}"));
+        assert_eq!(pt(&mut stack, &dir, Some("Alfa"), "toggle nope"), format!("SkyBlock » {unknown}"));
     }
 
     #[test]
@@ -401,7 +401,7 @@ mod tests {
         let dir = Path::new("x");
         let player =
             Sender { lang: &lang, console: false, allowed: &|_| true, dir, player: Some(FakeHost::uuid_of("Alfa")) };
-        assert_eq!(nobody(&player).plain(), "[UI] No player was found.");
+        assert_eq!(nobody(&player).plain(), "    • No player was found.");
         let console = Sender { lang: &lang, console: true, allowed: &|_| true, dir, player: None };
         assert_eq!(nobody(&console).plain(), "No player was found.");
     }
