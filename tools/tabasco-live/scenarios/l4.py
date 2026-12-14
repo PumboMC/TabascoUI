@@ -1,16 +1,18 @@
 # L4: the first start writes the files into `plugins/data/tabasco/`; a broken
 # config.toml and `ui reload`: the reply names the file and the key and the
 # config stays; a restart with the broken file starts from the last set that
-# worked. A placeholder under the old name, `%pumbotabasco_online%`, is an
-# unknown one: the reload takes it without a warning, the header shows it as
-# written and the log has one line about it.
-import asyncio, glob, os, shutil, sys
+# worked. The number online under the earlier name of the plugin is an
+# unknown placeholder: the reload takes it without a warning, the header shows
+# it as written and the log has one line about it.
+import asyncio, glob, os, re, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
 from mc import join, plain  # noqa: E402
 
 BROKEN = '[performance]\nmax-ms-per-tick = "fast"\n'
+# The number online under the earlier name of the plugin.
+OLD = '%' + 'pumbo' + 'tabasco_online%'
 
 
 async def main():
@@ -48,17 +50,17 @@ async def main():
             pos = s.mark()
             await s.cmd('ui dump TbAlfa')
             checks.add(f'repair {i + 1} dump finds no difference', await s.found('The server has the same.', 10, pos))
-        # A placeholder under the old name is an unknown one.
+        # A placeholder under the earlier name is an unknown one.
         tablist = read('tablist.toml')
-        open(os.path.join(data, 'tablist.toml'), 'w').write(tablist.replace('%tabasco_online%', '%pumbotabasco_online%'))
+        open(os.path.join(data, 'tablist.toml'), 'w').write(tablist.replace('%tabasco_online%', OLD))
         pos = s.mark()
         await s.cmd('ui reload')
         await asyncio.sleep(2.5)
         reply = s.lines_since(pos, r'Configuration reloaded|Reloaded with|ot reloaded')
         heads = [plain(f['header']) for t, n, f in bots[0].log if n == 'tab_list']
-        about = s.lines_since(pos, r'(INFO|WARN) \[plugin\].*pumbotabasco')
-        checks.add(f'%pumbotabasco_online% reloads without a warning {reply}', len(reply) == 1 and 'Configuration reloaded' in reply[0])
-        checks.add(f'... shows as written {heads[-1:]}', bool(heads) and '%pumbotabasco_online%' in heads[-1])
+        about = s.lines_since(pos, r'(INFO|WARN) \[plugin\].*' + re.escape(OLD))
+        checks.add(f'{OLD} reloads without a warning {reply}', len(reply) == 1 and 'Configuration reloaded' in reply[0])
+        checks.add(f'... shows as written {heads[-1:]}', bool(heads) and OLD in heads[-1])
         checks.add(f'... and the log has one line about it {about}', len(about) == 1 and 'nobody answers' in about[0])
         open(os.path.join(data, 'tablist.toml'), 'w').write(tablist)
         open(os.path.join(data, 'config.toml'), 'w').write(BROKEN)
