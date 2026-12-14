@@ -9,7 +9,7 @@ use pumbo_common::text::{self as codes, Style};
 use pumbo_text::template::escape_mini;
 
 use crate::api::Text;
-use crate::api::text::{link_ok, private_use, to_tags};
+use crate::api::text::{link_ok, private_use, quote, to_tags};
 
 pub const COLOR: &str = "tabasco:chat.color";
 pub const FORMAT: &str = "tabasco:chat.format";
@@ -176,7 +176,7 @@ fn tags(style: &Style) -> Vec<String> {
 /// after it.
 fn link(piece: &str, look: &[String]) -> String {
     let url = piece.trim_end_matches(char::is_whitespace);
-    let quoted = url.replace('\\', "\\\\").replace('\'', "\\'");
+    let quoted = quote(url, '\'');
     let gap = escape_mini(piece.get(url.len()..).unwrap_or_default());
     format!("<click:open_url:'{quoted}'>{}</click>{gap}", wrapped(look, &escape_mini(url)))
 }

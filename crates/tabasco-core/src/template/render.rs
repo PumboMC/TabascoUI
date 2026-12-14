@@ -115,12 +115,10 @@ fn fill_parts(
     Some(out)
 }
 
-/// A piece a render fills in, in the argument of a tag quoted with `quote`:
-/// its backslashes and quotes escaped, so the argument ends where the admin
-/// ends it.
-fn quoted(piece: &str, quote: Option<char>) -> Cow<'_, str> {
-    match quote {
-        Some(quote) => Cow::Owned(piece.replace('\\', "\\\\").replace(quote, &format!("\\{quote}"))),
+/// A piece a render fills in, in the argument of a tag quoted with `mark`.
+fn quoted(piece: &str, mark: Option<char>) -> Cow<'_, str> {
+    match mark {
+        Some(mark) => Cow::Owned(crate::text::quote(piece, mark)),
         None => Cow::Borrowed(piece),
     }
 }

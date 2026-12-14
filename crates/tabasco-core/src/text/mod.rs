@@ -45,11 +45,7 @@ fn sanitize_at(markup: &str, depth: usize, rejected: &mut Vec<String>) -> String
         let tag: String = chars.get(i..=end).unwrap_or_default().iter().collect();
         match checked(&body, depth, rejected) {
             Checked::Keep => out.push_str(&tag),
-            Checked::Hover(inner) => {
-                out.push_str("<hover:show_text:'");
-                out.push_str(&inner.replace('\\', "\\\\").replace('\'', "\\'"));
-                out.push_str("'>");
-            }
+            Checked::Hover(inner) => out.push_str(&format!("<hover:show_text:'{}'>", quote(&inner, '\''))),
             Checked::Refuse => {
                 out.push_str(&escape_mini(&tag));
                 rejected.push(tag);
@@ -69,6 +65,9 @@ enum Checked {
 
 fn checked(body: &str, depth: usize, rejected: &mut Vec<String>) -> Checked {
     let args = split_args(body);
+    if let Some(inner) = hover_text(&args, depth) {
+        return Checked::Hover(sanitize_at(&inner, depth + 1, rejected));
+    }
     let rest = |n: usize| (args.len() > n).then(|| args.get(n..).unwrap_or_default().join(":"));
     let name = args.first().map(|a| a.to_ascii_lowercase()).unwrap_or_default();
     let refuse = |ok: bool| if ok { Checked::Keep } else { Checked::Refuse };
@@ -78,14 +77,6 @@ fn checked(body: &str, depth: usize, rejected: &mut Vec<String>) -> Checked {
             _ => Checked::Keep,
         },
         "font" => refuse(rest(1).is_none_or(|font| rules::font_ok(&font))),
-        "hover"
-            if depth < rules::MAX_HOVER_DEPTH && args.get(1).is_some_and(|a| a.eq_ignore_ascii_case("show_text")) =>
-        {
-            match rest(2) {
-                Some(inner) => Checked::Hover(sanitize_at(&inner, depth + 1, rejected)),
-                None => Checked::Keep,
-            }
-        }
         _ => Checked::Keep,
     }
 }
@@ -126,6 +117,20 @@ pub(crate) fn tag_at(chars: &[char], start: usize) -> Option<(usize, String)> {
         i += 1;
     }
     None
+}
+
+/// The text of a hover tag, `hover:show_text:…` split into `args`, while
+/// `depth` hovers around it leave room for one more; `None` for another tag.
+pub(crate) fn hover_text(args: &[String], depth: usize) -> Option<String> {
+    let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
+    let hover = named(0, "hover") && named(1, "show_text") && args.len() > 2 && depth < rules::MAX_HOVER_DEPTH;
+    hover.then(|| args.get(2..).unwrap_or_default().join(":"))
+}
+
+/// `text` for the argument of a tag quoted with `mark`: its backslashes and
+/// marks escaped, so the argument ends where the admin ends it.
+pub fn quote(text: &str, mark: char) -> String {
+    text.replace('\\', "\\\\").replace(mark, &format!("\\{mark}"))
 }
 
 /// The arguments of a tag split on colons outside quotes, quotes removed and

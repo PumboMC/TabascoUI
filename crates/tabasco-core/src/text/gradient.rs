@@ -18,8 +18,8 @@
 use pumbo_text::Color;
 
 use super::motion::duration_ms;
-use super::rules::{MAX_BYTES, MAX_HOVER_DEPTH, private_use};
-use super::{split_args, tag_at};
+use super::rules::{MAX_BYTES, private_use};
+use super::{hover_text, quote, split_args, tag_at};
 
 /// The markup with every gradient expanded.
 pub fn expand(markup: &str) -> String {
@@ -56,11 +56,11 @@ fn unread_at(markup: &str, depth: usize, out: &mut Vec<String>) {
             continue;
         };
         let args = split_args(&body);
-        let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
-        if named(0, "gradient") && !body.contains(['%', '{']) && Gradient::parse(&body).is_none() {
+        let gradient = args.first().is_some_and(|name| name.eq_ignore_ascii_case("gradient"));
+        if gradient && !body.contains(['%', '{']) && Gradient::parse(&body).is_none() {
             out.push(chars.get(i..=end).unwrap_or_default().iter().collect());
-        } else if named(0, "hover") && named(1, "show_text") && args.len() > 2 && depth < MAX_HOVER_DEPTH {
-            unread_at(&args.get(2..).unwrap_or_default().join(":"), depth + 1, out);
+        } else if let Some(text) = hover_text(&args, depth) {
+            unread_at(&text, depth + 1, out);
         }
         i = end + 1;
     }
@@ -225,14 +225,9 @@ fn close(open: &mut Open, first: bool, out: &mut String) {
 
 /// A hover text with its own gradients expanded.
 fn hover(body: &str, first: bool, depth: usize) -> Option<String> {
-    let args = split_args(body);
-    let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
-    if !named(0, "hover") || !named(1, "show_text") || depth >= MAX_HOVER_DEPTH {
-        return None;
-    }
-    let text = args.get(2..).unwrap_or_default().join(":");
+    let text = hover_text(&split_args(body), depth)?;
     let inner = has_gradient(&text).then(|| walk(&text, first, depth + 1))?;
-    Some(format!("<hover:show_text:'{}'>", inner.replace('\\', "\\\\").replace('\'', "\\'")))
+    Some(format!("<hover:show_text:'{}'>", quote(&inner, '\'')))
 }
 
 #[cfg(test)]

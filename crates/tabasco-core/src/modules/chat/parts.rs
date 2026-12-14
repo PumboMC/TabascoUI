@@ -7,6 +7,7 @@ use super::FILE;
 use super::config::{Format, Part};
 use super::format::shows_message;
 use crate::api::config::Problem;
+use crate::api::text::quote;
 
 /// The parts as one line of a format.
 pub fn line(parts: &[Part]) -> String {
@@ -22,10 +23,7 @@ fn markup(part: &Part) -> String {
     let events =
         [("hover:show_text", "hover", hover.as_str()), (action, "click", value), ("insert", "insert", &part.insert)];
     let events: Vec<_> = events.into_iter().filter(|(_, _, value)| !value.is_empty()).collect();
-    let open: String = events
-        .iter()
-        .map(|(tag, _, value)| format!("<{tag}:'{}'>", value.replace('\\', "\\\\").replace('\'', "\\'")))
-        .collect();
+    let open: String = events.iter().map(|(tag, _, value)| format!("<{tag}:'{}'>", quote(value, '\''))).collect();
     let close: String = events.iter().rev().map(|(_, name, _)| format!("</{name}>")).collect();
     format!("{open}&r{}{close}", part.text)
 }

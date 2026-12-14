@@ -8,8 +8,7 @@
 //! back as the same text.
 
 use super::gradient::{Gradient, Moves};
-use super::rules::MAX_HOVER_DEPTH;
-use super::{split_args, tag_at};
+use super::{hover_text, quote, split_args, tag_at};
 
 /// A step is at least this long.
 const MIN_STEP_MS: u64 = 50;
@@ -151,14 +150,9 @@ fn each(markup: &str, depth: usize, tag: &mut dyn FnMut(&Gradient, Moves, &str) 
 /// A hover tag whose text has a moving gradient, written again with what
 /// `tag` makes of it.
 fn hover(body: &str, depth: usize, tag: &mut dyn FnMut(&Gradient, Moves, &str) -> String) -> Option<String> {
-    let args = split_args(body);
-    let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
-    if !named(0, "hover") || !named(1, "show_text") || depth >= MAX_HOVER_DEPTH {
-        return None;
-    }
-    let text = args.get(2..).unwrap_or_default().join(":");
+    let text = hover_text(&split_args(body), depth)?;
     let inner = each(&text, depth + 1, tag);
-    (inner != text).then(|| format!("<hover:show_text:'{}'>", inner.replace('\\', "\\\\").replace('\'', "\\'")))
+    (inner != text).then(|| format!("<hover:show_text:'{}'>", quote(&inner, '\'')))
 }
 
 #[cfg(test)]

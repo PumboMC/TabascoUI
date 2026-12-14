@@ -8,8 +8,7 @@
 
 use pumbo_common::text::Named;
 
-use super::rules::MAX_HOVER_DEPTH;
-use super::{split_args, tag_at};
+use super::{hover_text, quote, split_args, tag_at};
 
 /// The text with codes as tags, and the tags that hold a code (it stays as
 /// written there; validation reports it). Each run of text gets the tags of
@@ -141,15 +140,9 @@ impl Run {
 /// while it has none), and the tags in its text that hold a code; `None` for
 /// any other tag.
 fn hover(body: &str, depth: usize) -> Option<(Option<String>, Vec<String>)> {
-    let args = split_args(body);
-    let named = |n: usize, name: &str| args.get(n).is_some_and(|a| a.eq_ignore_ascii_case(name));
-    if !named(0, "hover") || !named(1, "show_text") || args.len() < 3 || depth >= MAX_HOVER_DEPTH {
-        return None;
-    }
-    let text = args.get(2..).unwrap_or_default().join(":");
+    let text = hover_text(&split_args(body), depth)?;
     let (inner, reported) = convert(&text, Some(depth + 1));
-    let quoted =
-        (inner != text).then(|| format!("<hover:show_text:'{}'>", inner.replace('\\', "\\\\").replace('\'', "\\'")));
+    let quoted = (inner != text).then(|| format!("<hover:show_text:'{}'>", quote(&inner, '\'')));
     Some((quoted, reported))
 }
 
