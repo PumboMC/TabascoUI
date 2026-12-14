@@ -1,11 +1,14 @@
-# L4: the first start writes the files; a broken config.toml and `ui reload`:
-# the reply names the file and the key and the config stays; a restart with the
-# broken file starts from the last set that worked.
+# L4: the first start writes the files into `plugins/data/tabasco/`; a broken
+# config.toml and `ui reload`: the reply names the file and the key and the
+# config stays; a restart with the broken file starts from the last set that
+# worked. A placeholder under the old name, `%pumbotabasco_online%`, is an
+# unknown one: the reload takes it without a warning, the header shows it as
+# written and the log has one line about it.
 import asyncio, glob, os, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
-from mc import join  # noqa: E402
+from mc import join, plain  # noqa: E402
 
 BROKEN = '[performance]\nmax-ms-per-tick = "fast"\n'
 
@@ -22,6 +25,7 @@ async def main():
         data = os.path.dirname(os.path.dirname(found[0])) if found else ''
         shipped = open(os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets/config.toml')).read()
         print(f'  data folder: {os.path.relpath(data, s.dir) if data else "?"}')
+        checks.add('the data folder is plugins/data/tabasco', data and os.path.relpath(data, s.dir) == 'plugins/data/tabasco')
         read = lambda *p: open(os.path.join(data, *p)).read() if data else ''
         checks.add('config.toml, .generated/ and config.last-good/ hold the shipped file',
                    read('config.toml') == read('.generated', 'config.toml') == read('config.last-good', 'config.toml') == shipped)
@@ -44,6 +48,19 @@ async def main():
             pos = s.mark()
             await s.cmd('ui dump TbAlfa')
             checks.add(f'repair {i + 1} dump finds no difference', await s.found('The server has the same.', 10, pos))
+        # A placeholder under the old name is an unknown one.
+        tablist = read('tablist.toml')
+        open(os.path.join(data, 'tablist.toml'), 'w').write(tablist.replace('%tabasco_online%', '%pumbotabasco_online%'))
+        pos = s.mark()
+        await s.cmd('ui reload')
+        await asyncio.sleep(2.5)
+        reply = s.lines_since(pos, r'Configuration reloaded|Reloaded with|ot reloaded')
+        heads = [plain(f['header']) for t, n, f in bots[0].log if n == 'tab_list']
+        about = s.lines_since(pos, r'(INFO|WARN) \[plugin\].*pumbotabasco')
+        checks.add(f'%pumbotabasco_online% reloads without a warning {reply}', len(reply) == 1 and 'Configuration reloaded' in reply[0])
+        checks.add(f'... shows as written {heads[-1:]}', bool(heads) and '%pumbotabasco_online%' in heads[-1])
+        checks.add(f'... and the log has one line about it {about}', len(about) == 1 and 'nobody answers' in about[0])
+        open(os.path.join(data, 'tablist.toml'), 'w').write(tablist)
         open(os.path.join(data, 'config.toml'), 'w').write(BROKEN)
         pos = s.mark()
         await s.cmd('ui reload')
