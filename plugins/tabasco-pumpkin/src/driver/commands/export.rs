@@ -2,7 +2,6 @@
 //! with the schema of every file and the names and
 //! SHA-1 of the images; the images stay in `images/`.
 
-use std::cell::RefCell;
 use std::path::Path;
 
 use pumbo_common::clock;
@@ -16,13 +15,13 @@ use tabasco_core::config::export;
 use super::{Run, reload};
 use crate::driver::files;
 use crate::driver::host::Host;
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("export", "export", Run::Export).description("export-description").details("export-details")
 }
 
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, dir: &Path) -> Text {
     let failed = |why: String| style::error(lang, "export-failed", &Args::new().arg(style::value(why)));
     let images = match files::images(dir) {
         Ok(images) => images,

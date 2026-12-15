@@ -1,7 +1,5 @@
 //! Operations of the core as calls of the server.
 
-use std::cell::RefCell;
-
 use pumbo_common::id::Uuid;
 use tabasco_core::api::Tag;
 use tabasco_core::view::Op;
@@ -9,18 +7,18 @@ use tabasco_core::view::Op;
 use super::host::{Board, Host, TeamLook};
 use super::members::Adds;
 use super::scoreboard;
-use super::state::{State, with};
+use super::state::{Shared, with};
 
 /// Carries out operations, each for the player of its UUID. Members join
 /// teams through [`Adds`]: the core learns of those left out.
-pub fn run(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
+pub fn run(state: &Shared, host: &mut impl Host, calls: Vec<(Uuid, Op)>) {
     run_until(state, host, calls, u64::MAX);
 }
 
 /// [`run`] until `until_us` on the clock of the host, which it reads after
 /// every operation: what is left waits for the next run of the pump. The
 /// core learns what each kind of operation took.
-pub fn run_until(state: &RefCell<State>, host: &mut impl Host, calls: Vec<(Uuid, Op)>, until_us: u64) {
+pub fn run_until(state: &Shared, host: &mut impl Host, calls: Vec<(Uuid, Op)>, until_us: u64) {
     let mut adds = Adds::default();
     let mut took = [(0_u32, 0_u64); Op::KINDS];
     let mut calls = calls.into_iter();
@@ -63,18 +61,12 @@ fn one(host: &mut impl Host, adds: &mut Adds, uuid: Uuid, op: Op) {
         Op::TabName { name, .. } => host.tab_name(uuid, name.as_ref()),
         Op::TabOrder { order, .. } => host.tab_order(uuid, order),
         Op::TeamCreate { viewer, team, tag, members } => {
-            host.team_create(&board, &team, &look(&tag));
-            for member in &members {
-                adds.add(host, viewer, uuid, &team, member);
-            }
+            let look = look(&tag);
+            host.team_create(&board, &team, &look);
+            adds.join(host, (viewer, uuid), &team, &members, &look);
         }
-        // The server forgets the members on an update.
-        Op::TeamUpdate { viewer, team, tag, members } => {
-            host.team_update(&board, &team, &look(&tag));
-            for member in &members {
-                adds.add(host, viewer, uuid, &team, member);
-            }
-        }
+        // The members join again, then the new look goes out (`Adds::join`).
+        Op::TeamUpdate { viewer, team, tag, members } => adds.join(host, (viewer, uuid), &team, &members, &look(&tag)),
         Op::TeamDrop { team, .. } => host.team_remove(&board, &team),
         Op::ScoreboardOpen { objective, title, .. } => scoreboard::open(host, uuid, &objective, &title),
         Op::ScoreboardTitle { objective, title, .. } => host.objective_title(&board, &objective, &title),

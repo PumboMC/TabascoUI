@@ -7,7 +7,6 @@
 //! Everything else goes to PumpkinPIE; without both, placeholders stay as
 //! written.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
@@ -21,7 +20,7 @@ use super::host::{Host, Level};
 use super::own::{self, Own, Who};
 use super::perms_link::PermsLink;
 use super::pie_link::PieLink;
-use super::state::{State, with};
+use super::state::{Shared, with};
 
 /// A question with its player as the server knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +73,7 @@ pub fn questions(roster: &Roster, own: &mut Own, now_ms: u64, requests: Vec<Valu
 }
 
 /// The answers, in the order of the questions.
-pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[Question]) -> Vec<ValueReply> {
+pub async fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[Question]) -> Vec<ValueReply> {
     let mut replies = vec![ValueReply::Unresolved; questions.len()];
     // The own ones came with their answers; a permission is one call of the server.
     let (mut own, mut permissions) = (0, 0);
@@ -83,7 +82,10 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
             *reply = answer.clone();
             own += 1;
         } else if let Some(node) = permission_node(&q.placeholder) {
-            let held = q.player.as_ref().is_some_and(|(uuid, _)| host.has_permission(*uuid, node));
+            let held = match &q.player {
+                Some((uuid, _)) => host.has_permission(*uuid, node).await,
+                None => false,
+            };
             *reply = ValueReply::Value(held.to_string());
             permissions += 1;
         }
@@ -107,7 +109,7 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
         // `world.get-name()`, the name PumboPerms uses for a world.
         let world = host.world_name(uuid).unwrap_or_default();
         let start = host.now_us();
-        let filled = links.perms.fill(host, now_ms, uuid, &world, &keys);
+        let filled = links.perms.fill(host, now_ms, uuid, &world, &keys).await;
         let took = host.now_us().saturating_sub(start);
         let nick = at.first().and_then(|i| questions.get(*i)).and_then(|q| q.player.as_ref()).map_or("?", |(_, n)| n);
         match filled {
@@ -125,7 +127,7 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
     to_pie.sort_unstable();
     let asked: Vec<&Question> = to_pie.iter().filter_map(|i| questions.get(*i)).collect();
     let start = host.now_us();
-    for (i, answer) in to_pie.iter().zip(links.pie.fetch(host, now_ms, &asked)) {
+    for (i, answer) in to_pie.iter().zip(links.pie.fetch(host, now_ms, &asked).await) {
         if let Some(reply) = replies.get_mut(*i) {
             *reply = answer;
         }
@@ -154,11 +156,11 @@ pub fn fetch(host: &mut impl Host, links: &mut Links, now_ms: u64, questions: &[
 }
 
 /// From the tick task: the links look for their plugins when it is time.
-pub fn check(state: &RefCell<State>, host: &mut impl Host) {
+pub async fn check(state: &Shared, host: &mut impl Host) {
     let now_ms = host.now_us() / 1_000;
     let Some(mut links) = with(state, host, |s| std::mem::take(&mut s.links)) else { return };
-    links.pie.check(host, now_ms);
-    links.perms.check(host, now_ms);
+    links.pie.check(host, now_ms).await;
+    links.perms.check(host, now_ms).await;
     with(state, host, |s| s.links = links);
 }
 
@@ -169,6 +171,7 @@ mod tests {
 
     use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::fake_perms::{FakePerms, PermsMode};
     use crate::testing::fake_pie::FakePie;
     use crate::testing::scenario::Stack;
@@ -285,7 +288,7 @@ mod tests {
         let placeholder = Placeholder { name: "pumboperms_prefix".into(), arg: None, context: None };
         let alfa = (FakeHost::uuid_of("Alfa"), "Alfa".to_string());
         let question = super::Question { placeholder, player: Some(alfa), quiet: false, own: None };
-        let replies = super::fetch(&mut stack.host, &mut links, 10_000, &[question]);
+        let replies = block_on(super::fetch(&mut stack.host, &mut links, 10_000, &[question]));
         assert_eq!(replies, [tabasco_core::api::ValueReply::Value("&c[Admin]".into())]);
         assert_eq!(fills(&stack).len(), before + 1);
         assert_eq!(stack.host.players_calls.get(), calls, "a fill reads the world of its player only");

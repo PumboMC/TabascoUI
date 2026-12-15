@@ -50,6 +50,7 @@ mod tests {
 
     use super::*;
     use crate::driver::host::{Board, HostBase, HostBoards, HostChat, HostTab, TeamLook};
+    use crate::testing::block_on;
 
     #[test]
     fn waiting_call_takes_as_long_as_the_stall() {
@@ -58,15 +59,15 @@ mod tests {
         let beta = host.join("Beta");
         host.stall(alfa);
         let start = host.now_us();
-        host.forget_entries_waiting(alfa, &[beta]);
+        block_on(host.forget_entries_waiting(alfa, &[beta]));
         assert_eq!(host.now_us() - start, STALL_US);
         // A client that reads gets the removal at once.
         let start = host.now_us();
-        host.forget_entries_waiting(beta, &[alfa]);
+        block_on(host.forget_entries_waiting(beta, &[alfa]));
         assert_eq!(host.now_us() - start, 0);
         assert!(!host.client(beta).entries.contains_key(&alfa));
         let start = host.now_us();
-        host.chat_suggestions_waiting(alfa, &["@Beta".to_string()]);
+        block_on(host.chat_suggestions_waiting(alfa, &["@Beta".to_string()]));
         assert_eq!(host.now_us() - start, STALL_US);
         assert_eq!(host.waiting_calls, 3);
     }

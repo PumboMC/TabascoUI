@@ -1,23 +1,34 @@
 //! Registration of the plugin with Pumpkin.
 
-use std::cell::RefCell;
 use std::path::Path;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use pumpkin_plugin_api::logging::{LogLevel, log};
 use pumpkin_plugin_api::permissions::{FS_READ_DATA, FS_WRITE_DATA, SYS_INFO_RAM};
-use pumpkin_plugin_api::scheduler::SchedulerExt;
-use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, Server, register_plugin};
+use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, Server, register_plugin, scheduler};
 
 use super::host_wit::WitHost;
 use super::{commands, events};
-use crate::driver::state::State;
+use crate::driver::state::{Shared, State};
 use crate::driver::{ipc, lifecycle, pump};
 
-thread_local! {
-    /// The state of the driver; every entry takes it with `try_borrow_mut`.
-    pub static STATE: RefCell<State> = RefCell::new(State::default());
-    /// The server, for messages of other plugins, which come without it.
-    static SERVER: RefCell<Option<Server>> = const { RefCell::new(None) };
+/// The state of the driver. A `static`: on wasm32-wasip3 every call into the
+/// plugin starts with thread-locals of its own. Every entry only tries its
+/// lock and never holds it across an `.await` (`driver::state::with`).
+pub static STATE: LazyLock<Shared> = LazyLock::new(Shared::default);
+
+/// The server, for messages of other plugins, which come without it. A
+/// shared handle, taken out before a call, so the lock is never held then.
+static SERVER: Mutex<Option<Arc<Server>>> = Mutex::new(None);
+
+fn server() -> Option<Arc<Server>> {
+    SERVER.try_lock().ok().and_then(|s| s.clone())
+}
+
+fn set_server(server: Option<Server>) {
+    if let Ok(mut s) = SERVER.try_lock() {
+        *s = server.map(Arc::new);
+    }
 }
 
 pub struct TabascoUi;
@@ -40,26 +51,24 @@ impl Plugin for TabascoUi {
         }
     }
 
-    fn on_load(&self, context: Context) -> Result<(), String> {
+    async fn on_load(&self, context: Context) -> Result<(), String> {
         let dir = context.get_data_folder();
         let server = context.get_server();
-        SERVER.with(|s| *s.borrow_mut() = Some(context.get_server()));
+        set_server(Some(context.get_server()));
         // The configuration, then the players online already (`plugin load`
         // on a running server) with the teams the server holds for them.
-        STATE.with(|state| lifecycle::start(state, &mut WitHost::new(&server), Path::new(&dir)));
-        commands::register(&context, &dir);
-        events::register(&context)?;
-        context.schedule_repeating_task(1, 1, |server| {
-            STATE.with(|state| pump::tick(state, &mut WitHost::new(&server)));
+        lifecycle::start(&STATE, &mut WitHost::new(&server), Path::new(&dir));
+        commands::register(&context, &dir).await;
+        events::register(&context);
+        scheduler::schedule_repeating_task(1, 1, |server| async move {
+            pump::tick(&STATE, &mut WitHost::new(&server)).await;
         });
         let pumpkin = server.get_sys_info().pumpkin_version;
         // The short names the start registered, which an older config.toml may still give as /pt.
-        let aliases = STATE.with(|state| {
-            state
-                .try_borrow()
-                .map(|s| s.aliases.iter().map(|a| format!(", /{a}")).collect::<String>())
-                .unwrap_or_default()
-        });
+        let aliases = STATE
+            .try_lock()
+            .map(|s| s.aliases.iter().map(|a| format!(", /{a}")).collect::<String>())
+            .unwrap_or_default();
         log(
             LogLevel::Info,
             &format!(
@@ -71,23 +80,21 @@ impl Plugin for TabascoUi {
     }
 
     /// `on_request` of PumpkinPIE and `hello`; never runs the pump.
-    fn handle_ipc_message(&self, _sender: String, message: Vec<u8>) -> Result<Vec<u8>, String> {
-        SERVER.with(|server| match server.try_borrow().ok().as_ref().and_then(|s| s.as_ref()) {
-            Some(server) => Ok(STATE.with(|state| ipc::handle(state, &mut WitHost::new(server), &message))),
+    async fn handle_ipc_message(&self, _sender: String, message: Vec<u8>) -> Result<Vec<u8>, String> {
+        match server() {
+            Some(server) => Ok(ipc::handle(&STATE, &mut WitHost::new(&server), &message)),
             None => Err("TabascoUI is not loaded".into()),
-        })
+        }
     }
 
     /// Header, scoreboard and names go, one round of calls per player.
-    fn on_unload(&self, context: Context) -> Result<(), String> {
-        SERVER.with(|s| *s.borrow_mut() = None);
+    async fn on_unload(&self, context: Context) -> Result<(), String> {
+        set_server(None);
         let server = context.get_server();
-        STATE.with(|state| {
-            lifecycle::stop(state, &mut WitHost::new(&server));
-            if let Ok(mut s) = state.try_borrow_mut() {
-                *s = State::default();
-            }
-        });
+        lifecycle::stop(&STATE, &mut WitHost::new(&server));
+        if let Ok(mut s) = STATE.try_lock() {
+            *s = State::default();
+        }
         Ok(())
     }
 }

@@ -8,22 +8,14 @@ use tabasco_core::engine::Held;
 
 use super::host::{Board, HostBoards};
 
-/// Teams of TabascoUI the server lost, with members it lost (`team:
-/// member`), and teams only the server has.
+/// Teams of TabascoUI the server lost, and teams only the server has. The
+/// server keeps no members of them (`members`), so only the teams count.
 pub fn compare(held: &Held, host: &impl HostBoards, player: Uuid) -> (Vec<String>, Vec<String>) {
     let board = Board::Player(player);
     let server: BTreeSet<String> = host.teams(&board).into_iter().filter(|t| t.starts_with("tb_")).collect();
-    let wanted: Vec<(String, Vec<String>)> = held.teams.iter().chain(&held.lines).cloned().collect();
-    let mut lost = Vec::new();
-    for (team, members) in &wanted {
-        if !server.contains(team) {
-            lost.push(team.clone());
-            continue;
-        }
-        let there = host.team_members(&board, team);
-        lost.extend(members.iter().filter(|m| !there.contains(m)).map(|m| format!("{team}: {m}")));
-    }
-    let extra = server.into_iter().filter(|t| !wanted.iter().any(|(w, _)| w == t)).collect();
+    let wanted: Vec<&String> = held.teams.iter().chain(&held.lines).map(|(team, _)| team).collect();
+    let lost = wanted.iter().filter(|team| !server.contains(**team)).map(|team| (*team).clone()).collect();
+    let extra = server.into_iter().filter(|t| !wanted.contains(&t)).collect();
     (lost, extra)
 }
 

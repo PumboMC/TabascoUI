@@ -1,7 +1,8 @@
-//! Teams, objectives and scores of the fake host, with the bugs of Pumpkin
-//! 0.2.x: `update-team` forgets the members and sends only the parameters,
-//! adding a member the host has sends nothing and leaves it in its other team,
-//! creating what exists is a warning in the server log (`world/scoreboard.rs`).
+//! Teams, objectives and scores of the fake host, as Pumpkin 0.3.0 keeps
+//! them: `update-team` forgets the members and sends only the parameters,
+//! adding a member takes it out of the team the host has it in first (that
+//! same team too) with a packet of its own, creating what exists is a warning
+//! in the server log (`world/scoreboard.rs`).
 
 use std::collections::BTreeMap;
 
@@ -101,14 +102,30 @@ impl HostBoards for FakeHost {
     }
 
     fn team_add(&mut self, board: &Board, team: &str, entry: &str) {
-        let Some((_, members)) = self.board(board).teams.get_mut(team) else {
+        if !self.board(board).teams.contains_key(team) {
             return self.warn(format!("Tried to add player to Team which does not exist, {team}"));
-        };
-        if members.iter().any(|m| m == entry) {
-            return;
         }
-        members.push(entry.into());
+        // Pumpkin 0.3.0 (0.2.x sent nothing for a member it had in that team
+        // and left a member of another team in both).
+        if let Some(previous) = self.team_of(board, entry) {
+            if let Some((_, members)) = self.board(board).teams.get_mut(&previous) {
+                members.retain(|m| m != entry);
+            }
+            self.broadcast(board, &Packet::TeamLeave { team: previous, members: vec![entry.into()] });
+        }
+        if let Some((_, members)) = self.board(board).teams.get_mut(team) {
+            members.push(entry.into());
+        }
         self.broadcast(board, &Packet::TeamJoin { team: team.into(), members: vec![entry.into()] });
+    }
+
+    fn team_forget(&mut self, board: &Board, team: &str) {
+        let Some((look, members)) = self.board(board).teams.get_mut(team) else {
+            return self.warn(format!("Tried to update Team which does not exist, {team}"));
+        };
+        members.clear();
+        let look = look.clone();
+        self.broadcast(board, &Packet::TeamUpdate { team: team.into(), look });
     }
 
     fn team_remove(&mut self, board: &Board, team: &str) {
@@ -222,7 +239,7 @@ mod tests {
     }
 
     #[test]
-    fn adding_a_known_member_sends_nothing() {
+    fn adding_a_member_takes_him_out_of_his_team_first() {
         let mut host = FakeHost::new();
         let alfa = host.join("Alfa");
         let board = Board::Player(alfa);
@@ -230,12 +247,28 @@ mod tests {
         host.team_create(&board, "b", &look("b"));
         host.team_add(&board, "a", "Beta");
         let before = host.packets_to(alfa).len();
+        // The same team too: a leave, then a join.
         host.team_add(&board, "a", "Beta");
-        assert_eq!(host.packets_to(alfa).len(), before);
-        // A member of another team moves on the client and stays there on the host.
+        let sent: Vec<&Packet> = host.packets_to(alfa).into_iter().skip(before).collect();
+        assert!(matches!(sent.as_slice(), [Packet::TeamLeave { .. }, Packet::TeamJoin { .. }]), "{sent:?}");
         host.team_add(&board, "b", "Beta");
-        assert_eq!(host.team_members(&board, "a"), ["Beta"]);
+        assert_eq!(host.team_members(&board, "a"), Vec::<String>::new());
         assert_eq!(host.client(alfa).team_of("Beta"), Some("b"));
+        assert!(host.client(alfa).broken.is_empty());
+    }
+
+    #[test]
+    fn forgetting_keeps_the_look_and_the_client_keeps_the_members() {
+        let mut host = FakeHost::new();
+        let alfa = host.join("Alfa");
+        let board = Board::Player(alfa);
+        host.team_create(&board, "tb_l0", &look("a"));
+        host.team_add(&board, "tb_l0", "§0");
+        host.team_forget(&board, "tb_l0");
+        assert_eq!(host.team_members(&board, "tb_l0"), Vec::<String>::new());
+        assert_eq!(host.client(alfa).members("tb_l0"), ["§0"]);
+        let last = host.packets_to(alfa).last().cloned();
+        assert!(matches!(last, Some(Packet::TeamUpdate { look, .. }) if look.prefix.plain_text() == "a"), "{last:?}");
     }
 
     #[test]

@@ -1,6 +1,5 @@
 //! `/ui reload`: the files as they are now, applied whole or not at all.
 
-use std::cell::RefCell;
 use std::path::Path;
 
 use pumbo_common::command::Sub;
@@ -15,14 +14,14 @@ use tabasco_core::config::types::COMMAND;
 use super::Run;
 use crate::driver::files::{self, SHIPPED};
 use crate::driver::host::{Host, Level};
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, State, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("reload", "reload", Run::Reload).description("reload-description")
 }
 
 /// The reply names the first problem with its file and key; the log has all.
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, dir: &Path) -> Text {
     let reload = |s: &mut State| {
         let mut result = files::reload(dir, SHIPPED, &mut s.core);
         // The commands stay as registered at the start.

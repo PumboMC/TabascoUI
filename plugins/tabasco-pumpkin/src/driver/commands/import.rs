@@ -3,7 +3,6 @@
 //! replaces go to `backup/<time>/`, the new ones are written with the comments
 //! of their schema, and they are read like `/ui reload` reads them.
 
-use std::cell::RefCell;
 use std::io;
 use std::path::Path;
 
@@ -19,7 +18,7 @@ use tabasco_core::config::export;
 use super::{Run, reload};
 use crate::driver::files::{self, SHIPPED};
 use crate::driver::host::{Host, Level};
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("import", "import", Run::Import)
@@ -29,7 +28,7 @@ pub fn sub() -> Sub<Run> {
 }
 
 /// `name` is a file in `import/`, with or without `.json`.
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path, name: &str) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, dir: &Path, name: &str) -> Text {
     let arg = |text: &str| Args::new().arg(style::value(text));
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
         return style::error(lang, "import-name", &arg(name));
@@ -80,6 +79,7 @@ mod tests {
     use crate::driver::files::SHIPPED;
     use crate::driver::host::Level;
     use crate::driver::lifecycle;
+    use crate::testing::block_on;
     use crate::testing::scenario::Stack;
 
     /// A data folder of its own for a test.
@@ -103,7 +103,7 @@ mod tests {
         let allowed = |_: &str| true;
         let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir, player: None };
         let words: Vec<String> = line.split_whitespace().map(String::from).collect();
-        let reply = commands::run(&words, &sender, &stack.state, &mut stack.host);
+        let reply = block_on(commands::run(&words, &sender, &stack.state, &mut stack.host));
         reply.plain().lines().map(String::from).collect()
     }
 

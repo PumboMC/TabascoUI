@@ -6,19 +6,18 @@
 //! another Pumbo plugin holds, and an event cancelled already are left to
 //! the server.
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use pumbo_common::id::Uuid;
 
 use super::host::{ChatMode, Host, Level};
-use super::state::{State, with};
+use super::state::{Shared, with};
 use super::{apply, chat_gates, players};
 
 /// `message` of `sender`; true when the event is to be cancelled: the
 /// players got the line from TabascoUI.
-pub fn message(
-    state: &RefCell<State>,
+pub async fn message(
+    state: &Shared,
     host: &mut impl Host,
     sender: Uuid,
     nick: &str,
@@ -34,7 +33,7 @@ pub fn message(
         s.core.chat(from, message, now_ms)
     });
     let Some(lines) = lines.flatten() else { return false };
-    if let Some(plugin) = chat_gates::holder(host, sender) {
+    if let Some(plugin) = chat_gates::holder(host, sender).await {
         host.log(Level::Debug, &format!("TabascoUI: the chat message of {nick} is left to {plugin}"));
         return false;
     }
@@ -61,6 +60,7 @@ mod tests {
     use crate::driver::host::{ChatMode, IpcReply, Level};
     use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::client_model::Packet;
     use crate::testing::scenario::Stack;
 
@@ -86,7 +86,7 @@ mod tests {
     }
 
     fn say(stack: &mut Stack, nick: &str, text: &str) -> bool {
-        message(&stack.state, &mut stack.host, FakeHost::uuid_of(nick), nick, text, false)
+        block_on(message(&stack.state, &mut stack.host, FakeHost::uuid_of(nick), nick, text, false))
     }
 
     #[test]
@@ -110,7 +110,7 @@ mod tests {
         let alfa = stack.host.join("Alfa");
         stack.calm();
         let state = stack.state.clone();
-        assert!(!message(&state, &mut stack.host, alfa, "Alfa", "hello", true));
+        assert!(!block_on(message(&state, &mut stack.host, alfa, "Alfa", "hello", true)));
         assert_eq!(chat_of(&stack.host, alfa), Vec::<String>::new());
         // With chat off nothing is formatted and nothing is asked.
         let mut off = plugin("[features]\nchat = false\n");

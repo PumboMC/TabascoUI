@@ -3,8 +3,6 @@
 //! `data/players.json` and lasts across restarts; the choice of another
 //! player needs `tabasco:toggle.others`.
 
-use std::cell::RefCell;
-
 use pumbo_common::command::Sub;
 use pumbo_common::rich::Text;
 use pumbo_common::style;
@@ -14,7 +12,7 @@ use tabasco_core::api::Kind;
 use super::{Run, Sender, online};
 use crate::driver::files;
 use crate::driver::host::{Host, Level};
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 /// What a player may hide, by its name in the command.
 pub const NAMES: &[(&str, Kind)] = &[("scoreboard", Kind::Scoreboard), ("actionbar", Kind::ActionBar)];
@@ -32,7 +30,7 @@ pub fn sub() -> Sub<Run> {
 /// Hides or shows `args[0]` for the sender, or for the player `args[1]`, and
 /// keeps the choice. The reply, and whether it is a message to the player
 /// about his own screen.
-pub fn reply(sender: &Sender, state: &RefCell<State>, host: &mut impl Host, args: &[String]) -> (Text, bool) {
+pub fn reply(sender: &Sender, state: &Shared, host: &mut impl Host, args: &[String]) -> (Text, bool) {
     let lang = sender.lang;
     let error = |key: &str, args: &Args| (style::error(lang, key, args), false);
     let what = args.first().map_or("", String::as_str);
@@ -74,6 +72,7 @@ mod tests {
     use crate::driver::commands::{self, Sender};
     use crate::driver::lifecycle;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::scenario::Stack;
 
     /// What a player has by default: `/ui` and his own toggle.
@@ -100,7 +99,7 @@ mod tests {
         let player = Some(FakeHost::uuid_of(nick));
         let sender = Sender { lang: &lang, console: false, allowed: &allowed, dir, player };
         let args: Vec<String> = words.split_whitespace().map(String::from).collect();
-        commands::run(&args, &sender, &stack.state, &mut stack.host).plain()
+        block_on(commands::run(&args, &sender, &stack.state, &mut stack.host)).plain()
     }
 
     #[test]

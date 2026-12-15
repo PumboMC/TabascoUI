@@ -3,10 +3,9 @@
 //! sidebar slot of the client, and for each line a team `tb_l<n>` whose prefix
 //! is the text and whose one member is the entry `§<n>`, with the score
 //! `15 - n`. A new connection gets an empty board, and the core builds the
-//! scoreboard of a player who comes back from nothing. A changed text updates
-//! the team of its line; the server forgets the members of a team on an
-//! update, so the entry joins it again, through the one way a member
-//! joins a team.
+//! scoreboard of a player who comes back from nothing. A changed text: the
+//! entry joins the team of its line again, through the one way a member
+//! joins a team, and the team gets the text with an update.
 
 use pumbo_common::id::Uuid;
 use pumbo_text::NamedColor;
@@ -38,11 +37,10 @@ pub fn set_line(
     let look = TeamLook { prefix: text, suffix: empty, color: NamedColor::White };
     if new {
         host.team_create(&board, &team, &look);
-        adds.add(host, viewer, player, &team, &entry);
+    }
+    adds.join(host, (viewer, player), &team, std::slice::from_ref(&entry), &look);
+    if new {
         host.score_set(&board, &entry, objective, 15 - i32::from(n));
-    } else {
-        host.team_update(&board, &team, &look);
-        adds.add(host, viewer, player, &team, &entry);
     }
 }
 

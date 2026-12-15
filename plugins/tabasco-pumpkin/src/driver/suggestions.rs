@@ -6,7 +6,6 @@
 //! one player per run, timed. While chat or the highlight of mentions is off
 //! nothing goes; what a client has stays until it leaves.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -16,7 +15,7 @@ use tabasco_core::api::{Edition, PlayerEvent};
 use tabasco_core::modules::chat::Mentions;
 
 use super::host::{Host, Level};
-use super::state::{State, with};
+use super::state::{Shared, State, with};
 use super::waiting::SLOW_US;
 
 /// The lists of the players and what changes them.
@@ -90,10 +89,10 @@ fn next(s: &mut State) -> Option<(Uuid, String, Vec<String>)> {
 
 /// From the tick task, as its last call when no stale entries were removed:
 /// the list of one player whose list changed.
-pub fn run(state: &RefCell<State>, host: &mut impl Host) {
+pub async fn run(state: &Shared, host: &mut impl Host) {
     let Some(Some((viewer, nick, list))) = with(state, host, next) else { return };
     let start = host.now_us();
-    host.chat_suggestions_waiting(viewer, &list);
+    host.chat_suggestions_waiting(viewer, &list).await;
     let took = host.now_us().saturating_sub(start);
     host.log(Level::Debug, &format!("TabascoUI: suggested {} nicks to {nick} in {took} µs", list.len()));
     if took > SLOW_US {
@@ -109,8 +108,8 @@ pub fn run(state: &RefCell<State>, host: &mut impl Host) {
 mod tests {
     use tabasco_core::api::config::Candidate;
 
-    use super::*;
     use crate::driver::host::Level;
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
     use crate::testing::client_model::Packet;
     use crate::testing::scenario::Stack;

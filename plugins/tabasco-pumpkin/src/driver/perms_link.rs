@@ -47,15 +47,15 @@ fn answer(reply: &IpcReply) -> Answer<'_> {
 
 impl PermsLink {
     /// From the tick task.
-    pub fn check(&mut self, host: &mut impl Host, now_ms: u64) {
+    pub async fn check(&mut self, host: &mut impl Host, now_ms: u64) {
         let next = *self.next_ms.get_or_insert(now_ms + FIRST_MS);
         if now_ms >= next && matches!(self.seen, Seen::NotYet | Seen::Missing) {
-            self.hello(host, now_ms);
+            self.hello(host, now_ms).await;
         }
     }
 
-    fn hello(&mut self, host: &mut impl Host, now_ms: u64) {
-        let reply = host.ipc(perms::PLUGIN, &perms::hello());
+    async fn hello(&mut self, host: &mut impl Host, now_ms: u64) {
+        let reply = host.ipc(perms::PLUGIN, &perms::hello()).await;
         if reply == IpcReply::Failed(perms::BUSY.into()) {
             self.next_ms = Some(now_ms + BUSY_MS);
             return;
@@ -91,7 +91,7 @@ impl PermsLink {
 
     /// The answers to `keys` of one player in one `fill`, or `None` when
     /// PumboPerms does not answer them (missing, gone or another protocol).
-    pub fn fill(
+    pub async fn fill(
         &mut self,
         host: &mut impl Host,
         now_ms: u64,
@@ -100,12 +100,12 @@ impl PermsLink {
         keys: &[String],
     ) -> Option<Vec<ValueReply>> {
         if self.seen == Seen::NotYet {
-            self.hello(host, now_ms);
+            self.hello(host, now_ms).await;
         }
         if !matches!(self.seen, Seen::Ready { .. }) {
             return None;
         }
-        let reply = host.ipc(perms::PLUGIN, &perms::fill(&player.to_string(), world, keys));
+        let reply = host.ipc(perms::PLUGIN, &perms::fill(&player.to_string(), world, keys)).await;
         match perms::fill_answer(answer(&reply), keys) {
             Filled::Replies(replies) => Some(replies),
             Filled::Missing => {
@@ -121,6 +121,7 @@ impl PermsLink {
 mod tests {
     use super::*;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::fake_perms::{FakePerms, PermsMode};
 
     fn keys() -> Vec<String> {
@@ -146,7 +147,7 @@ mod tests {
     fn hello_is_asked_before_the_first_fill() {
         let (mut host, alfa) = alfa(Some(FakePerms::default()));
         let mut link = PermsLink::default();
-        let got = link.fill(&mut host, 0, alfa, "world", &keys());
+        let got = block_on(link.fill(&mut host, 0, alfa, "world", &keys()));
         assert_eq!(got, Some(vec![ValueReply::Value("&c[Admin]".into()), ValueReply::Value("100".into())]));
         let perms = host.perms.as_ref().expect("loaded");
         assert_eq!((perms.hellos, perms.fills.len()), (1, 1));
@@ -158,8 +159,8 @@ mod tests {
         let (mut host, alfa) = alfa(Some(FakePerms { protocol: 2, ..FakePerms::default() }));
         let mut link = PermsLink::default();
         for now in [1_000, 20_000, 40_000] {
-            link.check(&mut host, now);
-            assert_eq!(link.fill(&mut host, now, alfa, "world", &keys()), None, "the keys go elsewhere");
+            block_on(link.check(&mut host, now));
+            assert_eq!(block_on(link.fill(&mut host, now, alfa, "world", &keys())), None, "the keys go elsewhere");
         }
         assert_eq!(lines(&host, Level::Warn, "PumboPerms answers in another way (protocol 2)"), 1, "{:?}", host.log);
         assert_eq!(host.perms.as_ref().map(|p| p.fills.len()), Some(0));
@@ -169,10 +170,10 @@ mod tests {
     fn passive_pumboperms_writes_one_line() {
         let (mut host, alfa) = alfa(Some(FakePerms { passive: true, ..FakePerms::default() }));
         let mut link = PermsLink::default();
-        link.check(&mut host, 0);
+        block_on(link.check(&mut host, 0));
         for now in [1_000, 11_000, 21_000] {
-            link.check(&mut host, now);
-            link.fill(&mut host, now, alfa, "world", &keys());
+            block_on(link.check(&mut host, now));
+            block_on(link.fill(&mut host, now, alfa, "world", &keys()));
         }
         assert_eq!(lines(&host, Level::Info, "it answers from what the proxy decides"), 1, "{:?}", host.log);
         assert_eq!(link.seen, Seen::Ready { version: "1.0.2".into(), passive: true });
@@ -182,14 +183,14 @@ mod tests {
     fn missing_pumboperms_is_asked_again_later() {
         let (mut host, alfa) = alfa(None);
         let mut link = PermsLink::default();
-        link.check(&mut host, 0);
-        link.check(&mut host, 1_000);
+        block_on(link.check(&mut host, 0));
+        block_on(link.check(&mut host, 1_000));
         assert_eq!(link.seen, Seen::Missing);
-        assert_eq!(link.fill(&mut host, 2_000, alfa, "world", &keys()), None);
+        assert_eq!(block_on(link.fill(&mut host, 2_000, alfa, "world", &keys())), None);
         host.perms = Some(FakePerms::default());
-        link.check(&mut host, 10_999);
+        block_on(link.check(&mut host, 10_999));
         assert_eq!(host.perms.as_ref().map(|p| p.hellos), Some(0), "not before 10 s");
-        link.check(&mut host, 11_000);
+        block_on(link.check(&mut host, 11_000));
         assert!(matches!(link.seen, Seen::Ready { .. }), "{:?}", link.seen);
     }
 
@@ -197,17 +198,17 @@ mod tests {
     fn busy_pumboperms_is_not_treated_as_missing() {
         let (mut host, alfa) = alfa(Some(FakePerms::default()));
         let mut link = PermsLink::default();
-        link.check(&mut host, 0);
-        link.check(&mut host, 1_000);
+        block_on(link.check(&mut host, 0));
+        block_on(link.check(&mut host, 1_000));
         if let Some(perms) = host.perms.as_mut() {
             perms.mode = PermsMode::Busy;
         }
-        assert_eq!(link.fill(&mut host, 2_000, alfa, "world", &keys()), Some(vec![ValueReply::Later; 2]));
+        assert_eq!(block_on(link.fill(&mut host, 2_000, alfa, "world", &keys())), Some(vec![ValueReply::Later; 2]));
         assert!(matches!(link.seen, Seen::Ready { .. }), "{:?}", link.seen);
         if let Some(perms) = host.perms.as_mut() {
             perms.mode = PermsMode::Gone;
         }
-        assert_eq!(link.fill(&mut host, 3_000, alfa, "world", &keys()), None);
+        assert_eq!(block_on(link.fill(&mut host, 3_000, alfa, "world", &keys())), None);
         assert_eq!(link.seen, Seen::Missing);
     }
 }

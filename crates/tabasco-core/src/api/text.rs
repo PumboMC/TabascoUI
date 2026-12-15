@@ -1,10 +1,9 @@
 //! Text that a vanilla client always takes.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use pumbo_text::Component;
 
@@ -47,13 +46,16 @@ type Plain = BuildHasherDefault<DefaultHasher>;
 /// Texts made lately, by the markup they came from, in two generations: a
 /// text asked for again while its generation lasts stays, the rest goes with
 /// the older generation.
-#[derive(Default)]
 struct Known {
     young: HashMap<String, Text, Plain>,
     old: HashMap<String, Text, Plain>,
 }
 
 impl Known {
+    const fn new() -> Known {
+        Known { young: HashMap::with_hasher(Plain::new()), old: HashMap::with_hasher(Plain::new()) }
+    }
+
     fn get(&mut self, markup: &str) -> Option<Text> {
         if let Some(text) = self.young.get(markup) {
             return Some(text.clone());
@@ -71,8 +73,24 @@ impl Known {
     }
 }
 
+/// One store for the whole plugin: a `static`, as on wasm32-wasip3 every
+/// call into the plugin starts with thread-locals of its own. Its lock is
+/// only tried, never waited for: a text made while it is taken is parsed.
+#[cfg(not(test))]
+static KNOWN: Mutex<Known> = Mutex::new(Known::new());
+
+// Tests run in parallel threads: each one keeps its own store.
+#[cfg(test)]
 thread_local! {
-    static KNOWN: RefCell<Known> = RefCell::new(Known::default());
+    static KNOWN: Mutex<Known> = const { Mutex::new(Known::new()) };
+}
+
+/// Runs `f` on the known texts (in a test, those of its thread); `None` when taken.
+fn known<R>(f: impl FnOnce(&mut Known) -> R) -> Option<R> {
+    #[cfg(not(test))]
+    return KNOWN.try_lock().ok().map(|mut known| f(&mut known));
+    #[cfg(test)]
+    KNOWN.with(|known| known.try_lock().ok().map(|mut known| f(&mut known)))
 }
 
 impl Text {
@@ -80,11 +98,11 @@ impl Text {
         if markup.len() > rules::MAX_BYTES {
             return Err(TextError::TooLong(markup.len()));
         }
-        if let Some(text) = KNOWN.with_borrow_mut(|known| known.get(markup)) {
+        if let Some(text) = known(|known| known.get(markup)).flatten() {
             return Ok(text);
         }
         let text = Text::parse(markup)?;
-        KNOWN.with_borrow_mut(|known| known.put(markup.to_string(), text.clone()));
+        known(|known| known.put(markup.to_string(), text.clone()));
         Ok(text)
     }
 
@@ -162,7 +180,7 @@ mod tests {
         for i in 0..5 * GENERATION {
             let _ = Text::new(&format!("<red>{i}"));
         }
-        let held = KNOWN.with_borrow(|known| known.young.len() + known.old.len());
+        let held = known(|known| known.young.len() + known.old.len()).unwrap_or_default();
         assert!(held <= 2 * GENERATION, "{held}");
     }
 }

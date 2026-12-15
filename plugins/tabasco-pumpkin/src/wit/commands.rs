@@ -1,7 +1,7 @@
 //! `/tabasco` and its short names: registration with Pumpkin and the
 //! reply. What a command does is decided in `driver::commands`.
 
-use std::cell::RefCell;
+use std::path::Path;
 
 use pumbo_common::rich::{Click, Segment, Text};
 use pumbo_common::text::{Color, Named};
@@ -15,10 +15,9 @@ use pumpkin_plugin_api::text::TextComponent;
 use pumpkin_plugin_api::{Context, Server};
 use tabasco_core::config::types::COMMAND;
 
-use super::host_wit::WitHost;
+use super::host_wit::{WitHost, uuid};
 use super::plugin::STATE;
 use crate::driver::commands::{self, Slot};
-use crate::driver::state::State;
 
 /// The node of both commands, and the node of `/ui toggle`: every player
 /// has them, since every player may hide a part of his own screen.
@@ -52,7 +51,7 @@ const CHAT: [(&str, &str, bool); 4] = [
 /// executor, so Pumpkin checks the node for every name. The short names are
 /// the ones the start read (`commands.aliases`). `dir` is the data folder of
 /// the plugin.
-pub fn register(context: &Context, dir: &str) {
+pub async fn register(context: &Context, dir: &str) {
     // A second registration of the node (after `plugin unload` and `plugin
     // load`) is an error in Pumpkin; the node is there either way.
     let everyone = [(NODE, "/tabasco and its short names"), (TOGGLE, "/tabasco toggle")]
@@ -68,7 +67,7 @@ pub fn register(context: &Context, dir: &str) {
             children: vec![],
         });
     }
-    let aliases = STATE.with(|state| state.try_borrow().map(|s| s.aliases.clone()).unwrap_or_default());
+    let aliases = STATE.try_lock().map(|s| s.aliases.clone()).unwrap_or_default();
     for name in std::iter::once(COMMAND.to_string()).chain(aliases) {
         // A literal for every subcommand and its short names, the words it
         // takes below it, then `help` and a greedy fallback for anything else.
@@ -81,7 +80,7 @@ pub fn register(context: &Context, dir: &str) {
         }
         let help = CommandNode::literal("help").execute(Pt { path: vec![Word::Fixed("help")], dir: dir.into() });
         command = command.then(help).then(greedy(&[], dir));
-        context.register_command(command.execute(Pt { path: Vec::new(), dir: dir.into() }), NODE);
+        context.register_command(command.execute(Pt { path: Vec::new(), dir: dir.into() }), NODE.into()).await;
     }
 }
 
@@ -138,7 +137,7 @@ struct Pt {
 }
 
 impl CommandHandler for Pt {
-    fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+    async fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
         // The words of the path, split at the player argument: a selector of
         // several players runs the command once for each, the words after the
         // player kept the same.
@@ -160,14 +159,23 @@ impl CommandHandler for Pt {
                 },
             }
         }
+        // The nodes are asked before the command runs: a permission check
+        // waits for the server, the command decides without waiting.
+        let held = held(&sender).await;
+        let allowed = |node: &str| held.contains(&node);
+        let lang = commands::language(&STATE);
+        let player = sender.as_player().map(|p| uuid(&p));
+        let dir = Path::new(&self.dir);
+        let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
+        let host = &mut WitHost::new(&server);
         match players {
-            None => self.say(&sender, &server, |who, state, host| commands::run(&before, who, state, host)),
-            Some(list) if list.is_empty() => self.say(&sender, &server, |who, _, _| commands::nobody(who)),
+            None => say(&sender, &commands::run(&before, &who, &STATE, host).await),
+            Some(list) if list.is_empty() => say(&sender, &commands::nobody(&who)),
             Some(list) => {
                 for nick in list {
                     let words: Vec<String> =
                         before.iter().chain(std::iter::once(&nick)).chain(&after).cloned().collect();
-                    self.say(&sender, &server, |who, state, host| commands::run(&words, who, state, host));
+                    say(&sender, &commands::run(&words, &who, &STATE, host).await);
                 }
             }
         }
@@ -175,27 +183,24 @@ impl CommandHandler for Pt {
     }
 }
 
-impl Pt {
-    /// Builds the sender, runs `reply` and sends its text to the player or console.
-    fn say(
-        &self,
-        sender: &CommandSender,
-        server: &Server,
-        reply: impl FnOnce(&commands::Sender, &RefCell<State>, &mut WitHost) -> Text,
-    ) {
-        let allowed = |node: &str| sender.has_permission(server, node);
-        let dir = std::path::Path::new(&self.dir);
-        let player = sender.as_player().map(|p| super::host_wit::uuid(&p));
-        let text = STATE.with(|state| {
-            let lang = commands::language(state);
-            let who = commands::Sender { lang: &lang, console: !sender.is_player(), allowed: &allowed, dir, player };
-            reply(&who, state, &mut WitHost::new(server))
-        });
-        if !text.is_empty() {
-            match sender.as_player() {
-                Some(player) => player.send_system_message(component(&text), false),
-                None => sender.send_message(TextComponent::text(&text.plain())),
-            }
+/// The nodes of the command `sender` has: every node a subcommand or the
+/// help asks for is one of them.
+async fn held(sender: &CommandSender) -> Vec<&'static str> {
+    let mut held = Vec::new();
+    for node in [NODE, TOGGLE].into_iter().chain(ADMIN).chain(OWNER) {
+        if sender.has_permission(node.into()).await {
+            held.push(node);
+        }
+    }
+    held
+}
+
+/// Sends `text` to the player or the console.
+fn say(sender: &CommandSender, text: &Text) {
+    if !text.is_empty() {
+        match sender.as_player() {
+            Some(player) => player.send_system_message(component(text), false),
+            None => sender.send_message(TextComponent::text(&text.plain())),
         }
     }
 }

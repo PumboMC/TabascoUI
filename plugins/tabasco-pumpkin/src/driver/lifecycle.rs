@@ -3,7 +3,6 @@
 //! again; an unload takes off what costs one call per player (header,
 //! scoreboard, names) and leaves the name tag teams, which would cost a call per pair.
 
-use std::cell::RefCell;
 use std::path::Path;
 
 use tabasco_core::api::PlayerEvent;
@@ -12,11 +11,11 @@ use super::commands::toggle;
 use super::files::{self, SHIPPED};
 use super::host::{Board, Host, Level};
 use super::own::Own;
-use super::state::{State, with};
+use super::state::{Shared, State, with};
 use super::{apply, players, pump};
 
 /// The start: the state for this Pumpkin, the files, then the players online.
-pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
+pub fn start(state: &Shared, host: &mut impl Host, dir: &Path) {
     let version = host.version();
     let loaded_ms = host.now_us() / 1_000;
     let (speed, max_players) = (host.speed(), host.max_players());
@@ -45,7 +44,7 @@ pub fn start(state: &RefCell<State>, host: &mut impl Host, dir: &Path) {
 /// Players online already (`plugin load` on a running server): each one
 /// joins, and the teams of TabascoUI on its scoreboard become teams the
 /// mirror knows by name, so the first operation on them is an update.
-pub fn adopt(state: &RefCell<State>, host: &mut impl Host) {
+pub fn adopt(state: &Shared, host: &mut impl Host) {
     let online: Vec<_> = host
         .players()
         .into_iter()
@@ -78,7 +77,7 @@ pub fn adopt(state: &RefCell<State>, host: &mut impl Host) {
 }
 
 /// The unload: one round of calls per player.
-pub fn stop(state: &RefCell<State>, host: &mut impl Host) {
+pub fn stop(state: &Shared, host: &mut impl Host) {
     let calls = with(state, host, |s| {
         let ops = s.core.unload();
         players::resolve(s.core.roster(), ops)

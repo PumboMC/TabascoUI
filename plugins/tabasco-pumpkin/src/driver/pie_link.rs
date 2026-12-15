@@ -48,22 +48,22 @@ pub struct PieLink {
 
 impl PieLink {
     /// From the tick task.
-    pub fn check(&mut self, host: &mut impl Host, now_ms: u64) {
+    pub async fn check(&mut self, host: &mut impl Host, now_ms: u64) {
         let next = *self.next_ms.get_or_insert(now_ms + FIRST_MS);
         if now_ms >= next && matches!(self.seen, Seen::NotYet | Seen::Missing) {
-            self.ping(host, now_ms);
+            self.ping(host, now_ms).await;
         }
         if matches!(self.seen, Seen::Ready(_)) && now_ms >= self.register_ms {
-            self.register(host, now_ms);
+            self.register(host, now_ms).await;
         }
     }
 
     /// `register_expansion` of `tabasco`, never cached: PumpkinPIE asks
     /// for every value, so other plugins show the current one.
-    fn register(&mut self, host: &mut impl Host, now_ms: u64) {
+    async fn register(&mut self, host: &mut impl Host, now_ms: u64) {
         self.register_ms = now_ms + REGISTER_MS;
         let message = json!({ "op": "register_expansion", "namespace": own::NAMESPACE, "placeholders": own::NAMES, "cache": { "kind": "never" } });
-        let reply: Value = match host.ipc(pie::PROVIDER, message.to_string().as_bytes()) {
+        let reply: Value = match host.ipc(pie::PROVIDER, message.to_string().as_bytes()).await {
             IpcReply::Missing => {
                 self.seen = Seen::Missing;
                 self.next_ms = Some(now_ms + ABSENT_MS);
@@ -89,8 +89,8 @@ impl PieLink {
         }
     }
 
-    fn ping(&mut self, host: &mut impl Host, now_ms: u64) {
-        let reply = match host.ipc(pie::PROVIDER, &pie::ping()) {
+    async fn ping(&mut self, host: &mut impl Host, now_ms: u64) {
+        let reply = match host.ipc(pie::PROVIDER, &pie::ping()).await {
             IpcReply::Bytes(bytes) => pie::heard(Some(&bytes)),
             IpcReply::Missing | IpcReply::Failed(_) => Heard::Nothing,
         };
@@ -127,9 +127,9 @@ impl PieLink {
     }
 
     /// The answers to `questions`, in their order.
-    pub fn fetch(&mut self, host: &mut impl Host, now_ms: u64, questions: &[&Question]) -> Vec<ValueReply> {
+    pub async fn fetch(&mut self, host: &mut impl Host, now_ms: u64, questions: &[&Question]) -> Vec<ValueReply> {
         if self.seen == Seen::NotYet {
-            self.ping(host, now_ms);
+            self.ping(host, now_ms).await;
         }
         if !matches!(self.seen, Seen::Ready(_)) {
             // Only a placeholder written in a text makes the missing PumpkinPIE news.
@@ -152,7 +152,7 @@ impl PieLink {
         }
         let (message, sent) = pie::batch(&lines);
         let texts: Vec<&str> = sent.iter().filter_map(|i| lines.get(*i)).map(|l| l.text.as_str()).collect();
-        let answers = match host.ipc(pie::PROVIDER, &message) {
+        let answers = match host.ipc(pie::PROVIDER, &message).await {
             IpcReply::Missing => {
                 self.seen = Seen::Missing;
                 self.next_ms = Some(now_ms + ABSENT_MS);
@@ -186,6 +186,7 @@ mod tests {
     use crate::driver::host::Level;
     use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::fake_pie::{FakePie, PieMode};
     use crate::testing::scenario::Stack;
 
@@ -294,7 +295,8 @@ mod tests {
         let lang = crate::driver::lang("en");
         for _ in 0..3 {
             let args = ["Alfa".to_string(), "%player_health%".to_string()];
-            let reply = crate::driver::commands::parse::reply(&lang, &stack.state, &mut stack.host, None, &args);
+            let reply =
+                block_on(crate::driver::commands::parse::reply(&lang, &stack.state, &mut stack.host, None, &args));
             assert!(reply.plain().contains("Nobody answers"), "{}", reply.plain());
         }
         let seen = watch(&mut stack, 40, |s| s.host.client(alfa).footer.plain_text());

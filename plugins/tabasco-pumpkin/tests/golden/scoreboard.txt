@@ -4,46 +4,54 @@ Alfa: create tb_sb "My server"
 Alfa: sidebar shows tb_sb
 Alfa: create tb_l0 "Rank: [Admin] " with []
 Alfa: §0 joins tb_l0
+Alfa: update tb_l0 "Rank: [Admin] "
 Alfa: §0 scores 15 on tb_sb
 Alfa: create tb_l1 "" with []
 Alfa: §1 joins tb_l1
+Alfa: update tb_l1 ""
 Alfa: §1 scores 14 on tb_sb
 Alfa: create tb_l2 "Online: 1" with []
 Alfa: §2 joins tb_l2
+Alfa: update tb_l2 "Online: 1"
 Alfa: §2 scores 13 on tb_sb
 Alfa: create tb_l3 "Ping: 0 ms" with []
 Alfa: §3 joins tb_l3
+Alfa: update tb_l3 "Ping: 0 ms"
 Alfa: §3 scores 12 on tb_sb
 Beta: create tb_sb "My server"
 Beta: sidebar shows tb_sb
 Beta: create tb_l0 "Rank: [VIP] " with []
 Beta: §0 joins tb_l0
+Beta: update tb_l0 "Rank: [VIP] "
 Beta: §0 scores 15 on tb_sb
 Beta: create tb_l1 "" with []
 Beta: §1 joins tb_l1
+Beta: update tb_l1 ""
 Beta: §1 scores 14 on tb_sb
 Beta: create tb_l2 "Online: 2" with []
 Beta: §2 joins tb_l2
+Beta: update tb_l2 "Online: 2"
 Beta: §2 scores 13 on tb_sb
 Beta: create tb_l3 "Ping: 0 ms" with []
 Beta: §3 joins tb_l3
+Beta: update tb_l3 "Ping: 0 ms"
 Beta: §3 scores 12 on tb_sb
-Alfa: update tb_l2 "Online: 2"
 Alfa: §2 joins tb_l2
+Alfa: update tb_l2 "Online: 2"
 ## a new rank for Alfa
-Alfa: update tb_l0 "Rank: [Mod] "
 Alfa: §0 joins tb_l0
+Alfa: update tb_l0 "Rank: [Mod] "
 ## /ui reload with a new title and two lines
 Alfa: title of tb_sb "Lobby"
-Alfa: update tb_l1 "See you"
 Alfa: §1 joins tb_l1
+Alfa: update tb_l1 "See you"
 Alfa: §2 leaves tb_sb
 Alfa: remove tb_l2
 Alfa: §3 leaves tb_sb
 Alfa: remove tb_l3
 Beta: title of tb_sb "Lobby"
-Beta: update tb_l1 "See you"
 Beta: §1 joins tb_l1
+Beta: update tb_l1 "See you"
 Beta: §2 leaves tb_sb
 Beta: remove tb_l2
 Beta: §3 leaves tb_sb
@@ -53,7 +61,9 @@ Alfa: create tb_sb "Lobby"
 Alfa: sidebar shows tb_sb
 Alfa: create tb_l0 "Rank: [Mod] " with []
 Alfa: §0 joins tb_l0
+Alfa: update tb_l0 "Rank: [Mod] "
 Alfa: §0 scores 15 on tb_sb
 Alfa: create tb_l1 "See you" with []
 Alfa: §1 joins tb_l1
+Alfa: update tb_l1 "See you"
 Alfa: §1 scores 14 on tb_sb

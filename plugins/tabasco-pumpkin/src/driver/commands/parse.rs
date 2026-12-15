@@ -3,8 +3,6 @@
 //! A player who asks gets the text as its own system message, so its colors,
 //! font, clicks and hovers are the ones a player would get.
 
-use std::cell::RefCell;
-
 use pumbo_common::command::Sub;
 use pumbo_common::id::Uuid;
 use pumbo_common::lang::Lang;
@@ -16,7 +14,7 @@ use tabasco_core::template::parse_command::parse_plan;
 use super::{Run, online};
 use crate::driver::host::Host;
 use crate::driver::source;
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("parse", "parse", Run::Parse)
@@ -26,7 +24,7 @@ pub fn sub() -> Sub<Run> {
 }
 
 /// `sender` is the player who asked, `None` for the console.
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: Option<Uuid>, args: &[String]) -> Text {
+pub async fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, sender: Option<Uuid>, args: &[String]) -> Text {
     let name = args.first().map_or("", String::as_str);
     let text = args.get(1..).unwrap_or_default().join(" ");
     let not_found = || style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name)));
@@ -45,7 +43,8 @@ pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, sender: 
         Some(Err(why)) => return style::error(lang, "parse-bad", &Args::new().arg(why)),
         Some(Ok(asked)) => asked,
     };
-    let replies = source::fetch(host, &mut links, host.now_us() / 1_000, &questions);
+    let now = host.now_us() / 1_000;
+    let replies = source::fetch(host, &mut links, now, &questions).await;
     // Animations show their frame of the moment of the command.
     let reported = with(state, host, |s| {
         s.links = links;
@@ -75,7 +74,9 @@ mod tests {
     use tabasco_core::api::config::Candidate;
 
     use super::*;
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::fake_pie::FakePie;
     use crate::testing::scenario::Stack;
 
@@ -97,7 +98,7 @@ mod tests {
 
     fn parse(stack: &mut Stack, sender: Option<Uuid>, line: &str) -> String {
         let args: Vec<String> = line.split_whitespace().map(String::from).collect();
-        reply(&crate::driver::lang("en"), &stack.state, &mut stack.host, sender, &args).plain()
+        block_on(reply(&crate::driver::lang("en"), &stack.state, &mut stack.host, sender, &args)).plain()
     }
 
     #[test]

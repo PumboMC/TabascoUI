@@ -8,14 +8,12 @@
 //! key on. A run of the tick task makes at most one waiting call, as its last
 //! call: a removal, or else the nicks of chat (`suggestions`).
 
-use std::cell::RefCell;
-
 use pumbo_common::id::Uuid;
 use serde_json::Value;
 
 use super::host::{Edition, Host, Level};
 use super::quirks::STALE_ENTRIES;
-use super::state::{State, with};
+use super::state::{Shared, State, with};
 use super::suggestions;
 
 /// A removal waits this long after the world change.
@@ -42,7 +40,7 @@ fn enabled(s: &State) -> bool {
 }
 
 /// A player went from `from` to `to`: the players of `from` stay in its list.
-pub fn travelled(state: &RefCell<State>, host: &mut impl Host, viewer: Uuid, from: &str, to: &str) {
+pub fn travelled(state: &Shared, host: &mut impl Host, viewer: Uuid, from: &str, to: &str) {
     if with(state, host, |s| enabled(s)) != Some(true) {
         return;
     }
@@ -59,14 +57,14 @@ pub fn travelled(state: &RefCell<State>, host: &mut impl Host, viewer: Uuid, fro
 
 /// From the tick task, as its last call: one removal whose time has come,
 /// or else the list of nicks of one player.
-pub fn run(state: &RefCell<State>, host: &mut impl Host) {
-    if !forget(state, host) {
-        suggestions::run(state, host);
+pub async fn run(state: &Shared, host: &mut impl Host) {
+    if !forget(state, host).await {
+        suggestions::run(state, host).await;
     }
 }
 
 /// One removal whose time has come; false when no call was made.
-fn forget(state: &RefCell<State>, host: &mut impl Host) -> bool {
+async fn forget(state: &Shared, host: &mut impl Host) -> bool {
     let now = host.now_us();
     let next = with(state, host, |s| {
         let at = s.waiting.iter().position(|f| f.due_us <= now)?;
@@ -84,7 +82,7 @@ fn forget(state: &RefCell<State>, host: &mut impl Host) -> bool {
         return false;
     }
     let start = host.now_us();
-    host.forget_entries_waiting(forget.viewer, &entries);
+    host.forget_entries_waiting(forget.viewer, &entries).await;
     let took = host.now_us().saturating_sub(start);
     let line = format!("TabascoUI: removed {} stale entries for {} in {took} µs", entries.len(), forget.nick);
     host.log(Level::Debug, &line);
@@ -105,6 +103,7 @@ mod tests {
 
     use super::*;
     use crate::driver::files::SHIPPED;
+    use crate::driver::state::State;
     use crate::testing::client_model::Packet;
     use crate::testing::scenario::Stack;
 
@@ -126,7 +125,7 @@ mod tests {
         let shipped = SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").map(|(_, text)| *text);
         assert!(shipped.is_some_and(|t| t.contains("clean-stale-entries = false")), "{shipped:?}");
         assert!(!tabasco_core::modules::tablist::TablistConfig::default().clean_stale_entries);
-        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let files = SHIPPED.iter().map(|(n, t)| (n.to_string(), t.to_string()));
         state.borrow_mut().core.commit(Candidate::from_texts(files)).expect("the shipped files");
         assert!(!enabled(&state.borrow()));

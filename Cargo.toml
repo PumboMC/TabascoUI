@@ -23,6 +23,9 @@ unreachable = "deny"
 todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
+# The state lives in a static behind a lock that is only tried; held across an
+# `.await`, it would refuse every call that comes in during the wait.
+await_holding_lock = "deny"
 
 [workspace.dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

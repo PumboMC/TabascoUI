@@ -11,7 +11,6 @@
 //! shipped texts take the players online and the ping from here, so they work
 //! without PumpkinPIE.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
@@ -20,7 +19,7 @@ use tabasco_core::api::{PlayerEvent, ValueReply};
 use tabasco_core::values::portion::namespace;
 
 use super::host::{Host, Level};
-use super::state::{State, with};
+use super::state::{Shared, with};
 
 /// The namespace of the own placeholders and their names.
 pub const NAMESPACE: &str = "tabasco";
@@ -108,7 +107,7 @@ pub fn duration(ms: u64) -> String {
 /// From the tick task: the speed at every run, the health of the players
 /// texts asked about when the last reading is a second old, and the memory
 /// of the machine when a text asked for it and the last reading is a minute old.
-pub fn check(state: &RefCell<State>, host: &mut impl Host) {
+pub fn check(state: &Shared, host: &mut impl Host) {
     let now_ms = host.now_us() / 1_000;
     let speed = host.speed();
     let due = with(state, host, |s| {
@@ -134,7 +133,7 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
 }
 
 /// Reads the health of `players`; the first reading and a slow one go to the log.
-fn read_health(state: &RefCell<State>, host: &mut impl Host, now_ms: u64, players: Vec<Uuid>) {
+fn read_health(state: &Shared, host: &mut impl Host, now_ms: u64, players: Vec<Uuid>) {
     let start = host.now_us();
     let read: Vec<(Uuid, Option<f32>)> = players.into_iter().map(|player| (player, host.health(player))).collect();
     let took = host.now_us().saturating_sub(start);
@@ -235,6 +234,7 @@ mod tests {
     use tabasco_core::api::{Edition, GameMode, Player};
 
     use super::*;
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
     use crate::testing::client_model::ClientModel;
     use crate::testing::fake_perms::FakePerms;

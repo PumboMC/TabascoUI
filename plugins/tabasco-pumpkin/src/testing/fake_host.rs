@@ -277,12 +277,12 @@ impl HostBase for FakeHost {
         self.player(player).map(|p| p.health)
     }
 
-    fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
+    async fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
         self.permission_checks += 1;
         self.player(player).is_some_and(|p| p.permissions.iter().any(|n| n == node))
     }
 
-    fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
+    async fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
         if let Some(reply) = self.others.get(to) {
             self.others_got.push((to.to_string(), message.to_vec()));
             return reply.clone();
@@ -326,7 +326,7 @@ impl HostChat for FakeHost {
         self.send(player, Packet::SystemChat { text: text.component().clone() });
     }
 
-    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
+    async fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
         self.suggest_waiting(player, entries);
     }
 }

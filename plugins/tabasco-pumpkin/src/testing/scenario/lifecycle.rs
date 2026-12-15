@@ -19,7 +19,7 @@ impl Stack {
     pub fn restart(&mut self) {
         self.stop();
         let core = Core::new(Caps::pumpkin(), vec![Box::new(Probe::default())]);
-        if let Ok(mut state) = self.state.try_borrow_mut() {
+        if let Ok(mut state) = self.state.try_lock() {
             *state = State { core, ..State::default() };
         }
         lifecycle::adopt(&self.state, &mut self.host);

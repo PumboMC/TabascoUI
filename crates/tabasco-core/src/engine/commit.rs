@@ -63,8 +63,7 @@ impl Core {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
-    use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
 
     use proptest::prelude::*;
     use schemars::JsonSchema;
@@ -84,7 +83,7 @@ mod tests {
     /// A module with one file of header lines, all of them templates.
     #[derive(Debug, Default)]
     struct Lines {
-        configured: Rc<RefCell<Option<LinesConfig>>>,
+        configured: Arc<Mutex<Option<LinesConfig>>>,
     }
 
     impl Module for Lines {
@@ -107,12 +106,12 @@ mod tests {
         fn handle(&mut self, message: &ModuleIn, _: &mut Vec<ModuleOut>) {
             if let ModuleIn::Configure(section) = message {
                 let read = read_tree::<LinesConfig>("lines.toml", section);
-                *self.configured.borrow_mut() = Some(read.map(|(c, _)| c).unwrap_or_default());
+                *self.configured.lock().unwrap() = Some(read.map(|(c, _)| c).unwrap_or_default());
             }
         }
     }
 
-    fn core() -> (Core, Rc<RefCell<Option<LinesConfig>>>) {
+    fn core() -> (Core, Arc<Mutex<Option<LinesConfig>>>) {
         let lines = Lines::default();
         let configured = lines.configured.clone();
         (Core::new(Caps::pumpkin(), vec![Box::new(lines)]), configured)
@@ -134,11 +133,11 @@ mod tests {
         let (mut core, configured) = core();
         core.commit(candidate(&[("config.toml", "language = \"pl\"\n"), ("lines.toml", "header = [\"&6Hi\"]\n")]))
             .expect("a good candidate");
-        let before = configured.borrow().clone();
+        let before = configured.lock().unwrap().clone();
         let bad = candidate(&[("config.toml", "language = \"en\"\n"), ("lines.toml", "header = [\"%x_y@lobby%\"]\n")]);
         assert_eq!(errors(core.commit(bad)).len(), 1);
         assert_eq!(core.settings().language, "pl");
-        assert_eq!(*configured.borrow(), before);
+        assert_eq!(*configured.lock().unwrap(), before);
     }
 
     #[test]
@@ -149,7 +148,7 @@ mod tests {
             problems.iter().map(|p| (p.file.as_str(), p.key.as_str())).collect::<Vec<_>>(),
             [("lines.toml", "header[1]")]
         );
-        assert_eq!(*configured.borrow(), None);
+        assert_eq!(*configured.lock().unwrap(), None);
     }
 
     #[test]
@@ -173,7 +172,7 @@ mod tests {
         let warning = summary.warnings.first().expect("a warning");
         assert_eq!((warning.file.as_str(), warning.key.as_str()), ("lines.toml", "header[1]"));
         assert!(warning.message.contains("open_file"), "{}", warning.message);
-        assert!(configured.borrow().is_some());
+        assert!(configured.lock().unwrap().is_some());
     }
 
     #[test]
@@ -244,7 +243,7 @@ mod tests {
             let (mut core, configured) = core();
             let text = format!("header = {header}\n{extra}");
             let result = core.commit(candidate(&[("lines.toml", &text)]));
-            let applied = configured.borrow().clone();
+            let applied = configured.lock().unwrap().clone();
             match result {
                 Ok(_) => {
                     let (wanted, _) = read_tree::<LinesConfig>("lines.toml", &crate::config::format::parse(&text).expect("a tree"))

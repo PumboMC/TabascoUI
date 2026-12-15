@@ -4,7 +4,6 @@
 //! sends it in the configuration phase by itself; the plugin calls nothing
 //! for it.
 
-use std::cell::RefCell;
 use std::path::Path;
 
 use pumbo_common::command::Sub;
@@ -18,14 +17,14 @@ use tabasco_core::pack;
 use super::Run;
 use crate::driver::files;
 use crate::driver::host::{Host, Level};
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("pack", "pack", Run::Pack).description("pack-description").details("pack-details")
 }
 
 /// Builds and writes the pack; the reply names the first problem, the log all of them.
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, dir: &Path) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, dir: &Path) -> Text {
     let error = |key: &str, why: String| style::error(lang, key, &Args::new().arg(style::value(why)));
     let images = match files::images(dir) {
         Ok(images) if images.is_empty() => return style::error(lang, "pack-none", &Args::new()),
@@ -89,6 +88,7 @@ mod tests {
 
     use crate::driver::commands::{self, Sender};
     use crate::driver::{files, lifecycle};
+    use crate::testing::block_on;
     use crate::testing::scenario::Stack;
 
     const URL: &str = "https://example.com/packs/tabasco.zip";
@@ -124,7 +124,7 @@ mod tests {
         let lang = crate::driver::lang("en");
         let allowed = |_: &str| true;
         let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir, player: None };
-        let reply = commands::run(&["pack".to_string()], &sender, &stack.state, &mut stack.host);
+        let reply = block_on(commands::run(&["pack".to_string()], &sender, &stack.state, &mut stack.host));
         reply.plain().lines().map(String::from).collect()
     }
 
@@ -211,7 +211,7 @@ mod tests {
         let lang = crate::driver::lang("en");
         let allowed = |_: &str| true;
         let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir: &dir, player: None };
-        commands::run(&["reload".to_string()], &sender, &stack.state, &mut stack.host);
+        block_on(commands::run(&["reload".to_string()], &sender, &stack.state, &mut stack.host));
         stack.calm();
         assert_eq!(stack.host.client(alfa).header.plain_text(), "\u{E000}\u{E001}");
         run(&mut stack, &dir);

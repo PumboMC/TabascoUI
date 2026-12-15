@@ -104,7 +104,7 @@ impl HostTab for FakeHost {
         self.send_to_world(player, Packet::InfoLatency { player, ms });
     }
 
-    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
+    async fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
         self.forget_waiting(player, entries);
     }
 }

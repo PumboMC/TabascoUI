@@ -44,7 +44,7 @@ pub struct Tablist {
     shared: RefCell<BTreeMap<SlotId, Option<Text>>>,
     /// The first slot of every section joined, for the test of the shared ones.
     #[cfg(test)]
-    joins: std::rc::Rc<RefCell<Vec<SlotId>>>,
+    joins: std::sync::Arc<std::sync::Mutex<Vec<SlotId>>>,
     /// The design shown, for everyone or for a viewer; `None` is the header
     /// and footer of the file.
     chosen: BTreeMap<Scope, Option<usize>>,
@@ -316,7 +316,7 @@ impl Tablist {
 
     fn join(&self, lines: usize, base: SlotId, viewer: Option<PlayerId>) -> Option<Text> {
         #[cfg(test)]
-        self.joins.borrow_mut().push(base);
+        self.joins.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(base);
         let mut markup = Vec::with_capacity(lines);
         for i in 0..lines {
             let slot = slot(i, base);
@@ -510,7 +510,7 @@ mod tests {
     #[test]
     fn shared_part_of_the_header_is_joined_once_per_change() {
         // The header is the same for everyone, the footer shows a value of each player.
-        let joins = std::rc::Rc::new(RefCell::new(Vec::new()));
+        let joins = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let tablist = Tablist { joins: joins.clone(), ..Tablist::default() };
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(tablist)]);
         let file =
@@ -528,14 +528,14 @@ mod tests {
             core.serve(u32::MAX)
         };
         every(&mut core, 0);
-        joins.borrow_mut().clear();
+        joins.lock().unwrap().clear();
         // Every value changes: one header for all, a footer for each.
         let ops = every(&mut core, 60_000);
         let got = headers(&core, &ops);
         assert_eq!(got.len(), nicks.len(), "{ops:?}");
         assert!(got.values().all(|h| *h == ("Online 60000".to_string(), "Ping 60000".to_string())), "{got:?}");
-        let header_joins = joins.borrow().iter().filter(|base| **base == 0).count();
-        assert_eq!(header_joins, 1, "{:?}", joins.borrow());
+        let header_joins = joins.lock().unwrap().iter().filter(|base| **base == 0).count();
+        assert_eq!(header_joins, 1, "{:?}", joins.lock().unwrap());
     }
 
     #[test]

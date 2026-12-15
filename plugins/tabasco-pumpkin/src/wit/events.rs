@@ -3,8 +3,8 @@
 //! event is cancelled, so the server waits for it (`driver::chat`).
 
 use pumpkin_plugin_api::events::{
-    EventData, EventHandler, EventPriority, PlayerChangedWorldEvent, PlayerChatEvent, PlayerJoinEvent,
-    PlayerLeaveEvent, PlayerRespawnEvent,
+    EventHandler, EventPriority, EventRef, PlayerChangedWorldEvent, PlayerChatEvent, PlayerJoinEvent, PlayerLeaveEvent,
+    PlayerRespawnEvent,
 };
 use pumpkin_plugin_api::{Context, Server};
 
@@ -12,57 +12,59 @@ use super::host_wit::{WitHost, facts, uuid};
 use super::plugin::STATE;
 use crate::driver::{chat, pump};
 
-pub fn register(context: &Context) -> Result<(), String> {
-    context.register_event_handler::<PlayerJoinEvent, _>(Events, EventPriority::Normal, false)?;
-    context.register_event_handler::<PlayerLeaveEvent, _>(Events, EventPriority::Normal, false)?;
-    context.register_event_handler::<PlayerChangedWorldEvent, _>(Events, EventPriority::Normal, false)?;
-    context.register_event_handler::<PlayerRespawnEvent, _>(Events, EventPriority::Normal, false)?;
-    context.register_event_handler::<PlayerChatEvent, _>(Events, EventPriority::Normal, true)?;
-    Ok(())
+pub fn register(context: &Context) {
+    context.register_event_handler::<PlayerJoinEvent, _>(Events, EventPriority::Normal, false);
+    context.register_event_handler::<PlayerLeaveEvent, _>(Events, EventPriority::Normal, false);
+    context.register_event_handler::<PlayerChangedWorldEvent, _>(Events, EventPriority::Normal, false);
+    context.register_event_handler::<PlayerRespawnEvent, _>(Events, EventPriority::Normal, false);
+    context.register_event_handler::<PlayerChatEvent, _>(Events, EventPriority::Normal, true);
 }
 
 struct Events;
 
 impl EventHandler<PlayerJoinEvent> for Events {
-    fn handle(&self, server: Server, e: EventData<PlayerJoinEvent>) -> EventData<PlayerJoinEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let Ok(e) = event.get() else { return };
         let facts = facts(&e.player);
-        STATE.with(|state| pump::joined(state, &mut WitHost::new(&server), &facts));
-        e
+        pump::joined(&STATE, &mut WitHost::new(&server), &facts).await;
     }
 }
 
 impl EventHandler<PlayerLeaveEvent> for Events {
-    fn handle(&self, server: Server, e: EventData<PlayerLeaveEvent>) -> EventData<PlayerLeaveEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerLeaveEvent>) {
+        let Ok(e) = event.get() else { return };
         let (id, name) = (uuid(&e.player), e.player.get_name());
-        STATE.with(|state| pump::left(state, &mut WitHost::new(&server), id, &name));
-        e
+        pump::left(&STATE, &mut WitHost::new(&server), id, &name).await;
     }
 }
 
 impl EventHandler<PlayerChangedWorldEvent> for Events {
-    fn handle(&self, server: Server, e: EventData<PlayerChangedWorldEvent>) -> EventData<PlayerChangedWorldEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerChangedWorldEvent>) {
+        let Ok(e) = event.get() else { return };
         let (id, name, to) = (uuid(&e.player), e.player.get_name(), e.to_world.get_dimension());
-        STATE.with(|state| pump::changed_world(state, &mut WitHost::new(&server), id, &name, &to));
-        e
+        pump::changed_world(&STATE, &mut WitHost::new(&server), id, &name, &to).await;
     }
 }
 
 impl EventHandler<PlayerRespawnEvent> for Events {
-    fn handle(&self, server: Server, e: EventData<PlayerRespawnEvent>) -> EventData<PlayerRespawnEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerRespawnEvent>) {
+        let Ok(e) = event.get() else { return };
         let (id, name) = (uuid(&e.player), e.player.get_name());
         let (from, to) = (e.previous_world.get_dimension(), e.respawned_world.get_dimension());
-        STATE.with(|state| pump::respawned(state, &mut WitHost::new(&server), id, &name, &from, &to));
-        e
+        pump::respawned(&STATE, &mut WitHost::new(&server), id, &name, &from, &to).await;
     }
 }
 
 impl EventHandler<PlayerChatEvent> for Events {
-    fn handle(&self, server: Server, mut e: EventData<PlayerChatEvent>) -> EventData<PlayerChatEvent> {
-        let (id, name, cancelled) = (uuid(&e.player), e.player.get_name(), e.cancelled);
+    /// The answer waits for the gates of other plugins (`driver::chat_gates`),
+    /// so the cancel comes after an `.await`; the event lives until the
+    /// handler returns.
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerChatEvent>) {
+        let Ok(e) = event.get() else { return };
+        let (id, name) = (uuid(&e.player), e.player.get_name());
         let host = &mut WitHost::new(&server);
-        if STATE.with(|state| chat::message(state, host, id, &name, &e.message, cancelled)) {
-            e.cancelled = true;
+        if chat::message(&STATE, host, id, &name, &e.message, e.cancelled).await {
+            let _ = event.update(|e| e.cancelled = true);
         }
-        e
     }
 }

@@ -1,8 +1,6 @@
 //! `/ui resync <player>`: the client of a player gets everything again, after
 //! another plugin reset its scoreboard, for instance.
 
-use std::cell::RefCell;
-
 use pumbo_common::command::Sub;
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::Text;
@@ -11,7 +9,7 @@ use pumbo_common::text::Args;
 
 use super::{Run, online};
 use crate::driver::host::{Board, Host};
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 use crate::driver::{apply, players};
 
 pub fn sub() -> Sub<Run> {
@@ -20,7 +18,7 @@ pub fn sub() -> Sub<Run> {
 
 /// Closes now what the client should not keep; the next runs of the plugin
 /// send the rest.
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, name: &str) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, name: &str) -> Text {
     let not_found = || style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name)));
     let Some((uuid, nick)) = online(host, name) else { return not_found() };
     let teams: Vec<String> =

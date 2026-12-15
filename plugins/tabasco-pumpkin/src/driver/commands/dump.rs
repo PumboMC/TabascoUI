@@ -1,7 +1,5 @@
 //! `/ui dump <player>`: what a player holds, next to the server.
 
-use std::cell::RefCell;
-
 use pumbo_common::command::Sub;
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Line, Segment, Text};
@@ -11,7 +9,7 @@ use pumbo_common::text::{Args, Style};
 use super::{Run, look, online};
 use crate::driver::dump::compare;
 use crate::driver::host::Host;
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("dump", "dump", Run::Dump).usage("<player>", 1).description("dump-description").details("dump-details")
@@ -21,7 +19,7 @@ fn list(items: &[String]) -> String {
     if items.is_empty() { "-".into() } else { items.join(", ") }
 }
 
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host, name: &str) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host, name: &str) -> Text {
     let Some((uuid, nick)) = online(host, name) else {
         return style::error(lang, "command-player-not-found", &Args::new().arg(style::value(name)));
     };

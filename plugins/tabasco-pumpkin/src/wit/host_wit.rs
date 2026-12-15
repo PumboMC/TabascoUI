@@ -121,12 +121,15 @@ impl HostBase for WitHost<'_> {
         self.player(player).map(|p| p.get_health())
     }
 
-    fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
-        self.player(player).is_some_and(|p| p.has_permission(node))
+    async fn has_permission(&mut self, player: Uuid, node: &str) -> bool {
+        match self.player(player) {
+            Some(p) => p.has_permission(node.to_string()).await,
+            None => false,
+        }
     }
 
-    fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
-        match ipc::send_ipc_message(to, message) {
+    async fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply {
+        match ipc::send_ipc_message(to.to_string(), message.to_vec()).await {
             Err(()) => IpcReply::Missing,
             Ok(Err(error)) => IpcReply::Failed(error),
             Ok(Ok(bytes)) => IpcReply::Bytes(bytes),
@@ -169,7 +172,7 @@ impl HostTab for WitHost<'_> {
         }
     }
 
-    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
+    async fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]) {
         let players = entries
             .iter()
             .map(|e| {
@@ -178,7 +181,7 @@ impl HostTab for WitHost<'_> {
             })
             .collect();
         if let Some(java) = self.player(player).and_then(|p| p.as_java()) {
-            java.send_packet(&ClientboundPacket::CRemovePlayerInfo(CRemovePlayerInfo { players }));
+            java.send_packet(ClientboundPacket::CRemovePlayerInfo(CRemovePlayerInfo { players })).await;
         }
     }
 }
@@ -199,10 +202,10 @@ impl HostChat for WitHost<'_> {
         }
     }
 
-    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
+    async fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]) {
         if let Some(java) = self.player(player).and_then(|p| p.as_java()) {
             let packet = CCustomChatCompletions { action: COMPLETIONS_SET, entries: entries.to_vec() };
-            java.send_packet(&ClientboundPacket::CCustomChatCompletions(packet));
+            java.send_packet(ClientboundPacket::CCustomChatCompletions(packet)).await;
         }
     }
 }
@@ -242,6 +245,15 @@ impl HostBoards for WitHost<'_> {
     fn team_remove(&mut self, board: &Board, team: &str) {
         if let Some(sb) = self.scoreboard(board) {
             sb.remove_team(team);
+        }
+    }
+
+    fn team_forget(&mut self, board: &Board, team: &str) {
+        // `update-team` builds the team again without its members (0.3.0).
+        if let Some(sb) = self.scoreboard(board)
+            && let Some(settings) = sb.get_team(team)
+        {
+            sb.update_team(team, settings);
         }
     }
 

@@ -13,7 +13,6 @@ pub mod resync;
 pub mod toggle;
 pub mod version;
 
-use std::cell::RefCell;
 use std::path::Path;
 
 use pumbo_common::command::{Commands, Dispatch, Sub, permission};
@@ -26,7 +25,7 @@ use pumbo_common::text::Args;
 use tabasco_core::config::types::COMMAND;
 
 use super::host::Host;
-use super::state::{State, with};
+use super::state::{Shared, with};
 use super::{NAME, PLUGIN};
 
 /// What a subcommand runs.
@@ -128,8 +127,8 @@ fn help(lang: &Lang, tree: &Commands<Run>, sender: &Sender, page: usize, allowed
 
 /// The messages in the language of `config.toml`, with the file of the owner
 /// (`lang/<code>.toml`) of the running configuration over the built-in ones.
-pub fn language(state: &RefCell<State>) -> Lang {
-    let Ok(s) = state.try_borrow() else { return super::lang("en") };
+pub fn language(state: &Shared) -> Lang {
+    let Ok(s) = state.try_lock() else { return super::lang("en") };
     let code = s.core.settings().language.clone();
     super::lang_with(&code, s.core.running().text(&super::lang_file(&code))).0
 }
@@ -157,8 +156,8 @@ pub fn nobody(sender: &Sender) -> Text {
 /// reply: for staff with the `[UI]` tag, for a player who hides or shows
 /// something for himself with a dot (or the server's own `prefix`), for the
 /// console as plain text.
-pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut impl Host) -> Text {
-    let alias = state.try_borrow().ok().and_then(|s| s.aliases.first().cloned());
+pub async fn run(args: &[String], sender: &Sender<'_>, state: &Shared, host: &mut impl Host) -> Text {
+    let alias = state.try_lock().ok().and_then(|s| s.aliases.first().cloned());
     let tree = tree(alias.as_deref());
     let allowed = |node: &str| (sender.allowed)(&pumpkin_node(node));
     let lang = sender.lang;
@@ -174,7 +173,7 @@ pub fn run(args: &[String], sender: &Sender, state: &RefCell<State>, host: &mut 
                 Run::Dump => dump::reply(lang, state, host, player),
                 Run::Resync => resync::reply(lang, state, host, player),
                 Run::Reload => reload::reply(lang, state, host, sender.dir),
-                Run::Parse => parse::reply(lang, state, host, sender.player, args),
+                Run::Parse => parse::reply(lang, state, host, sender.player, args).await,
                 Run::Toggle => return dressed(sender, toggle::reply(sender, state, host, args)),
                 Run::Cpu => cpu::reply(lang, state, host),
                 Run::Pack => pack::reply(lang, state, host, sender.dir),
@@ -216,17 +215,18 @@ fn by_line(reply: Text, dress: impl Fn(Text) -> Text) -> Text {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
 
     use tabasco_core::api::config::Candidate;
 
     use super::*;
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::scenario::Stack;
 
     #[test]
     fn reply_is_in_the_language_of_the_config() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         assert_eq!(language(&state).get("parse-answered"), "Every placeholder has an answer.");
         let config = Candidate::from_texts([("config.toml".to_string(), "language = \"pl\"\n".to_string())]);
         state.borrow_mut().core.commit(config).expect("configured");
@@ -258,7 +258,7 @@ mod tests {
             player: nick.map(FakeHost::uuid_of),
         };
         let args: Vec<String> = words.split_whitespace().map(String::from).collect();
-        run(&args, &sender, &stack.state, &mut stack.host).plain()
+        block_on(run(&args, &sender, &stack.state, &mut stack.host)).plain()
     }
 
     fn edit(dir: &Path, from: &str, to: &str) {

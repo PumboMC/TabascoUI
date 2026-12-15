@@ -3,6 +3,11 @@
 //! else; the fake host of the tests implements them with the measured bugs of
 //! Pumpkin. Two calls wait for a client, and say so in their names:
 //! `forget_entries_waiting` and `chat_suggestions_waiting`.
+//!
+//! The calls that are async in the plugin API 0.2 are async here too: a
+//! permission check, a message to another plugin and the two packets. While
+//! one of them waits, Pumpkin can run another call of the plugin (another
+//! plugin asks it something), so the driver never holds its state across one.
 
 use pumbo_common::id::Uuid;
 use pumbo_text::NamedColor;
@@ -81,6 +86,7 @@ pub enum Level {
 }
 
 /// Time, players, permissions, other plugins and the log.
+#[allow(async_fn_in_trait, reason = "the futures of the plugin API are not Send either")]
 pub trait HostBase {
     fn now_us(&self) -> u64;
     /// The Pumpkin version, `0.2.1+26.3-26.51`.
@@ -99,12 +105,13 @@ pub trait HostBase {
     fn max_players(&self) -> u32;
     /// The health of a player in half hearts; `None` for a player who is gone.
     fn health(&self, player: Uuid) -> Option<f32>;
-    fn has_permission(&mut self, player: Uuid, node: &str) -> bool;
-    fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply;
+    async fn has_permission(&mut self, player: Uuid, node: &str) -> bool;
+    async fn ipc(&mut self, to: &str, message: &[u8]) -> IpcReply;
     fn log(&mut self, level: Level, line: &str);
 }
 
 /// The player list.
+#[allow(async_fn_in_trait, reason = "the futures of the plugin API are not Send either")]
 pub trait HostTab {
     fn header_footer(&mut self, player: Uuid, header: &Text, footer: &Text);
     /// The name of the entry of `player`, for every player of the world;
@@ -113,9 +120,10 @@ pub trait HostTab {
     fn tab_order(&mut self, player: Uuid, order: i32);
     fn tab_latency(&mut self, player: Uuid, ms: i32);
     /// Removes `entries` from the list of `player`. A call that waits for
-    /// the client (`send-packet`): a client that stopped reading holds it,
-    /// and every plugin with it, for about 50 s.
-    fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]);
+    /// the client (`send-packet`) on Pumpkin 0.2.x: a client that stopped
+    /// reading holds it, and every plugin with it, for about 50 s. Pumpkin
+    /// 0.3.0 only queues the packet.
+    async fn forget_entries_waiting(&mut self, player: Uuid, entries: &[Uuid]);
 }
 
 /// Teams, objectives and scores.
@@ -124,6 +132,9 @@ pub trait HostBoards {
     fn team_update(&mut self, board: &Board, team: &str, look: &TeamLook);
     fn team_add(&mut self, board: &Board, team: &str, entry: &str);
     fn team_remove(&mut self, board: &Board, team: &str);
+    /// The team keeps its look and the server forgets its members; the
+    /// client keeps them (an update with what the server has).
+    fn team_forget(&mut self, board: &Board, team: &str);
     fn team_of(&self, board: &Board, entry: &str) -> Option<String>;
     fn teams(&self, board: &Board) -> Vec<String>;
     /// The dimensions of every world: each one has a board.
@@ -138,6 +149,7 @@ pub trait HostBoards {
 }
 
 /// Lines for one player.
+#[allow(async_fn_in_trait, reason = "the futures of the plugin API are not Send either")]
 pub trait HostChat {
     /// The line above the hotbar; the client shows it for 3 s.
     fn action_bar(&mut self, player: Uuid, text: &Text);
@@ -145,7 +157,7 @@ pub trait HostChat {
     /// What the chat box of `player` offers as he types, in place of what it
     /// offered before. A call that waits for the client (`send-packet`), like
     /// `forget_entries_waiting`.
-    fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]);
+    async fn chat_suggestions_waiting(&mut self, player: Uuid, entries: &[String]);
 }
 
 /// The whole host.

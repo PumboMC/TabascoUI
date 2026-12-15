@@ -386,10 +386,9 @@ pub fn reload(dir: &Path, shipped: &[(&str, &str)], core: &mut Core) -> Result<(
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
     use std::fs;
     use std::path::PathBuf;
-    use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
 
     use serde_json::Value;
     use tabasco_core::api::{Caps, Module, ModuleIn, ModuleOut};
@@ -409,7 +408,7 @@ mod tests {
     #[derive(Debug)]
     struct Recorder {
         file: &'static str,
-        got: Rc<RefCell<Option<Value>>>,
+        got: Arc<Mutex<Option<Value>>>,
     }
 
     impl Module for Recorder {
@@ -421,12 +420,12 @@ mod tests {
             if let ModuleIn::Configure(section) = message
                 && !section.is_null()
             {
-                *self.got.borrow_mut() = Some(section.clone());
+                *self.got.lock().unwrap() = Some(section.clone());
             }
         }
     }
 
-    type Got = Rc<RefCell<Option<Value>>>;
+    type Got = Arc<Mutex<Option<Value>>>;
 
     fn core() -> (Core, Got, Got) {
         let (lines, other): (Got, Got) = Default::default();
@@ -511,8 +510,8 @@ mod tests {
         let (mut again, lines, other) = core();
         let log = start(&dir, SHIPPED, &mut again);
         assert_eq!(again.settings().language, "pl", "{log:?}");
-        assert_eq!(*lines.borrow(), Some(serde_json::json!({ "a": 2 })));
-        assert!(other.borrow().is_some());
+        assert_eq!(*lines.lock().unwrap(), Some(serde_json::json!({ "a": 2 })));
+        assert!(other.lock().unwrap().is_some());
         assert!(log.iter().any(|(_, line)| line.contains("lines.toml, line 1")), "{log:?}");
         assert!(log.iter().any(|(_, line)| line.contains("config.last-good")), "{log:?}");
     }
@@ -526,8 +525,8 @@ mod tests {
         let (mut core, lines, other) = core();
         let log = start(&dir, SHIPPED, &mut core);
         assert_eq!(core.settings().language, "pl");
-        assert_eq!(*lines.borrow(), None, "{log:?}");
-        assert_eq!(*other.borrow(), Some(serde_json::json!({ "b": 2 })));
+        assert_eq!(*lines.lock().unwrap(), None, "{log:?}");
+        assert_eq!(*other.lock().unwrap(), Some(serde_json::json!({ "b": 2 })));
         assert!(log.iter().any(|(_, line)| line.contains("lines.toml") && line.contains("off")), "{log:?}");
     }
 

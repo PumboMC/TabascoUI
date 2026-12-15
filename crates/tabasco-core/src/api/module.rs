@@ -20,7 +20,8 @@ pub const PLAY: u64 = 0;
 /// Every animation shows its rest text.
 pub const STILL: u64 = u64::MAX;
 
-pub trait Module: Debug {
+/// `Send`: the state of the plugin lives in a `static` on Pumpkin 0.3.0.
+pub trait Module: Debug + Send {
     /// The file of the module next to `config.toml` (`tablist.toml`); its tree
     /// comes in [`ModuleIn::Configure`].
     fn file(&self) -> Option<&'static str> {

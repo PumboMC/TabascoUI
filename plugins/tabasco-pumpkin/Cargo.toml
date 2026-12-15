@@ -28,10 +28,12 @@ proptest.workspace = true
 
 # The plugin API only exists inside the WebAssembly component; natively the
 # crate builds without it, so the driver is tested with `cargo test`.
+# Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4), plugin API 0.2. A file only loads
+# on the release whose API it was built against, so the version is exact (the
+# build metadata is not part of the requirement). build.sh refuses a file
+# built against another API.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-# 0.2.1 in Cargo.lock: Pumpkin 0.2.2 and 0.2.1 load the same file (0.2.2 has
-# no crate of its own). build.sh refuses a file built against another API.
-pumpkin-plugin-api = ">=0.2.0, <0.2.2"
+pumpkin-plugin-api = "=0.3.0"
 
 [lints]
 workspace = true

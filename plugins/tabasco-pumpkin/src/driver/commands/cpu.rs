@@ -1,7 +1,6 @@
 //! `/ui cpu`: where the time of the plugin goes and what waits, class by
 //! class.
 
-use std::cell::RefCell;
 use std::time::Duration;
 
 use pumbo_common::command::Sub;
@@ -15,7 +14,7 @@ use tabasco_core::view::audience::Item;
 
 use super::{Run, look};
 use crate::driver::host::Host;
-use crate::driver::state::{State, with};
+use crate::driver::state::{Shared, with};
 
 pub fn sub() -> Sub<Run> {
     Sub::new("cpu", "cpu", Run::Cpu).description("cpu-description").details("cpu-details")
@@ -81,7 +80,7 @@ fn table(ui: &ui::Ui, rows: Vec<(String, Line)>) -> Vec<Line> {
     ui.table(&[column(VALUES_AT, 4)], None, cells)
 }
 
-pub fn reply(lang: &Lang, state: &RefCell<State>, host: &mut impl Host) -> Text {
+pub fn reply(lang: &Lang, state: &Shared, host: &mut impl Host) -> Text {
     let now = host.now_us();
     let got = with(state, host, |s| {
         let classes: Vec<(String, Line)> =
@@ -132,6 +131,7 @@ mod tests {
     use pumbo_common::rich::{Line, Text};
 
     use crate::driver::commands::{self, Sender};
+    use crate::testing::block_on;
     use crate::testing::scenario::Stack;
 
     /// `/ui cpu` from the console, as text.
@@ -140,7 +140,7 @@ mod tests {
         let allowed = |_: &str| true;
         let dir = std::env::temp_dir();
         let sender = Sender { lang: &lang, console: true, allowed: &allowed, dir: &dir, player: None };
-        commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host).plain()
+        block_on(commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host)).plain()
     }
 
     /// `/ui cpu` of a player with every node: the panel with its hovers.
@@ -150,7 +150,7 @@ mod tests {
         let dir = std::env::temp_dir();
         let player = Some(crate::testing::FakeHost::uuid_of("Alfa"));
         let sender = Sender { lang: &lang, console: false, allowed: &allowed, dir: &dir, player };
-        commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host)
+        block_on(commands::run(&["cpu".to_string()], &sender, &stack.state, &mut stack.host))
     }
 
     /// `ms` later the core takes in what the handlers queued, without time to send anything.

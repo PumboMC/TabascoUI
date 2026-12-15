@@ -73,20 +73,20 @@ impl Stats {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
 
     use tabasco_core::api::config::Candidate;
 
     use crate::driver::host::HostBase;
     use crate::driver::pump;
-    use crate::driver::state::State;
+    use crate::driver::state::{Shared, State};
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
     use crate::testing::fake_pie::FakePie;
 
     #[test]
     fn phase_times_add_up_to_the_run() {
         // A footer with a value of PumpkinPIE: the tick task asks for it and sends what comes back.
-        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let tablist = "header = [\"Head\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
         let config = "[features]\nnametags = false\nscoreboard = false\n";
         let files = [("tablist.toml", tablist), ("config.toml", config)].map(|(f, t)| (f.to_string(), t.to_string()));
@@ -104,10 +104,10 @@ mod tests {
         // The handler of the join, then the tick task; each run from its first look at the clock to its last.
         let mut runs = 0;
         let before = host.now_us();
-        pump::joined(&state, &mut host, &facts);
+        block_on(pump::joined(&state, &mut host, &facts));
         runs += host.now_us() - before - 2 * host.drift_us;
         let before = host.now_us();
-        pump::tick(&state, &mut host);
+        block_on(pump::tick(&state, &mut host));
         runs += host.now_us() - before - 2 * host.drift_us;
         assert_eq!(host.client(alfa).footer.plain_text(), "Ping 17");
         let stats = state.borrow().stats.clone();

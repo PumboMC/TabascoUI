@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use pumbo_common::rich::{self, Text};
 use tabasco_pumpkin::driver::commands::{self, Sender};
 use tabasco_pumpkin::driver::lifecycle;
-use tabasco_pumpkin::testing::FakeHost;
 use tabasco_pumpkin::testing::scenario::Stack;
+use tabasco_pumpkin::testing::{FakeHost, block_on};
 
 /// A name as long as Minecraft allows.
 const LONG: &str = "Maximilian_Kowal";
@@ -88,7 +88,7 @@ fn edit(dir: &Path, name: &str, from: &str, to: &str) {
 fn reload(stack: &mut Stack, dir: &Path) {
     let lang = commands::language(&stack.state);
     let sender = Sender { lang: &lang, console: true, allowed: &|_| true, dir, player: None };
-    commands::run(&["reload".to_string()], &sender, &stack.state, &mut stack.host);
+    block_on(commands::run(&["reload".to_string()], &sender, &stack.state, &mut stack.host));
 }
 
 /// `/ui <words>` of `who` in the language `code`, written under `screen`.
@@ -103,7 +103,7 @@ fn ui(s: &mut Snapshot, stack: &mut Stack, dir: &Path, code: &str, (screen, who,
     let sender =
         Sender { lang: &lang, console: nick.is_none(), allowed: &allowed, dir, player: nick.map(FakeHost::uuid_of) };
     let args: Vec<String> = words.split_whitespace().map(String::from).collect();
-    let reply = commands::run(&args, &sender, &stack.state, &mut stack.host);
+    let reply = block_on(commands::run(&args, &sender, &stack.state, &mut stack.host));
     let command = if nick.is_none() { format!("ui {words}") } else { format!("/ui {words}") };
     s.screen(screen, &format!("{label} ({code})"), command.trim_end());
     if nick.is_none() { s.console(&reply) } else { s.chat(&reply) }

@@ -1,7 +1,7 @@
 //! The state of the driver and the one way into it.
 
-use std::cell::RefCell;
 use std::collections::{BTreeSet, VecDeque};
+use std::sync::{Mutex, MutexGuard, TryLockError};
 
 use tabasco_core::api::PlayerEvent;
 use tabasco_core::engine::Core;
@@ -121,10 +121,45 @@ impl Clock {
     }
 }
 
+/// The state behind a lock that is only tried, never waited for: on
+/// wasm32-wasip3 a wait for a taken lock stops the plugin. The plugin keeps
+/// it in a `static`, since every call into it starts with thread-locals of
+/// its own; a test makes its own.
+#[derive(Debug, Default)]
+pub struct Shared(Mutex<State>);
+
+/// The state, held by one call.
+pub type Held<'a> = MutexGuard<'a, State>;
+
+impl Shared {
+    pub fn new(state: State) -> Shared {
+        Shared(Mutex::new(state))
+    }
+
+    /// The state, unless another call holds it.
+    pub fn try_lock(&self) -> Result<Held<'_>, TryLockError<Held<'_>>> {
+        self.0.try_lock()
+    }
+
+    /// For a test: the state, which nothing else holds then.
+    #[cfg(any(test, feature = "testing"))]
+    #[allow(clippy::expect_used, reason = "a test that takes the state twice is a wrong test")]
+    pub fn borrow(&self) -> Held<'_> {
+        self.0.try_lock().expect("the state is free")
+    }
+
+    /// The same as [`Shared::borrow`].
+    #[cfg(any(test, feature = "testing"))]
+    pub fn borrow_mut(&self) -> Held<'_> {
+        self.borrow()
+    }
+}
+
 /// Runs `f` on the state. An entry that finds it busy gets a line in the log
 /// and nothing done: a panic would stop the plugin until the server restarts.
-pub fn with<R>(state: &RefCell<State>, host: &mut impl HostBase, f: impl FnOnce(&mut State) -> R) -> Option<R> {
-    match state.try_borrow_mut() {
+/// `f` is a plain closure, so the state is never held across an `.await`.
+pub fn with<R>(state: &Shared, host: &mut impl HostBase, f: impl FnOnce(&mut State) -> R) -> Option<R> {
+    match state.try_lock() {
         Ok(mut s) => Some(f(&mut s)),
         Err(_) => {
             host.log(Level::Warn, "TabascoUI is busy, a call into it was refused");

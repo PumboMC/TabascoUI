@@ -3,14 +3,13 @@
 //! call that comes back into the plugin finds it free; a pump that starts
 //! while another runs only leaves its event in the queue.
 
-use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use pumbo_common::id::Uuid;
 use tabasco_core::api::{Edition, GameMode, Player, PlayerEvent, Step};
 
 use super::host::{self, Host, Level, PlayerFacts};
-use super::state::{State, with};
+use super::state::{Shared, with};
 use super::stats::{Lap, Phase};
 use super::{apply, members, own, ping, players, source, waiting};
 
@@ -20,7 +19,7 @@ pub const TICK_BUDGET_US: u32 = 2_000;
 pub const HANDLER_BUDGET_US: u32 = 500;
 
 /// The task that Pumpkin calls once per tick.
-pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
+pub async fn tick(state: &Shared, host: &mut impl Host) {
     let now = host.now_us();
     let Some((run, budget_us)) = with(state, host, |s| (s.clock.tick(now), s.core.settings().tick_budget_us())) else {
         return;
@@ -32,17 +31,17 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
     if !run.go {
         return;
     }
-    source::check(state, host);
+    source::check(state, host).await;
     own::check(state, host);
     lap.split(Phase::Checks, host.now_us());
-    pump_on(state, host, budget_us, true, &mut lap);
+    pump_on(state, host, budget_us, true, &mut lap).await;
     if run.check_roster {
         check_roster(state, host);
         ping::check(state, host);
         members::check(state, host);
     }
     // A call that may wait for a client goes last, one at most.
-    waiting::run(state, host);
+    waiting::run(state, host).await;
     let end = host.now_us();
     lap.split(Phase::Checks, end);
     with(state, host, |s| {
@@ -52,44 +51,44 @@ pub fn tick(state: &RefCell<State>, host: &mut impl Host) {
 }
 
 /// An event from a handler of the server: queued, then a short run.
-pub fn event(state: &RefCell<State>, host: &mut impl Host, event: PlayerEvent) {
+pub async fn event(state: &Shared, host: &mut impl Host, event: PlayerEvent) {
     if with(state, host, |s| s.queue.push_back(event)).is_some() {
-        pump(state, host, HANDLER_BUDGET_US, false);
+        pump(state, host, HANDLER_BUDGET_US, false).await;
     }
 }
 
 /// A player joined the server. His health is read now, so a text with it
 /// shows a value from the first answer instead of waiting for the tick task.
-pub fn joined(state: &RefCell<State>, host: &mut impl Host, facts: &PlayerFacts) {
+pub async fn joined(state: &Shared, host: &mut impl Host, facts: &PlayerFacts) {
     host.log(Level::Debug, &format!("TabascoUI: join {} {}", facts.name, facts.dimension));
     let health = host.health(facts.uuid);
     with(state, host, |s| s.own.felt(facts.uuid, health));
-    event(state, host, PlayerEvent::Join(player(facts)));
+    event(state, host, PlayerEvent::Join(player(facts))).await;
 }
 
 /// A player left the server.
-pub fn left(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str) {
+pub async fn left(state: &Shared, host: &mut impl Host, uuid: Uuid, name: &str) {
     host.log(Level::Debug, &format!("TabascoUI: leave {name}"));
-    event(state, host, PlayerEvent::Leave(uuid));
+    event(state, host, PlayerEvent::Leave(uuid)).await;
 }
 
 /// A player is in another world now (a teleport).
-pub fn changed_world(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, to: &str) {
+pub async fn changed_world(state: &Shared, host: &mut impl Host, uuid: Uuid, name: &str, to: &str) {
     host.log(Level::Debug, &format!("TabascoUI: world {name} {to}"));
     let from =
         with(state, host, |s| s.core.roster().iter().find(|(_, p)| p.uuid == uuid).map(|(_, p)| p.world.clone()));
     if let Some(from) = from.flatten().filter(|from| from != to) {
         waiting::travelled(state, host, uuid, &from, to);
     }
-    event(state, host, PlayerEvent::World { uuid, world: to.into() });
+    event(state, host, PlayerEvent::World { uuid, world: to.into() }).await;
 }
 
 /// A player respawned, in the same world or another one.
-pub fn respawned(state: &RefCell<State>, host: &mut impl Host, uuid: Uuid, name: &str, from: &str, to: &str) {
+pub async fn respawned(state: &Shared, host: &mut impl Host, uuid: Uuid, name: &str, from: &str, to: &str) {
     host.log(Level::Debug, &format!("TabascoUI: respawn {name} {from} -> {to}"));
     if from != to {
         waiting::travelled(state, host, uuid, from, to);
-        event(state, host, PlayerEvent::World { uuid, world: to.into() });
+        event(state, host, PlayerEvent::World { uuid, world: to.into() }).await;
     }
 }
 
@@ -102,9 +101,9 @@ enum Work {
 /// Runs the core until it is idle and the queue is empty, or `budget_us` is
 /// spent. `from_tick` is false in a run from a handler. The run counts for
 /// `/ui cpu`.
-pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool) {
+pub async fn pump(state: &Shared, host: &mut impl Host, budget_us: u32, from_tick: bool) {
     let mut lap = Lap::new(host.now_us());
-    if pump_on(state, host, budget_us, from_tick, &mut lap) {
+    if pump_on(state, host, budget_us, from_tick, &mut lap).await {
         with(state, host, |s| s.stats.add(&lap));
     }
 }
@@ -112,7 +111,7 @@ pub fn pump(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_t
 /// The work of [`pump`], timed on `lap`; false when a pump further up the
 /// stack runs. The operations of a step are carried out after the state is
 /// let go.
-fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_tick: bool, lap: &mut Lap) -> bool {
+async fn pump_on(state: &Shared, host: &mut impl Host, budget_us: u32, from_tick: bool, lap: &mut Lap) -> bool {
     if with(state, host, |s| std::mem::replace(&mut s.running, true)) != Some(false) {
         return false;
     }
@@ -156,7 +155,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
             }
             // The links leave the state for the calls to other plugins.
             Some(Some(Work::Fetch(ticket, questions, mut links))) => {
-                let replies = source::fetch(host, &mut links, at / 1_000, &questions);
+                let replies = source::fetch(host, &mut links, at / 1_000, &questions).await;
                 let took = u32::try_from(lap.split(Phase::Values, host.now_us())).unwrap_or(u32::MAX);
                 let notes = with(state, host, |s| {
                     s.links = links;
@@ -181,7 +180,7 @@ fn pump_on(state: &RefCell<State>, host: &mut impl Host, budget_us: u32, from_ti
 /// Compares the roster with the players of the server and queues the joins
 /// and leaves the server never reported (a leave during a world change fires
 /// no event). Skipped while events still wait.
-fn check_roster(state: &RefCell<State>, host: &mut impl Host) {
+fn check_roster(state: &Shared, host: &mut impl Host) {
     let online = host.players();
     let found = with(state, host, |s| {
         if !s.queue.is_empty() {
@@ -227,13 +226,14 @@ pub fn player(facts: &PlayerFacts) -> Player {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
 
     use tabasco_core::api::PlayerEvent;
 
     use super::*;
     use crate::driver::host::{HostBase, Level, PlayerFacts};
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
+    use crate::testing::block_on;
 
     fn join(host: &FakeHost, name: &str) -> PlayerEvent {
         let uuid = FakeHost::uuid_of(name);
@@ -249,13 +249,13 @@ mod tests {
         })))
     }
 
-    fn players(state: &RefCell<State>) -> usize {
+    fn players(state: &Shared) -> usize {
         state.borrow().core.roster().len()
     }
 
     #[test]
     fn pump_stops_when_the_budget_is_spent() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let host = FakeHost::new();
         for i in 0..40 {
             state.borrow_mut().queue.push_back(join(&host, &format!("P{i}")));
@@ -263,68 +263,68 @@ mod tests {
         // A clock that moves on 100 µs with every look at it.
         let mut slow = FakeHost::new();
         slow.drift_us = 100;
-        pump(&state, &mut slow, TICK_BUDGET_US, true);
+        block_on(pump(&state, &mut slow, TICK_BUDGET_US, true));
         let first = players(&state);
         assert!((1..40).contains(&first), "{first}");
         assert_eq!(state.borrow().queue.len(), 40 - first);
-        pump(&state, &mut slow, TICK_BUDGET_US, true);
+        block_on(pump(&state, &mut slow, TICK_BUDGET_US, true));
         assert!(players(&state) > first);
     }
 
     #[test]
     fn second_pump_only_queues_the_event() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
         // A pump further up the stack is running: a handler only queues.
         state.borrow_mut().running = true;
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
+        block_on(event(&state, &mut host, e));
         assert_eq!(players(&state), 0);
         assert_eq!(state.borrow().queue.len(), 1);
         state.borrow_mut().running = false;
-        pump(&state, &mut host, TICK_BUDGET_US, true);
+        block_on(pump(&state, &mut host, TICK_BUDGET_US, true));
         assert_eq!(players(&state), 1);
     }
 
     #[test]
     fn tick_run_right_after_a_tick_run_is_skipped() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         host.now_us = 10_000;
         state.borrow_mut().queue.push_back(join(&host, "Alfa"));
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         assert_eq!(players(&state), 0);
         host.now_us = 30_000;
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         assert_eq!(players(&state), 1);
     }
 
     #[test]
     fn handler_runs_do_not_count_for_the_skip() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         host.now_us = 20_000;
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
+        block_on(event(&state, &mut host, e));
         assert_eq!(players(&state), 1);
         host.now_us = 25_000;
         state.borrow_mut().queue.push_back(join(&host, "Beta"));
         host.now_us = 30_000;
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         assert_eq!(players(&state), 2);
     }
 
     #[test]
     fn busy_state_refuses_instead_of_panicking() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
         let busy = state.borrow_mut();
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
-        tick(&state, &mut host);
-        pump(&state, &mut host, TICK_BUDGET_US, true);
+        block_on(event(&state, &mut host, e));
+        block_on(tick(&state, &mut host));
+        block_on(pump(&state, &mut host, TICK_BUDGET_US, true));
         drop(busy);
         assert!(host.log.iter().any(|(level, line)| *level == Level::Warn && line.contains("busy")), "{:?}", host.log);
         assert_eq!(state.borrow().queue.len(), 0);
@@ -333,16 +333,16 @@ mod tests {
 
     #[test]
     fn missing_leave_is_found_within_5_s() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
         let alfa = host.join("Alfa");
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
+        block_on(event(&state, &mut host, e));
         host.join("Beta");
         host.leave_during_world_change(alfa);
         while host.now_us < 5_100_000 {
             host.now_us += 50_000;
-            tick(&state, &mut host);
+            block_on(tick(&state, &mut host));
         }
         let names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
         assert_eq!(names, ["Beta"]);
@@ -350,19 +350,19 @@ mod tests {
 
     #[test]
     fn roster_check_touches_only_the_players_it_misses() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
         for name in ["Alfa", "Beta", "Gamma"] {
             host.join(name);
             let e = join(&host, name);
-            event(&state, &mut host, e);
+            block_on(event(&state, &mut host, e));
         }
         // Delta comes and Beta goes without an event.
         host.join("Delta");
         host.leave(FakeHost::uuid_of("Beta"));
         while host.now_us < 5_100_000 {
             host.now_us += 50_000;
-            tick(&state, &mut host);
+            block_on(tick(&state, &mut host));
         }
         let mut names: Vec<String> = state.borrow().core.roster().iter().map(|(_, p)| p.name.clone()).collect();
         names.sort();
@@ -378,7 +378,7 @@ mod tests {
         use tabasco_core::api::config::Candidate;
         use tabasco_core::view::Op;
 
-        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let tablist = "header = [\"Head\"]\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
         let config = "[features]\nnametags = false\nscoreboard = false\n";
         let files = [("tablist.toml", tablist), ("config.toml", config)].map(|(f, t)| (f.to_string(), t.to_string()));
@@ -390,7 +390,7 @@ mod tests {
             let e = join(&host, &name);
             state.borrow_mut().queue.push_back(e);
         }
-        pump(&state, &mut host, u32::MAX, true);
+        block_on(pump(&state, &mut host, u32::MAX, true));
         // A header for everyone, on a server where every look at the clock takes 100 µs: 1 ms holds a few.
         let text = |s: &str| Text::new(s).expect("a text");
         let calls: Vec<(Uuid, Op)> = state
@@ -409,17 +409,17 @@ mod tests {
         let waiting = state.borrow().waiting_ops.len();
         assert!((1..40).contains(&waiting) && shown(&host) + waiting == 40, "{waiting} wait, {} shown", shown(&host));
         // The next run carries out what waits before anything else.
-        pump(&state, &mut host, u32::MAX, true);
+        block_on(pump(&state, &mut host, u32::MAX, true));
         assert_eq!((state.borrow().waiting_ops.len(), shown(&host)), (0, 40));
     }
 
     #[test]
     fn tick_gap_line_names_the_longest_gap() {
-        let state = RefCell::new(State::default());
+        let state = Shared::new(State::default());
         let mut host = FakeHost::new();
         while host.now_us < 10_000_000 {
             host.now_us += if host.now_us == 3_000_000 { 180_000 } else { 50_000 };
-            tick(&state, &mut host);
+            block_on(tick(&state, &mut host));
         }
         let lines: Vec<&str> = host.log.iter().filter(|(l, _)| *l == Level::Debug).map(|(_, s)| s.as_str()).collect();
         assert_eq!(lines, ["tick gap max=180 ms"]);
@@ -443,11 +443,11 @@ mod tests {
                 }
             }
         }
-        let state = RefCell::new(State { core: Core::new(Caps::pumpkin(), vec![Box::new(Hello)]), ..State::default() });
+        let state = Shared::new(State { core: Core::new(Caps::pumpkin(), vec![Box::new(Hello)]), ..State::default() });
         let mut host = FakeHost::new();
         let alfa = host.join("Alfa");
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
+        block_on(event(&state, &mut host, e));
         assert_eq!(host.client(alfa).header.plain_text(), "Hello Alfa");
         assert!(host.client(alfa).broken.is_empty());
     }
@@ -458,7 +458,7 @@ mod tests {
 
         use crate::testing::fake_pie::FakePie;
 
-        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let tablist =
             "header = [\"Online %server_online%\"]\nfooter = [\"Ping %player_ping%\"]\nname = \"\"\nsort-by = \"\"\n";
         let config = "[features]\nnametags = false\nscoreboard = false\nchat = false\n";
@@ -473,9 +473,9 @@ mod tests {
         }
         let alfa = host.join("Alfa");
         let e = join(&host, "Alfa");
-        event(&state, &mut host, e);
+        block_on(event(&state, &mut host, e));
         host.now_us = 50_000;
-        tick(&state, &mut host);
+        block_on(tick(&state, &mut host));
         let batches = host.pie.as_ref().map(|p| p.batches.clone()).unwrap_or_default();
         let lines: Vec<(String, Option<String>)> = batches.into_iter().flatten().collect();
         assert_eq!(
@@ -492,7 +492,7 @@ mod tests {
 
         let mut taken = Vec::new();
         for ms in [2, 10] {
-            let state = RefCell::new(State::default());
+            let state = Shared::new(State::default());
             let config = format!("[performance]\nmax-ms-per-tick = {ms}\n");
             state
                 .borrow_mut()
@@ -506,7 +506,7 @@ mod tests {
             // A clock that moves on 100 µs with every look at it.
             host.drift_us = 100;
             host.now_us = 50_000;
-            tick(&state, &mut host);
+            block_on(tick(&state, &mut host));
             taken.push(players(&state));
         }
         // Every operation looks at the clock too: 10 ms take in more than twice what 2 ms do.
@@ -518,7 +518,7 @@ mod tests {
         use tabasco_core::api::config::Candidate;
 
         let configured = |config: &str| {
-            let state = RefCell::new(State::default());
+            let state = Shared::new(State::default());
             let candidate = Candidate::from_texts([("config.toml".to_string(), config.to_string())]);
             let done = state.borrow_mut().core.commit(candidate).map(|_| ());
             (state, done)
@@ -535,7 +535,7 @@ mod tests {
             // A clock that moves on 100 µs with every look at it.
             host.drift_us = 100;
             host.now_us = 50_000;
-            tick(&state, &mut host);
+            block_on(tick(&state, &mut host));
             taken.push(players(&state));
         }
         // 500 µs take in a fraction of what 10 ms take in (every operation looks at the clock too).

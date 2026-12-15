@@ -170,9 +170,9 @@ impl Nametags {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
     use std::collections::BTreeMap;
-    use std::rc::Rc;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use pumbo_common::id::Uuid;
     use pumbo_text::{Color, NamedColor};
@@ -186,7 +186,7 @@ mod tests {
 
     /// The module, counting the objects it puts.
     #[derive(Debug)]
-    struct Counted(Nametags, Rc<Cell<usize>>);
+    struct Counted(Nametags, Arc<AtomicUsize>);
 
     impl Module for Counted {
         fn file(&self) -> Option<&'static str> {
@@ -201,12 +201,12 @@ mod tests {
             let from = out.len();
             self.0.handle(message, out);
             let puts = out[from..].iter().filter(|o| matches!(o, ModuleOut::Put { .. })).count();
-            self.1.set(self.1.get() + puts);
+            self.1.fetch_add(puts, Ordering::Relaxed);
         }
     }
 
-    fn core(nametags: &str, config: &str) -> (Core, Rc<Cell<usize>>) {
-        let puts = Rc::new(Cell::new(0));
+    fn core(nametags: &str, config: &str) -> (Core, Arc<AtomicUsize>) {
+        let puts = Arc::new(AtomicUsize::new(0));
         let mut core = Core::new(Caps::pumpkin(), vec![Box::new(Counted(Nametags::default(), puts.clone()))]);
         let files = [("nametags.toml", nametags), ("config.toml", config)];
         core.commit(Candidate::from_texts(files.map(|(f, t)| (f.to_string(), t.to_string())))).expect("good files");
@@ -262,12 +262,12 @@ mod tests {
         answer(&mut core, 0, |_, _| Some("a".into()));
         let first = flush(&mut core);
         assert_eq!(first.iter().filter(|op| matches!(op, Op::TeamCreate { .. })).count(), 2_500);
-        puts.set(0);
+        puts.store(0, Ordering::Relaxed);
         // The rank of one player changes; the others answer what they had.
         core.step(1_000, 0, true);
         answer(&mut core, 1_000, |nick, _| Some(if nick == "P7" { "b" } else { "a" }.into()));
         let ops = flush(&mut core);
-        assert_eq!(puts.get(), 1);
+        assert_eq!(puts.load(Ordering::Relaxed), 1);
         assert_eq!(ops.len(), 50, "{ops:?}");
         assert!(
             ops.iter().all(

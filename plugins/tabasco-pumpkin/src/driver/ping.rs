@@ -3,7 +3,6 @@
 //! with its entry (`own_tab_latency`), so the plugin sends it again when the
 //! client would draw other bars.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use pumbo_common::id::Uuid;
@@ -11,7 +10,7 @@ use tabasco_core::api::PlayerEvent;
 
 use super::host::{Edition, Host};
 use super::quirks::OWN_TAB_LATENCY;
-use super::state::{State, with};
+use super::state::{Shared, with};
 
 /// The bars a vanilla client draws for a latency (`PlayerTabOverlay.renderPingIcon`).
 pub fn bars(ms: i32) -> u8 {
@@ -37,7 +36,7 @@ pub fn saw(sent: &mut Sent, event: &PlayerEvent) {
 }
 
 /// One look at the ping of every player, from the tick task.
-pub fn check(state: &RefCell<State>, host: &mut impl Host) {
+pub fn check(state: &Shared, host: &mut impl Host) {
     let sent = with(state, host, |s| {
         let on = s.workarounds.has(&OWN_TAB_LATENCY) && s.core.settings().features.tablist;
         on.then(|| std::mem::take(&mut s.pings))
@@ -67,6 +66,7 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::driver::state::State;
     use crate::testing::FakeHost;
     use crate::testing::client_model::Packet;
 
@@ -77,7 +77,7 @@ mod tests {
 
     #[test]
     fn latency_is_sent_only_when_the_bars_change() {
-        let state = RefCell::new(State::new("0.2.1+26.3-26.51"));
+        let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let mut host = FakeHost::new();
         let (alfa, beta) = (host.join("Alfa"), host.join("Beta"));
         let set = |host: &mut FakeHost, who: Uuid, ms: u32| {

@@ -5,8 +5,6 @@
 //! of TabascoUI (PumpkinPIE asks from inside its own handler) finds the
 //! state free and calls no other plugin back.
 
-use std::cell::RefCell;
-
 use pumbo_common::id::Uuid;
 use serde_json::{Value, json};
 use tabasco_core::api::values::Placeholder;
@@ -16,7 +14,7 @@ use tabasco_core::pie;
 use super::NAME;
 use super::host::HostBase;
 use super::own::{self, Who};
-use super::state::{State, with};
+use super::state::{Shared, with};
 
 /// The protocol of the messages TabascoUI answers.
 pub const PROTOCOL: u64 = 1;
@@ -26,7 +24,7 @@ pub const OPS: &[&str] = &["hello", "actionbar-pause"];
 pub const MAX_PAUSE_S: f64 = 3600.0;
 
 /// The answer to a message of another plugin.
-pub fn handle(state: &RefCell<State>, host: &mut impl HostBase, message: &[u8]) -> Vec<u8> {
+pub fn handle(state: &Shared, host: &mut impl HostBase, message: &[u8]) -> Vec<u8> {
     let request: Value = serde_json::from_slice(message).unwrap_or_default();
     let reply = match request.get("op").and_then(Value::as_str) {
         Some("on_request") => return on_request(state, host, &request),
@@ -42,7 +40,7 @@ pub fn handle(state: &RefCell<State>, host: &mut impl HostBase, message: &[u8]) 
 /// Another plugin shows its own action bar to a player: his action bar of
 /// TabascoUI waits `seconds`. The pause waits in the queue for the next
 /// run like an event of the server.
-fn pause(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> Value {
+fn pause(state: &Shared, host: &mut impl HostBase, request: &Value) -> Value {
     let uuid = request.get("uuid").and_then(Value::as_str).and_then(Uuid::parse);
     let seconds = request.get("seconds").and_then(Value::as_f64).filter(|s| (0.0..=MAX_PAUSE_S).contains(s));
     let ms = seconds.and_then(|s| std::time::Duration::try_from_secs_f64(s).ok()).map(|d| d.as_millis());
@@ -58,7 +56,7 @@ fn pause(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> V
 /// PumpkinPIE asks for `%tabasco_<name>%` for a viewer: the value, or an
 /// empty answer that declines (an unknown name, a viewer who is not online,
 /// the memory before its first reading).
-fn on_request(state: &RefCell<State>, host: &mut impl HostBase, request: &Value) -> Vec<u8> {
+fn on_request(state: &Shared, host: &mut impl HostBase, request: &Value) -> Vec<u8> {
     let field = |key: &str| request.get(key).and_then(Value::as_str);
     if field("namespace") != Some(own::NAMESPACE) {
         return pie::answer(None);

@@ -7,16 +7,25 @@
 //! their team again once nobody else holds them. A few microseconds pass
 //! between the look and the add: a team that takes the player in between is
 //! not seen.
+//!
+//! The members go to the client only. Pumpkin 0.3.0 takes an entry out of
+//! the team the server has it in before every join, with a packet; a team
+//! of a world board moves the entry on every client of the world, also on a
+//! client with a board of its own, and that board stays as it was. So a join
+//! there (of another plugin, or a team of TabascoUI the core names anew)
+//! would send a leave the client refuses. Right after a join the team is
+//! updated, and on 0.3.0 `update-team` makes the server forget the members
+//! (it builds the team again without them): the server holds no entry in a
+//! team of TabascoUI, so no join sends such a leave.
 
-use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use pumbo_common::id::Uuid;
 use tabasco_core::api::PlayerId;
 use tabasco_core::view::mirror::line_of;
 
-use super::host::{Board, Host, Level};
-use super::state::{State, with};
+use super::host::{Board, Host, Level, TeamLook};
+use super::state::{Shared, with};
 
 /// The adds of one run of operations: the worlds are read once, and the
 /// members left out wait for the core.
@@ -28,17 +37,29 @@ pub struct Adds {
 }
 
 impl Adds {
-    /// [`add`] for the scoreboard of `viewer`, whose UUID is `uuid`.
-    pub fn add(&mut self, host: &mut impl Host, viewer: PlayerId, uuid: Uuid, team: &str, member: &str) {
+    /// `members` join `team` on the board of `viewer`, whose UUID is `uuid`
+    /// (each through [`add`]), then the team gets `look` with an update,
+    /// which also makes the server forget them.
+    pub fn join(
+        &mut self,
+        host: &mut impl Host,
+        (viewer, uuid): (PlayerId, Uuid),
+        team: &str,
+        members: &[String],
+        look: &TeamLook,
+    ) {
         let worlds = self.worlds.get_or_insert_with(|| host.worlds());
-        if let Some(other) = add(host, worlds, uuid, team, member) {
-            self.left_out.push((viewer, team.into(), member.into(), other));
+        for member in members {
+            if let Some(other) = add(host, worlds, uuid, team, member) {
+                self.left_out.push((viewer, team.into(), member.clone(), other));
+            }
         }
+        host.team_update(&Board::Player(uuid), team, look);
     }
 
     /// The core learns which members were left out; the log names each one
     /// once, until he is back.
-    pub fn report(self, state: &RefCell<State>, host: &mut impl Host) {
+    pub fn report(self, state: &Shared, host: &mut impl Host) {
         if self.left_out.is_empty() {
             return;
         }
@@ -71,7 +92,7 @@ impl Adds {
 
 /// Adds `member` to `team` on the board of `viewer`, unless a team outside
 /// TabascoUI holds him on that board or on the board of a world; that
-/// team, when one does.
+/// team, when one does. The caller has the server forget him right after.
 pub fn add(host: &mut impl Host, worlds: &[String], viewer: Uuid, team: &str, member: &str) -> Option<String> {
     let boards = std::iter::once(Board::Player(viewer)).chain(worlds.iter().cloned().map(Board::World));
     let other = boards.filter_map(|board| host.team_of(&board, member)).find(|t| !t.starts_with("tb_"));
@@ -83,7 +104,7 @@ pub fn add(host: &mut impl Host, worlds: &[String], viewer: Uuid, team: &str, me
 
 /// Every 5 s from the tick task: members left out join their team again
 /// once no other team holds them.
-pub fn check(state: &RefCell<State>, host: &mut impl Host) {
+pub fn check(state: &Shared, host: &mut impl Host) {
     let left = with(state, host, |s| {
         let roster = s.core.roster();
         let uuid = |viewer| roster.get(viewer).map(|p| p.uuid);
@@ -95,8 +116,13 @@ pub fn check(state: &RefCell<State>, host: &mut impl Host) {
         return;
     }
     let worlds = host.worlds();
-    let back: Vec<_> =
-        left.into_iter().filter(|(_, uuid, team, member)| add(host, &worlds, *uuid, team, member).is_none()).collect();
+    let mut back = Vec::new();
+    for (viewer, uuid, team, member) in left {
+        if add(host, &worlds, uuid, &team, &member).is_none() {
+            host.team_forget(&Board::Player(uuid), &team);
+            back.push((viewer, uuid, team, member));
+        }
+    }
     with(state, host, |s| {
         for (viewer, _, team, member) in back {
             s.core.rejoin(viewer, &team, &member);

@@ -3,7 +3,7 @@
 
 use super::Stack;
 use crate::driver::chat;
-use crate::testing::FakeHost;
+use crate::testing::{FakeHost, block_on};
 
 /// Messages of the random runs: tags, codes, a link, mentions and characters
 /// a vanilla client never sends.
@@ -21,6 +21,6 @@ impl Stack {
         if self.host.player(uuid).is_none() {
             return false;
         }
-        chat::message(&self.state, &mut self.host, uuid, nick, message, false)
+        block_on(chat::message(&self.state, &mut self.host, uuid, nick, message, false))
     }
 }
