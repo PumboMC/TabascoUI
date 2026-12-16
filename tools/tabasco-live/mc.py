@@ -1,4 +1,4 @@
-# A recording Minecraft 26.3 (protocol 777) client for the TabascoUI live
+# A recording Minecraft 26.4 (protocol 778) client for the TabascoUI live
 # checks. Offline mode only. The bot keeps every decoded packet of interest in
 # `bot.log` as (seconds since the start, name, fields), counts the rest by name
 # and keeps a model of what a vanilla client holds, flagging the packets it
@@ -6,8 +6,8 @@
 import asyncio, os, struct, time, uuid, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Packet ids of protocol 777: (phase, direction, id, name) per line.
-TABLE = os.path.join(HERE, 'packets-777.txt')
+# Packet ids of protocol 778: (phase, direction, id, name) per line.
+TABLE = os.path.join(HERE, 'packets-778.txt')
 T0 = time.time()
 
 IDS, NAMES = {}, {}
@@ -235,7 +235,8 @@ def d_login(r):
     out['max_players'], out['view'], out['sim'] = r.vi(), r.vi(), r.vi()
     r.bool(); r.bool(); r.bool()
     out['dim_type'], out['dim'] = r.vi(), r.str()
-    r.fmt('q'); r.u8(); r.fmt('b'); r.bool(); r.bool()
+    # 26.4 sends neither the hashed seed nor the debug flag here.
+    r.u8(); r.fmt('b'); r.bool()
     if r.bool(): r.str(); r.fmt('q')
     r.vi(); r.vi()
     out['online_mode'], out['enforces_secure_chat'] = r.bool(), r.bool()
@@ -430,7 +431,7 @@ class Bot:
 
     async def _run(self):
         self.r, self.w = await asyncio.open_connection('127.0.0.1', self.port)
-        body = vi(0) + vi(777) + st('127.0.0.1') + struct.pack('>H', self.port) + vi(2)
+        body = vi(0) + vi(778) + st('127.0.0.1') + struct.pack('>H', self.port) + vi(2)
         self.w.write(vi(len(body)) + body)
         self.send('hello', st(self.name) + uuid.uuid4().bytes)
         loaded = False
@@ -438,7 +439,7 @@ class Bot:
             pid, r = await self._packet()
             if self.state == 'login':
                 name = NAMES.get(('login', 'clientbound', pid))
-                if name == 'login_compression':
+                if name == 'setup_compression':
                     self.comp = r.vi()
                 elif name == 'login_finished':
                     self.uuid = r.uuid()
@@ -471,6 +472,9 @@ class Bot:
                 self.counts[name] = self.counts.get(name, 0) + 1
                 if name == 'keep_alive': self.send('keep_alive', r.take(8))
                 elif name == 'ping': self.send('pong', r.take(4))
+                # A vanilla client says it has loaded the world again after every
+                # respawn, also one into another world.
+                elif name == 'respawn': loaded = False
                 elif name == 'player_position':
                     tid = r.vi()
                     x, y, z = r.fmt('ddd'); r.take(24)

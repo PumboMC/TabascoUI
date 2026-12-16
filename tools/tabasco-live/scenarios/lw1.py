@@ -93,7 +93,7 @@ async def main():
             else:
                 to = OVERWORLD if world[name] == NETHER else NETHER
                 sent[name] = now()
-                await s.cmd(f'execute in {to} run tp {name} 0.5 120 0.5')
+                await s.cmd(f'execute in {to} run tp {name} 0.5 130 0.5')
                 world[name] = to
                 acts['world'] += 1
             await asyncio.sleep(rng.uniform(0.5, 1.5))
@@ -106,7 +106,7 @@ async def main():
         for name in bots:
             if world[name] == NETHER:
                 sent[name] = now()
-            await s.cmd(f'execute in {OVERWORLD} run tp {name} 0.5 120 0.5')
+            await s.cmd(f'execute in {OVERWORLD} run tp {name} 0.5 130 0.5')
             world[name] = OVERWORLD
             await asyncio.sleep(0.3)
         await asyncio.sleep(6)

@@ -1,32 +1,36 @@
 # Runs Pumpkin for the TabascoUI live checks: one server in its own folder
-# on 127.0.0.1, `pumpkin.toml` written with telemetry off before the first
-# start, the debug lines of plugins on the console, stopped with `stop` (and by
-# PID when that does not end it in 30 s).
+# on 127.0.0.1, `pumpkin.toml` written before the first start with the
+# telemetry on as Pumpkin ships it (off on the runners of GitHub), the debug
+# lines of plugins on the console, stopped with `stop` (and by PID when that
+# does not end it in 30 s).
 #
-#   PUMPKIN_0_2_1=/path/to/pumpkin python3 tools/tabasco-live/scenarios/l1.py 0.2.1 25703 [work dir]
+#   PUMPKIN_0_3_0=/path/to/pumpkin python3 tools/tabasco-live/scenarios/l1.py 0.3.0 25703 [work dir]
 #
-# The Pumpkin binary of a version comes from PUMPKIN_<version> (PUMPKIN_0_2_1,
-# PUMPKIN_0_2_2); the plugin file is dist/TabascoUI-26.3.wasm (build.sh) or
+# The Pumpkin binary of a version comes from PUMPKIN_<version>
+# (PUMPKIN_0_3_0); the plugin file is dist/TabascoUI-26.4.wasm (build.sh) or
 # TABASCO_WASM.
 import asyncio, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 # TABASCO_WASM names another plugin file, an older build for instance.
-PLUGIN = os.environ.get('TABASCO_WASM') or os.path.join(REPO, 'dist', 'TabascoUI-26.3.wasm')
+PLUGIN = os.environ.get('TABASCO_WASM') or os.path.join(REPO, 'dist', 'TabascoUI-26.4.wasm')
 # The version string the server reports.
-VERSIONS = {'0.2.1': '0.2.1+26.3-26.51', '0.2.2': '0.2.2+26.3-26.60'}
+VERSIONS = {'0.3.0': '0.3.0+26.4-26.70'}
 PORTS = range(25701, 25790)
 # Plugin log lines at debug, the rest of the server at info.
-LOG_FILTER = 'info,pumpkin_wasm_host_v0_1=debug'
+LOG_FILTER = 'info,pumpkin_wasm_host=debug'
 # A teleport into another world while Pumpkin 0.2.1 still generates the
 # chunks around the start or around players who just joined can hang it (T7):
 # scenarios join their bots first and teleport after `settle`.
 SETTLE_S = 14
 
 # One seed for every run: with a new world each time, the generation of the
-# nether sometimes hung a teleport there (and with it `stop`).
+# nether sometimes hung a teleport there (and with it `stop`). Pumpkin 0.3.0
+# hurts a player inside a block and kicks one who floats: bots in the nether
+# stand above its roof (y = 130) and do not fall, so the server allows flight.
 CONFIG = '''seed = "1792637105073127561"
+allow_flight = true
 
 [networking.java]
 address = "127.0.0.1:{port}"
@@ -34,6 +38,10 @@ online_mode = false
 encryption = false
 view_distance = 2
 simulation_distance = 2
+
+# The client of the checks does not read the compression of Pumpkin 0.3.0.
+[networking.java.compression]
+enabled = false
 
 [networking.bedrock]
 enabled = false
@@ -84,7 +92,7 @@ def binary(version):
 class Server:
     """One Pumpkin in its own folder."""
 
-    def __init__(self, name, version, port, plugins, work=None, extra='', chat_reports=False, telemetry=False):
+    def __init__(self, name, version, port, plugins, work=None, extra='', chat_reports=False, telemetry=True):
         assert port in PORTS, f'port {port} is outside {PORTS.start}-{PORTS.stop - 1}'
         self.version, self.port = version, port
         self.dir = os.path.join(work or os.path.join(tempfile.gettempdir(), 'tabasco-live'), name)
@@ -94,8 +102,7 @@ class Server:
             shutil.copy(p, os.path.join(self.dir, 'plugins'))
         # A key outside every table goes before the first one.
         toml = ('allow_chat_reports = true\n\n' if chat_reports else '') + CONFIG.format(port=port) + extra
-        # The load checks keep it on, like the servers whose load they stand
-        # for; never on the runners of GitHub.
+        # On, like the servers the checks stand for; never on the runners of GitHub.
         if telemetry and not os.environ.get('GITHUB_ACTIONS'):
             toml = toml.replace('[telemetry]\nenabled = false', '[telemetry]\nenabled = true')
         else:

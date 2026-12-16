@@ -264,7 +264,7 @@ async def main():
 
         await s.settle()
         pos = s.mark()
-        await s.cmd(f'execute in {WORLD} run tp TbBeta 0.5 120 0.5')
+        await s.cmd(f'execute in {WORLD} run tp TbBeta 0.5 130 0.5')
         moved = await s.found(f'TabascoUI: world TbBeta {WORLD}', 15, pos)
         checks.add(f'TbBeta reached {WORLD}', moved)
         await asyncio.sleep(2.5)

@@ -14,7 +14,8 @@ from mc import join  # noqa: E402
 
 ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
 CONFIG = open(os.path.join(ASSETS, 'config.toml')).read().replace('chat = false', 'chat = true ')
-CHAT = open(os.path.join(ASSETS, 'chat.toml')).read()
+# The nicks after `@` are off in the shipped file.
+CHAT = open(os.path.join(ASSETS, 'chat.toml')).read().replace('suggestions = false', 'suggestions = true ')
 SENT = re.compile(r'suggested (\d+) nicks to (\w+) in (\d+) µs')
 
 
@@ -53,6 +54,7 @@ async def main():
         await s.start()
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'tabasco', 'config.last-good'), recursive=True)[0])
         checks.add('chat turned on with ui reload', await reload(s, data, 'config.toml', CONFIG))
+        checks.add('nicks after @ turned on with ui reload', await reload(s, data, 'chat.toml', CHAT))
         alfa, beta = await join(port, 'TbAlfa', 'TbBeta')
         bots += [alfa, beta]
         both = lambda a, b: offered(alfa) == a and offered(beta) == b

@@ -14,8 +14,8 @@ import live  # noqa: E402
 from mc import join, now, plain  # noqa: E402
 
 ASSETS = os.path.join(live.REPO, 'plugins/tabasco-pumpkin/assets')
-FILES = ['config.toml', 'tablist.toml', 'nametags.toml', 'scoreboard.toml', 'chat.toml', 'animations.toml',
-         'conditions.toml']
+FILES = ['config.toml', 'tablist.toml', 'nametags.toml', 'scoreboard.toml', 'actionbar.toml', 'chat.toml',
+         'animations.toml', 'conditions.toml']
 # Values that change on their own would send packets of their own.
 FIXED = {'%tabasco_online%': '2', '%tabasco_ping%': '0'}
 
@@ -83,7 +83,7 @@ async def main():
         checks.add('ui import reads the files again', await s.found('Configuration reloaded', 5, pos))
         backup = re.search(r'are in (backup/[0-9-]+/)', line)
         kept = files_of(os.path.join(data, backup.group(1))) if backup else {}
-        checks.add(f'a copy of every old file in {backup and backup.group(1)}', kept == before and len(kept) == 7)
+        checks.add(f'a copy of every old file in {backup and backup.group(1)}', kept == before and len(kept) == len(FILES))
         tablist = open(os.path.join(data, 'tablist.toml')).read()
         checks.add('tablist.toml holds the new header under the comment of its key',
                    '# Lines above the player list, one text per line.\nheader = [\n  "&6&lImported",' in tablist)

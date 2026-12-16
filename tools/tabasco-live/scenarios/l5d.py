@@ -43,7 +43,7 @@ async def main():
         # TbBeta travels; TbAlfa leaves the server a second later.
         t0 = now()
         pos = s.mark()
-        await s.cmd(f'execute in {OTHER} run tp TbBeta 0.5 120 0.5')
+        await s.cmd(f'execute in {OTHER} run tp TbBeta 0.5 130 0.5')
         moved = await s.found(f'TabascoUI: world TbBeta {OTHER}', 10, pos)
         checks.add(f'TbBeta reached {OTHER}', moved)
         await asyncio.sleep(1)
@@ -59,7 +59,7 @@ async def main():
         await asyncio.wait_for(stall.in_game.wait(), 60)
         await asyncio.sleep(2)
         pos = s.mark()
-        await s.cmd(f'execute in {OTHER} run tp TbStall 0.5 120 0.5')
+        await s.cmd(f'execute in {OTHER} run tp TbStall 0.5 130 0.5')
         await asyncio.sleep(0.5)
         stall.frozen = True
         start = time.time()
@@ -84,7 +84,7 @@ async def main():
         await asyncio.wait_for(stall.in_game.wait(), 60)
         await asyncio.sleep(2)
         pos = s.mark()
-        await s.cmd(f'execute in {OTHER} run tp TbStall2 0.5 120 0.5')
+        await s.cmd(f'execute in {OTHER} run tp TbStall2 0.5 130 0.5')
         await asyncio.sleep(0.5)
         stall.frozen = True
         await asyncio.sleep(22)

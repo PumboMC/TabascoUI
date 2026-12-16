@@ -1,7 +1,7 @@
 # L10: the scoreboard with the real plugin, the scenario T1 of the measurement
 # plugin. A bot gets the objective `tb_sb` in the sidebar slot and a team
 # `tb_l<n>` with the entry `§<n>` and a score per line; a changed line is two
-# team packets (the update and the entry joining again) and nothing else, also
+# team packets (the entry joining again and the update) and nothing else, also
 # after death and respawn; a new title is one update of the objective; a bot
 # that comes back gets the scoreboard built again; `/ui toggle scoreboard` of a
 # bot without any node given hides his scoreboard, survives a restart of the
@@ -54,11 +54,11 @@ def lines(bot):
 
 
 def pairs(words, team='tb_l0', entry='§0'):
-    """Number of changes of `team` when `words` are only updates, each followed by its entry joining again; else -1."""
+    """Number of changes of `team` when `words` are only its entry joining again, each followed by an update; else -1."""
     if len(words) % 2:
         return -1
-    for update, again in zip(words[::2], words[1::2]):
-        if (update, again) != (f'update {team}', f'join {team} {entry}'):
+    for again, update in zip(words[::2], words[1::2]):
+        if (again, update) != (f'join {team} {entry}', f'update {team}'):
             return -1
     return len(words) // 2
 

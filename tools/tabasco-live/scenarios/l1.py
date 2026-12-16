@@ -22,15 +22,16 @@ async def main():
         # The chunks around the bots first, the nether after them (as in T7).
         await s.settle()
         pos = s.mark()
-        await s.cmd(f'execute in {NETHER} run tp TbBeta 0.5 120 0.5')
+        await s.cmd(f'execute in {NETHER} run tp TbBeta 0.5 130 0.5')
         checks.add('world change of TbBeta', await s.found(f'TabascoUI: world TbBeta {NETHER}', 10, pos))
         pos = s.mark()
         await s.cmd('kill TbGamma')
         checks.add('respawn of TbGamma', await s.found(f'TabascoUI: respawn TbGamma {OVERWORLD} -> {OVERWORLD}', 10, pos))
         pos = s.mark()
         await s.cmd('kill TbBeta')
+        # Pumpkin 0.3.0 took 14 s for this respawn into another world.
         checks.add('respawn of TbBeta from the nether',
-                   await s.found(f'TabascoUI: respawn TbBeta {NETHER} -> {OVERWORLD}', 10, pos))
+                   await s.found(f'TabascoUI: respawn TbBeta {NETHER} -> {OVERWORLD}', 30, pos))
         pos = s.mark()
         bots[0].close()
         checks.add('leave of TbAlfa', await s.found('TabascoUI: leave TbAlfa', 3, pos))

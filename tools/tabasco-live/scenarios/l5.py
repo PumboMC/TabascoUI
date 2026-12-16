@@ -79,7 +79,7 @@ async def name_after(bot, uuid, since, limit=1.5, entry=True):
 async def main():
     version, port, work = live.args()
     s = live.Server(f'l5-{version}', version, port, [live.PLUGIN], work)
-    shutil.copy(live.PLUGIN, os.path.join(s.dir, 'TabascoUI-26.3.wasm'))
+    shutil.copy(live.PLUGIN, os.path.join(s.dir, 'TabascoUI-26.4.wasm'))
     checks = live.Checks()
     bots, errors = [], []
     await s.start()
@@ -104,10 +104,10 @@ async def main():
         # teleport into the nether completes.
         await s.settle()
         await asyncio.sleep(10)
-        await s.cmd(f'execute in {NETHER} run tp TbDelta 0.5 120 0.5')
+        await s.cmd(f'execute in {NETHER} run tp TbDelta 0.5 130 0.5')
         await asyncio.sleep(3)
         t0 = now()
-        await s.cmd(f'execute in {NETHER} run tp TbGamma 0.5 120 0.5')
+        await s.cmd(f'execute in {NETHER} run tp TbGamma 0.5 130 0.5')
         d1 = await name_after(gamma, delta.uuid, t0)
         d2 = await name_after(delta, gamma.uuid, t0)
         checks.add(f'teleport: names at the arrival within 1.5 s ({d1}, {d2})',
@@ -130,8 +130,10 @@ async def main():
         pos = s.mark()
         await s.cmd('ui reload')
         await asyncio.sleep(3)
+        # The ping in a line of the shipped scoreboard changes on its own (on Pumpkin 0.3.0 the bots have one).
         quiet = [(b.name, n) for b in bots for t, n, f in b.log if t >= t0 and (
-            n in ('tab_list', 'set_player_team', 'set_objective', 'set_score', 'set_display_objective')
+            n in ('tab_list', 'set_objective', 'set_score', 'set_display_objective')
+            or (n == 'set_player_team' and not f['team'].startswith('tb_l'))
             or (n == 'player_info_update' and f['actions'] & 0x20))]
         checks.add(f'ui reload of the same files sends nothing {quiet[:6]}',
                    await s.found('Configuration reloaded', 5, pos) and not quiet)
@@ -156,7 +158,7 @@ async def main():
         for i in range(5):
             open(os.path.join(data, 'tablist.toml'), 'w').write(tablist('"the_nether"' if i % 2 else ''))
             await s.cmd('ui reload')
-            await s.cmd(f'execute in {NETHER if i % 2 else OVERWORLD} run tp TbBeta 0.5 120 0.5')
+            await s.cmd(f'execute in {NETHER if i % 2 else OVERWORLD} run tp TbBeta 0.5 130 0.5')
             await asyncio.sleep(5)
         gaps = [int(g) for g in re.findall(r'tick gap max=(\d+) ms', s.text()[pos:])]
         checks.add(f'a bot that stops reading: tick gap max below 200 ms {gaps}', len(gaps) >= 2 and max(gaps) < 200)
@@ -175,7 +177,7 @@ async def main():
                    all(shown(alfa, o.uuid) is None for o in (alfa, beta, gamma)))
         t0 = now()
         pos = s.mark()
-        await s.cmd('plugin load TabascoUI-26.3.wasm')
+        await s.cmd('plugin load TabascoUI-26.4.wasm')
         await asyncio.sleep(3)
         checks.add('plugin load loads it again', await s.found('TabascoUI 0.1.0-beta loaded', 5, pos))
         hl = [plain(f['header']) for _, f in headers(alfa, t0)]
