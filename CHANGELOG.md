@@ -38,7 +38,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - An image keeps its character in `pack/glyphs.json` while others are added or removed, so a player with an older pack misses only the new image.
 - The first start writes `images/` with an example image and `pack/`, each with a `README.txt` that says what goes there.
 - `/ui`, short for `/tabasco`, lists the commands a player may use in one panel: hover one for its details, click it to type it. `/ui version`, `/ui reload`, `/ui parse`, `/ui dump`, `/ui resync`, `/ui cpu`, `/ui toggle`, `/ui pack`, `/ui export` and `/ui import`.
-- Panels of `/ui` have `[UI]` on their bars, and a reply of one line, like what a player hides or shows for himself, starts with a dot or with the server's own `prefix`. `/ui version`, `/ui dump` and `/ui cpu` answer in panels, and a reload with warnings answers in one line.
+- Every line of a panel of `/ui` starts with `[UI]`, and a reply of one line, like what a player hides or shows for himself, starts with a dot or with the server's own `prefix`. `/ui version`, `/ui dump` and `/ui cpu` answer in panels, and a reload with warnings answers in one line.
 - `/ui cpu`: where the time of the plugin goes, as a meter for each part of the work, and what waits to be sent.
 - Every player has `tabasco:command` and `tabasco:toggle`, so `/ui`, `/ui version` and `/ui toggle` are open to all players; the other commands stay with operators of level 3, and `/ui export` and `/ui import` with operators of level 4.
 - `commands.aliases` in `config.toml`: the short names of `/tabasco`, `/ui` in the shipped file. Change the list or clear it; `/tabasco` always works. A change applies after a server restart.

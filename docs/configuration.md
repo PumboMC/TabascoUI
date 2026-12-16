@@ -398,7 +398,7 @@ prefix = "&#7cc0ffSkyBlock &8» "
 command-no-permission = "&cYou can't do that here."
 ```
 
-- Panels of `/ui` have the `[UI]` tag on their bars; a reply of one line starts with a dot, like a message to a player.
+- Every line of a panel of `/ui` starts with the `[UI]` tag; a reply of one line starts with a dot, like a message to a player.
 - `prefix` stands before a message to a player about their own screen. `""` (the default) puts a dot there.
 - `{0}`, `{1}` are the values of a message and `{nl}` starts a new line.
 - `""` turns a message off.

@@ -29,7 +29,7 @@ await_holding_lock = "deny"
 
 [workspace.dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
-pumbo-common = { git = "https://github.com/PumboMC/PumboProx", rev = "0c14ec742d66a198745d59708bc8982e903e5b0a" }
+pumbo-common = { git = "https://github.com/PumboMC/PumboProx", rev = "fadb4cf2e190e117cb2014281e40a97d514bc73d" }
 pumbo-text = { git = "https://github.com/PumboMC/PumboProx", rev = "c4adc0e840f368d8a9d3490afcd1dd366d627f85" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
