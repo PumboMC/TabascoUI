@@ -58,7 +58,7 @@ jobs:
           out=$RUNNER_TEMP/release
           mkdir -p "$out"
           plugins/tabasco-pumpkin/build.sh
-          cp dist/TabascoUI-26.3.wasm "$out/TabascoUI-Pumpkin-26.3-$v.wasm"
+          cp dist/TabascoUI-26.4.wasm "$out/TabascoUI-Pumpkin-26.4-$v.wasm"
           cd "$out"
           sha256sum -- *.wasm > SHA256SUMS
           cat SHA256SUMS

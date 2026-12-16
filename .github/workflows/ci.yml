@@ -39,9 +39,9 @@ jobs:
       # are checked with the tests that use them.
       - name: Clippy
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-      # The plugin as build.sh makes it: Pumpkin 0.2.1 and 0.2.2 (API 0.2.1).
+      # The plugin as build.sh makes it: Pumpkin 0.3.0 (API 0.2, wasm32-wasip3).
       - name: Clippy for WebAssembly
-        run: cargo clippy -p tabasco-pumpkin --target wasm32-wasip2 --locked -- -D warnings
+        run: cargo clippy -p tabasco-pumpkin --target wasm32-wasip3 --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --all-features --locked
       # The core under the load of 1000 players and of the showcase, natively
@@ -58,26 +58,4 @@ jobs:
         with:
           name: plugins
           path: dist/*.wasm
-          retention-days: 14
-
-  # Pumpkin is moving plugins to wasm32-wasip3. This job builds the Pumpkin
-  # plugin for it and keeps the file for 14 days. Releases stay on
-  # wasm32-wasip2 until a Pumpkin release loads the wasm32-wasip3 file
-  # (Pumpkin 0.2.2 refuses it from plugins on plugin API 0.1).
-  wasip3:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Rust
-        run: |
-          rustup toolchain install
-          rustup target add wasm32-wasip3
-      - uses: Swatinem/rust-cache@v2.9.2
-      - name: Build
-        run: cargo build -p tabasco-pumpkin --release --target wasm32-wasip3 --locked
-      - name: Keep the plugin file
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: wasip3
-          path: target/wasm32-wasip3/release/tabasco_pumpkin.wasm
           retention-days: 14
