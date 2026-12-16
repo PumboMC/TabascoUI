@@ -35,7 +35,7 @@ The plugin works for at most `performance.max-ms-per-tick` in a tick (2 ms by de
 
 ## Workarounds for Pumpkin
 
-Pumpkin 0.2.1 and 0.2.2 keep one player list per world. Three bugs shape what TabascoUI does:
+Pumpkin 0.3.0 keeps one player list and one scoreboard per world. Three bugs shape what TabascoUI does:
 
 - **Names after a world change** get lost. TabascoUI sends them again within a second.
 - **Ping** is sent only when a player joins. TabascoUI checks it every 5 seconds.
@@ -48,6 +48,7 @@ Pumpkin 0.2.1 and 0.2.2 keep one player list per world. Three bugs shape what Ta
 - Both live on the scoreboard of each player, never on the board `/team` uses.
 - Name tag teams are named `tb_n` and the nick. The scoreboard is the objective `tb_sb` with the teams `tb_l0`, `tb_l1`, …
 - A player another plugin puts into a team stays there, and returns to the name tag team within 5 seconds after leaving it.
+- The server keeps no members of these teams, only the clients do. On Pumpkin 0.3.0 a team join first takes the player out of the team the server has him in, and a client that holds him elsewhere drops the connection.
 
 ## Reload
 

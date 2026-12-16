@@ -9,7 +9,7 @@ What TabascoUI does. Each part has its own file: see [Configuration](configurati
 - **Names with the rank**: the prefix from PumboPerms before the nick, with its badge image, colors and gradients.
 - **Order by rank**: higher weight first, then by nick.
 - **Ping bars** that follow the real ping.
-- **Names after a world change**: Pumpkin 0.2.1 and 0.2.2 lose them, TabascoUI sends them again within a second.
+- **Names after a world change**: Pumpkin 0.3.0 loses them, TabascoUI sends them again within a second.
 
 ## Name tags
 

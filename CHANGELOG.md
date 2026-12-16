@@ -4,7 +4,7 @@ All notable changes to TabascoUI, one section per release. The format follows [K
 
 ## [Unreleased]
 
-First release: the player list, name tags, the scoreboard, the action bar, chat, images, and export and import of the configuration.
+First release: the player list, name tags, the scoreboard, the action bar, chat, images, and export and import of the configuration, for Pumpkin 0.3.0 (Minecraft 26.4).
 
 ### Added
 

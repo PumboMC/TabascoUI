@@ -1,11 +1,11 @@
 # Installation
 
-TabascoUI is one file. It runs on Pumpkin 0.2.1 and 0.2.2 (Minecraft 26.3).
+TabascoUI is one file. It runs on Pumpkin 0.3.0 (Minecraft 26.4): a file loads only on the Pumpkin release it was built for.
 
 ## Install
 
-1. Download `TabascoUI-Pumpkin-26.3-<version>.wasm` from [Releases](https://github.com/PumboMC/TabascoUI/releases/latest).
-2. Put it into `plugins/` as `TabascoUI-26.3.wasm`.
+1. Download `TabascoUI-Pumpkin-26.4-<version>.wasm` from [Releases](https://github.com/PumboMC/TabascoUI/releases/latest).
+2. Put it into `plugins/` as `TabascoUI-26.4.wasm`.
 3. Allow its permissions in `pumpkin.toml`:
 
    ```toml
@@ -50,7 +50,7 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 
 ## Update
 
-1. Replace `plugins/TabascoUI-26.3.wasm` with the new file.
+1. Replace `plugins/TabascoUI-26.4.wasm` with the new file. When the server moves to Pumpkin 0.3.0, delete the old `TabascoUI-26.3.wasm`: Pumpkin 0.3.0 does not load it.
 2. Restart the server.
 
 - Your data folder stays.
@@ -63,5 +63,7 @@ Both work with players online:
 
 ```
 plugin unload tabasco
-plugin load TabascoUI-26.3.wasm
+plugin load TabascoUI-26.4.wasm
 ```
+
+`plugin load` takes a path from the server folder, so it loads a copy of the file next to `pumpkin.toml`, not the one in `plugins/`. After `plugin unload` Pumpkin 0.3.0 keeps `/tabasco` and `/ui` until a restart and says so in the log.

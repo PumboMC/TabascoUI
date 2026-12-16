@@ -57,7 +57,7 @@ The action bar stays on the screen, so a shader can turn it into a HUD. Above he
 
 ## Installation
 
-1. Put the file into `plugins/` as `TabascoUI-26.3.wasm`.
+1. Put the file into `plugins/` as `TabascoUI-26.4.wasm`.
 2. Add to `pumpkin.toml`:
 
    ```toml
@@ -71,7 +71,7 @@ Ranks need [Permissions - Stable](https://market.pumpkinmc.org/plugin/ysdl0Vwz-p
 
 ## Pumpkin versions
 
-One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3).
+One file runs on Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4).
 
 ## Running a network?
 

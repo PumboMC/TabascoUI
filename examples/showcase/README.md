@@ -15,7 +15,7 @@ A whole configuration to copy: a player list with a logo, rank badges, nicks in 
 
 ## What it needs
 
-- TabascoUI on Pumpkin 0.2.1 or 0.2.2.
+- TabascoUI on Pumpkin 0.3.0.
 - [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer, for the ranks.
 - A place to host one file, the resource pack.
 

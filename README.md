@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/built%20with-Rust-orange?logo=rust" alt="Built with Rust">
   <img src="https://img.shields.io/badge/plugin-WebAssembly-654FF0?logo=webassembly&logoColor=white" alt="WebAssembly plugin">
-  <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.2.2%20%7C%200.2.1%20%2826.3%29-F28C28" alt="Pumpkin 0.2.2 and 0.2.1 (26.3)"></a>
+  <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.3.0%20%2826.4%29-F28C28" alt="Pumpkin 0.3.0 (26.4)"></a>
   <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta">
 </p>
 
@@ -24,7 +24,7 @@
 
 ## Pumpkin versions
 
-One file runs on Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60 (Minecraft 26.3). TabascoUI answers the ping, the world, the health, the player limit and more by itself. Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and the placeholders of other plugins from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
+One file runs on Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4). TabascoUI answers the ping, the world, the health, the player limit and more by itself. Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and the placeholders of other plugins from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
 
 Installation: [the steps](docs/installation.md), with the lines for `pumpkin.toml`.
 

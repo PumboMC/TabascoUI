@@ -6,10 +6,10 @@ Found a security problem? Don't open an issue, see [SECURITY.md](SECURITY.md).
 
 ## What you need
 
-- **Rust** through [rustup](https://rustup.rs): `rust-toolchain.toml` pins the version and the WebAssembly target, and rustup installs both on the first build
+- **Rust** through [rustup](https://rustup.rs): `rust-toolchain.toml` pins the version and the WebAssembly targets, and rustup installs them on the first build
 - **git** that can reach GitHub: Cargo fetches the shared Pumbo libraries (`pumbo-common`, `pumbo-text`) from [PumboProx](https://github.com/PumboMC/PumboProx)
 - [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny) for the license and source check: `cargo install cargo-deny --locked`
-- To try the plugin: a [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) server, 0.2.1 or 0.2.2
+- To try the plugin: a [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) server, 0.3.0
 
 ## Layout
 
@@ -26,7 +26,7 @@ Rules belong in the core crate; the Pumpkin crate only connects it to the server
 plugins/tabasco-pumpkin/build.sh
 ```
 
-The script builds `dist/TabascoUI-26.3.wasm`, the file for Pumpkin 0.2.1 and 0.2.2, and refuses a file built against another plugin API.
+The script builds `dist/TabascoUI-26.4.wasm`, the file for Pumpkin 0.3.0 (target `wasm32-wasip3`, plugin API 0.2), and refuses a file built against another plugin API or one that imports WASI 0.2, which Pumpkin 0.3.0 does not provide.
 
 ## Tests and checks
 
@@ -35,7 +35,7 @@ Run these before you open a pull request; CI runs the same:
 ```sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo clippy -p tabasco-pumpkin --target wasm32-wasip2 -- -D warnings
+cargo clippy -p tabasco-pumpkin --target wasm32-wasip3 -- -D warnings
 cargo test --workspace --all-features
 cargo deny check bans licenses sources
 ```

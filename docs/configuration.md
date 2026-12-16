@@ -112,7 +112,7 @@ footer = ["&7Ping: &f%tabasco_ping% ms"]
 ```
 
 - `name` goes to every player with each change. Keep animations and fast placeholders out of it; the reload warns.
-- `clean-stale-entries` works around a bug of Pumpkin 0.2.1 and 0.2.2. A player whose connection stalls can then hold every plugin for about 50 seconds.
+- `clean-stale-entries` works around a bug of Pumpkin: after a world change the list keeps the players of the old world. On Pumpkin 0.2.x a player whose connection stalled could then hold every plugin for about 50 seconds; Pumpkin 0.3.0 does not wait for the client.
 
 ## nametags.toml
 
