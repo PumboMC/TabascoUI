@@ -1,4 +1,4 @@
-//! The player list of the fake host, with the bugs of Pumpkin 0.2.x:
+//! The player list of the fake host, with the bugs of Pumpkin 0.3.0 and 0.2.x:
 //! the list is per world; a joining player gets the names of the others, but
 //! after a world change the traveller and the players of the new world get
 //! each other's entries without names, and the traveller keeps the entries of

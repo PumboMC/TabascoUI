@@ -295,8 +295,8 @@ mod tests {
         let beta = stack.host.join("Beta");
         stack.host.change_world(beta, "minecraft:the_nether");
         stack.ticks(25);
-        assert_eq!(header(&stack, "Alfa"), "overworld 1 20.0 2.5 0.2.1+26.3-26.51");
-        assert_eq!(header(&stack, "Beta"), "the_nether 1 20.0 2.5 0.2.1+26.3-26.51");
+        assert_eq!(header(&stack, "Alfa"), "overworld 1 20.0 2.5 0.3.0+26.4-26.70");
+        assert_eq!(header(&stack, "Beta"), "the_nether 1 20.0 2.5 0.3.0+26.4-26.70");
         assert_eq!(own_lines_at_pie(&stack), 0);
         assert!(stack.host.perms.is_none());
     }

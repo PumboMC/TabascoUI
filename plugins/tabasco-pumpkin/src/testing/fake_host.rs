@@ -1,4 +1,4 @@
-//! A host that behaves like Pumpkin 0.2.x where a test or the server code
+//! A host that behaves like Pumpkin 0.3.0 where a test or the server code
 //! showed how it behaves, bugs included. Every packet it sends goes through a
 //! [`ClientModel`] of the player, which flags what a vanilla client refuses.
 
@@ -90,7 +90,7 @@ impl std::fmt::Debug for Inbox {
 
 impl FakeHost {
     pub fn new() -> Self {
-        FakeHost { version: "0.2.1+26.3-26.51".into(), speed: (20.0, 2.0), max_players: 20, ..FakeHost::default() }
+        FakeHost { version: "0.3.0+26.4-26.70".into(), speed: (20.0, 2.0), max_players: 20, ..FakeHost::default() }
     }
 
     /// The same name always gets the same UUID, like an offline server.

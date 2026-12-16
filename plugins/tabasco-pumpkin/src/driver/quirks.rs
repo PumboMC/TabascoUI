@@ -8,6 +8,7 @@ use tabasco_core::api::Caps;
 
 const V021: &str = "0.2.1+26.3-26.51";
 const V022: &str = "0.2.2+26.3-26.60";
+const V030: &str = "0.3.0+26.4-26.70";
 
 /// A workaround whose need depends on the version of Pumpkin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,15 +21,15 @@ pub struct Quirk {
 }
 
 /// The server never sends the ping of a player again after the join.
-pub const OWN_TAB_LATENCY: Quirk = Quirk { name: "own_tab_latency", broken: &[V021, V022], fixed: &[] };
+pub const OWN_TAB_LATENCY: Quirk = Quirk { name: "own_tab_latency", broken: &[V021, V022, V030], fixed: &[] };
 /// After a world change the names of the new world are lost; the name of
 /// the traveller goes again on every version.
-pub const RESEND_TAB_NAMES: Quirk = Quirk { name: "resend_tab_names", broken: &[V021, V022], fixed: &[] };
+pub const RESEND_TAB_NAMES: Quirk = Quirk { name: "resend_tab_names", broken: &[V021, V022, V030], fixed: &[] };
 
 /// After a world change the traveller keeps the entries of the old world, also
 /// of players who leave the server; removed only with the key
 /// `clean-stale-entries`, through a call that waits for a client.
-pub const STALE_ENTRIES: Quirk = Quirk { name: "stale_entries", broken: &[V021, V022], fixed: &[] };
+pub const STALE_ENTRIES: Quirk = Quirk { name: "stale_entries", broken: &[V021, V022, V030], fixed: &[] };
 
 /// Every workaround that depends on the version.
 pub const ALL: [Quirk; 3] = [OWN_TAB_LATENCY, RESEND_TAB_NAMES, STALE_ENTRIES];
@@ -101,19 +102,19 @@ mod tests {
         {
             assert_eq!(fixed_later.on(version), on, "{version}");
         }
-        for version in ["0.2.3+26.4-1", "nonsense", ""] {
+        for version in ["0.3.1+26.5-1", "nonsense", ""] {
             assert!(RESEND_TAB_NAMES.on(version), "{version}");
-            assert_eq!(Workarounds::new(version).like, Some(V022));
+            assert_eq!(Workarounds::new(version).like, Some(V030));
         }
         assert_eq!(Workarounds::new(V021).like, None);
     }
 
     #[test]
     fn unknown_version_warns_once() {
-        let mut unknown = Workarounds::new("0.2.3+26.4-1");
-        let line = unknown.warning("0.2.3+26.4-1").expect("a warning");
-        assert!(line.contains("0.2.3+26.4-1") && line.contains(V022), "{line}");
-        assert_eq!(unknown.warning("0.2.3+26.4-1"), None);
-        assert_eq!(Workarounds::new(V022).warning(V022), None);
+        let mut unknown = Workarounds::new("0.3.1+26.5-1");
+        let line = unknown.warning("0.3.1+26.5-1").expect("a warning");
+        assert!(line.contains("0.3.1+26.5-1") && line.contains(V030), "{line}");
+        assert_eq!(unknown.warning("0.3.1+26.5-1"), None);
+        assert_eq!(Workarounds::new(V030).warning(V030), None);
     }
 }

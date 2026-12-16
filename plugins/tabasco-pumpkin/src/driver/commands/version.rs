@@ -47,8 +47,8 @@ mod tests {
         let lang = crate::driver::lang("en");
         let text = reply(&lang, "0.2.1+26.3-26.51", &Seen::NotYet).plain();
         assert!(text.contains("Workarounds (3)") && text.contains("• own_tab_latency"), "{text}");
-        let text = reply(&lang, "0.2.9+26.5-1", &Seen::NotYet).plain();
-        assert!(text.contains("as on 0.2.2+26.3-26.60"), "{text}");
+        let text = reply(&lang, "0.3.9+26.5-1", &Seen::NotYet).plain();
+        assert!(text.contains("as on 0.3.0+26.4-26.70"), "{text}");
     }
 
     #[test]
