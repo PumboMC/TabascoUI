@@ -42,7 +42,7 @@ impl Plugin for TabascoUi {
         PluginMetadata {
             name: "tabasco".into(),
             version: env!("CARGO_PKG_VERSION").into(),
-            authors: vec!["Patryk Skoczylas".into()],
+            authors: vec!["Qhash".into()],
             description: "Player list, name tags, scoreboard, action bar and chat".into(),
             dependencies: vec![],
             // The config files in the data folder, and the memory of the
