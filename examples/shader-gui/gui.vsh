@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Pumbo showcase, Minecraft 26.3 only: core/gui draws every plain fill of the
+// Pumbo showcase, Minecraft 26.4 only: core/gui draws every plain fill of the
 // GUI. This pair repaints the backgrounds of the player list, the sidebar and
 // the chat lines (gui.fsh) and leaves every other fill as in vanilla.
 //

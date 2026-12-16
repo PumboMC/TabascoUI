@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Pumbo showcase, Minecraft 26.3 only; gui.vsh explains the inputs.
+// Pumbo showcase, Minecraft 26.4 only; gui.vsh explains the inputs.
 // The transparent style: the player list and the scoreboard have no
 // background at all, and chat lines stay the game's own. It is gui.fsh with
 // `discard` where that file paints; the drawing functions stay so that the two

@@ -15,7 +15,7 @@ Chat, the player list, name tags, the scoreboard and the action bar for Pumpkin 
 
 ## How it looks
 
-The pictures show the [showcase](https://github.com/PumboMC/TabascoUI/blob/main/examples/showcase/README.md), a whole configuration you can copy. The backgrounds are [shaders](https://github.com/PumboMC/TabascoUI/blob/main/examples/shader-gui/README.md) of a resource pack for Minecraft 26.3; the plugin works without them.
+The pictures show the [showcase](https://github.com/PumboMC/TabascoUI/blob/main/examples/showcase/README.md), a whole configuration you can copy. The backgrounds are [shaders](https://github.com/PumboMC/TabascoUI/blob/main/examples/shader-gui/README.md) of a resource pack for Minecraft 26.4; the plugin works without them.
 
 ### The player list
 

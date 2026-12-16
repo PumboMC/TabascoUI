@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Pumbo showcase, Minecraft 26.3 only; gui.vsh explains the inputs.
+// Pumbo showcase, Minecraft 26.4 only; gui.vsh explains the inputs.
 // Player list: a dark panel with rising sparks, lava rails down both sides and,
 // above its top, a row of flames around a TABASCO plate. Sidebar: the same
 // panel with one rail and a hot title bar. Chat lines: dark, fading to the

@@ -1,7 +1,7 @@
 # A GUI with a shader
 
 > [!WARNING]
-> Advanced, and for players on Minecraft 26.3 only. The pack replaces a shader of the game, and a new version of the game can break it. A shader with a mistake can make the game refuse the whole pack, images included.
+> Advanced, and for players on Minecraft 26.4 only. The pack replaces a shader of the game, and a new version of the game can break it. A shader with a mistake can make the game refuse the whole pack, images included.
 
 The dark boxes behind the player list, the scoreboard and chat are drawn by the game. A resource pack can repaint them with its own `core/gui` shader. TabascoUI does not build this pack: you build it by hand.
 
@@ -18,24 +18,24 @@ The shaders of the showcase are in [`examples/shader-gui/`](../../examples/shade
 You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack) up to `/ui pack`.
 
 1. Copy the content of `pack/files/` into a new folder, `my-pack`.
-2. Add the two shaders in a folder for 26.3. For the transparent style, save `gui-transparent.fsh` as `gui.fsh`.
+2. Add the two shaders in a folder for 26.4. For the transparent style, save `gui-transparent.fsh` as `gui.fsh`.
 
    ```
    my-pack/
      pack.mcmeta
      assets/tabasco/…
-     shader_26_3/assets/minecraft/shaders/core/gui.vsh
-     shader_26_3/assets/minecraft/shaders/core/gui.fsh
+     shader_26_4/assets/minecraft/shaders/core/gui.vsh
+     shader_26_4/assets/minecraft/shaders/core/gui.fsh
    ```
 
-3. Add `overlays` to `pack.mcmeta`, so only 26.3 loads the shaders:
+3. Add `overlays` to `pack.mcmeta`, so only 26.4 loads the shaders:
 
    ```json
    {
-     "pack": { "description": "My server", "min_format": 88, "max_format": [97, 1] },
+     "pack": { "description": "My server", "min_format": 88, "max_format": [104, 0] },
      "overlays": {
        "entries": [
-         { "directory": "shader_26_3", "min_format": [97, 1], "max_format": [97, 1] }
+         { "directory": "shader_26_4", "min_format": [104, 0], "max_format": [104, 0] }
        ]
      }
    }
@@ -62,7 +62,7 @@ You need the images first: follow [Rank badges](rank-badges.md#2-build-the-pack)
 
 ## Take it out
 
-Remove `shader_26_3` and the `overlays` part, zip, set the new `sha1`, restart. Do it at once when players report empty boxes in place of images: the shader did not compile on their machine.
+Remove `shader_26_4` and the `overlays` part, zip, set the new `sha1`, restart. Do it at once when players report empty boxes in place of images: the shader did not compile on their machine.
 
 ## Limits
 
