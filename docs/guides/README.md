@@ -10,7 +10,7 @@ Short recipes for a look of your own. Every example comes from the [showcase](..
 | [Nicks](nicks.md) | a color or a gradient for each player |
 | [Name tags and the scoreboard](nametags-and-scoreboard.md) | health with a heart, ping in colors, a board layout |
 | [Chat](chat.md) | a line in parts with hovers and clicks, mentions and links |
-| [A GUI with a shader](shader-gui.md) | advanced: backgrounds drawn by a shader, Minecraft 26.4 only |
+| [A GUI with a shader](shader-gui.md) | advanced: backgrounds drawn by a shader, Minecraft 26.4 and 26.3 |
 
 ## How you work
 
