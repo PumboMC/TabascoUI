@@ -22,6 +22,36 @@
   <img src="assets/screens/ui.png" alt="/ui: the commands of the plugin" width="800">
 </p>
 
+## Quick start
+
+1. Install the plugin ([the steps](docs/installation.md)) and start the server once. The files appear in `plugins/data/tabasco/`.
+2. Open `tablist.toml` and write the name of your server in place of `My server`:
+
+   ```toml
+   header = [
+     "&6&lMy server",
+     "&7Online: &f%tabasco_online%",
+   ]
+   ```
+
+3. Run `/ui reload`. The player list shows the new header at once.
+
+To try a text before it goes into a file, `/ui parse <player> <text>` shows it the way that player sees it.
+
+| What you want to change | File |
+| --- | --- |
+| the header, the footer and the names of the player list | `tablist.toml` |
+| the text above heads | `nametags.toml` |
+| the board on the right of the screen | `scoreboard.toml` |
+| the line above the hotbar | `actionbar.toml` |
+| chat lines and mentions | `chat.toml` |
+| texts shown in turn | `animations.toml` |
+| texts by rank, ping or world | `conditions.toml` |
+| the messages of the plugin | `lang/en.toml`, `lang/pl.toml` |
+| your images | `images/`, then `/ui pack` |
+| which features run, the language, the address of the image pack | `config.toml` |
+| what most servers never change | `[advanced]` in `config.toml` |
+
 ## Pumpkin versions
 
 One file runs on Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4). TabascoUI answers the ping, the world, the health, the player limit and more by itself. Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and the placeholders of other plugins from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
