@@ -50,7 +50,7 @@ Every key has a comment in its file. The [configuration page](configuration.md) 
 
 ## Update
 
-1. Replace `plugins/TabascoUI-26.4.wasm` with the new file. When the server moves to Pumpkin 0.3.0, delete the old `TabascoUI-26.3.wasm`: Pumpkin 0.3.0 does not load it.
+1. Replace `plugins/TabascoUI-26.4.wasm` with the new file.
 2. Restart the server.
 
 - Your data folder stays.
