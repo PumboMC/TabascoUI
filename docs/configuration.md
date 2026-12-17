@@ -224,7 +224,7 @@ parts = [
 | --- | --- | --- |
 | `highlight` | `"&e"` | Colors the mentioned player sees `@nick` in. `""` turns mentions off. |
 | `others` | `""` | Colors everyone else sees it in. `""`: the color of the message. |
-| `suggestions` | `false` | `@` offers the nicks of the players online in the chat box. A player whose connection stalls can then hold every plugin for about 50 seconds. |
+| `suggestions` | `false` | `@` offers the nicks of the players online in the chat box. |
 
 ### Chat permissions
 

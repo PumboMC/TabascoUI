@@ -25,8 +25,7 @@ pub struct Mentions {
     pub highlight: String,
     /// The color codes everyone else sees the mention in, the sender too: `&f`; empty: the color of the message.
     pub others: String,
-    /// Nicks suggested after `@` in the chat box. Off by default: they go out through a call that waits for the
-    /// client, so a player whose connection stalls holds every plugin for about 50 seconds (the risk of `clean-stale-entries`).
+    /// Nicks of the players online suggested after `@` in the chat box.
     pub suggestions: bool,
 }
 
