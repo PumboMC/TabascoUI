@@ -14,7 +14,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Ping bars that follow the real ping.
 - Names that come back within a second after a world change or a respawn.
 - `disabled-worlds` for worlds that keep the list of the server.
-- `clean-stale-entries` in `tablist.toml` removes the players of the old world from the list of a player who changed world; off, read the README first.
+- `[advanced]` in `config.toml` for what most servers never change: `max-ms-per-tick`, the work of the plugin in one tick, and `clean-stale-entries`, which removes the players of the old world from the list of a player who changed world.
 - Name tags: prefix, suffix and the color of the nick above heads, in teams of their own next to the teams of other plugins.
 - The scoreboard: a title over up to 15 lines for each player, the board chosen by a condition. `/ui toggle scoreboard` hides it for the player who types it, and the choice lasts across restarts.
 - The action bar (off until `features.actionbar = true`): a line above the hotbar chosen by condition, sent again every 1.5 seconds so it never fades, and exactly as written, so a core shader of a resource pack can find it and move it for a HUD. Nothing is sent when it ends. `/ui toggle actionbar` hides it.

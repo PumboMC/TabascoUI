@@ -17,10 +17,11 @@ pub struct TablistConfig {
     pub sort_by: String,
     /// Worlds where the list shows no header, footer and names of its own: `the_nether` or `minecraft:the_nether`.
     pub disabled_worlds: Vec<String>,
-    /// After a world change, remove the players of the old world from the list of the traveller,
-    /// until Pumpkin does it itself. Read the note in the README first: a player whose connection
-    /// stalls holds every plugin for about 50 seconds.
-    pub clean_stale_entries: bool,
+    /// `clean-stale-entries`, now `advanced.clean-stale-entries` of `config.toml`: still read, with a warning, and
+    /// neither in the shipped file nor in the schema.
+    #[schemars(skip)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clean_stale_entries: Option<bool>,
     /// Header and footer by condition: the first design whose `when` holds replaces `header` and `footer`.
     pub designs: Vec<Design>,
 }
@@ -46,7 +47,7 @@ impl Default for TablistConfig {
             name: "{prefix}{name}".into(),
             sort_by: "%pumboperms_weight%".into(),
             disabled_worlds: Vec::new(),
-            clean_stale_entries: false,
+            clean_stale_entries: None,
             designs: Vec::new(),
         }
     }

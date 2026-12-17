@@ -131,6 +131,16 @@ impl Module for Tablist {
             Ok(read) => read,
             Err(problems) => return problems,
         };
+        if config.clean_stale_entries.is_some() {
+            let message = "moved to [advanced] of config.toml; until you move it, `true` here still turns it on".into();
+            problems.push(Problem {
+                file: FILE.into(),
+                key: "clean-stale-entries".into(),
+                message,
+                line: None,
+                warning: true,
+            });
+        }
         // Lines are one text: together they fit the limit of a text, or the
         // header never shows.
         for (at, header, footer) in sections(&config) {

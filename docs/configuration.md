@@ -81,8 +81,11 @@ TabascoUI answers these itself:
 | `placeholders.global` | `[]` | Placeholders with one value for all players. |
 | `placeholders.unresolved` | `"keep"` | An unanswered placeholder: `keep` shows it as written, `hide` leaves it out. |
 | `resource-pack.url` | `""` | Address of the image pack. Empty: images are off. |
-| `performance.max-ms-per-tick` | `2` | Work per tick in ms, from 1 to 10. |
 | `commands.aliases` | `["ui"]` | Short names of `/tabasco`. A change needs a server restart. |
+| `advanced.max-ms-per-tick` | `2` | How long the plugin may work in one tick, in ms, from 1 to 10. The rest waits for the next tick. |
+| `advanced.clean-stale-entries` | `false` | After a world change, takes the players of the old world out of the player list. |
+
+`[advanced]` holds what most servers never change. `clean-stale-entries` works around a bug of Pumpkin: after a world change the list keeps showing the players of the old world.
 
 ## tablist.toml
 
@@ -93,7 +96,6 @@ TabascoUI answers these itself:
 | `name` | `"{prefix}{name}"` | The name of each player. `{name}` is the nick, `{prefix}` and `{suffix}` the rank texts of PumboPerms. |
 | `sort-by` | `"%pumboperms_weight%"` | A placeholder that orders the list: higher first, then by nick. |
 | `disabled-worlds` | `[]` | Worlds that keep the list of the server: `"the_nether"`. |
-| `clean-stale-entries` | `false` | Removes players of the old world from the list after a world change. See the warning below. |
 | `designs` | none | Header and footer by condition. |
 
 A design replaces `header` and `footer` for the players its condition holds for. The first one that holds wins.
@@ -112,7 +114,6 @@ footer = ["&7Ping: &f%tabasco_ping% ms"]
 ```
 
 - `name` goes to every player with each change. Keep animations and fast placeholders out of it; the reload warns.
-- `clean-stale-entries` works around a bug of Pumpkin: after a world change the list keeps the players of the old world. On Pumpkin 0.2.x a player whose connection stalled could then hold every plugin for about 50 seconds; Pumpkin 0.3.0 does not wait for the client.
 
 ## nametags.toml
 

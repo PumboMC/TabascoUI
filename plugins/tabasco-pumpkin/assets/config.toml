@@ -1,7 +1,18 @@
 # ══════════════════════════════════════════════════════════════
 #  TabascoUI · config.toml
-#  Apply changes:  /ui reload
-#  Each feature has its own file next to this one.
+#  Apply changes:  /ui reload    Preview a text:  /ui parse <player> <text>
+#
+#  What you want to change           File
+#  the player list, names in it      tablist.toml
+#  the text above heads              nametags.toml
+#  the board on the right            scoreboard.toml
+#  the line above the hotbar         actionbar.toml
+#  chat lines and mentions           chat.toml
+#  texts shown in turn               animations.toml
+#  texts by rank, ping or world      conditions.toml
+#  the messages of the plugin        lang/en.toml, lang/pl.toml
+#  your images                       images/, then /ui pack
+#  features, language and the rest   this file
 # ══════════════════════════════════════════════════════════════
 
 language = "en"               # en | pl  (files in lang/)
@@ -30,11 +41,13 @@ pumboperms_weight = 5000
 [resource-pack]
 url = ""                      # where you host pack/tabasco.zip; empty = images off
 
-# ── Performance ───────────────────────────────────────────────
-[performance]
-max-ms-per-tick = 2           # work per tick; the rest waits for the next tick
-
 # ── Commands ──────────────────────────────────────────────────
 [commands]
 aliases = ["ui"]              # short names of /tabasco, which always works; [] = none
                               # a change applies after a server restart
+
+# ── Advanced ──────────────────────────────────────────────────
+# Most servers never need to change these.
+[advanced]
+max-ms-per-tick = 2           # how long TabascoUI may work in one tick, in ms (1 to 10); the rest waits
+clean-stale-entries = false   # true: after a world change, the list drops the players of the old world

@@ -92,12 +92,18 @@ fn keys(tree: &Value, at: &str, out: &mut BTreeSet<String>) {
     }
 }
 
-/// Keys the template has and the file has not.
+/// A key in its place before `[advanced]`, which still applies: the new place and the old one.
+const MOVED: [(&str, &str); 1] = [("advanced.max-ms-per-tick", "performance.max-ms-per-tick")];
+
+/// Keys the template has and the file has not, in their place or in the one before.
 fn missing(template: &str, text: &str) -> Vec<String> {
     let (Ok(template), Ok(text)) = (format::parse(template), format::parse(text)) else { return Vec::new() };
     let (mut wanted, mut there) = (BTreeSet::new(), BTreeSet::new());
     keys(&template, "", &mut wanted);
     keys(&text, "", &mut there);
+    there.extend(
+        MOVED.iter().filter(|(_, old)| there.contains(*old)).map(|(new, _)| new.to_string()).collect::<Vec<_>>(),
+    );
     wanted.difference(&there).cloned().collect()
 }
 
@@ -611,15 +617,19 @@ mod tests {
         let dir = folder("kept");
         prepare(&dir, &[("config.toml", "language = \"en\"\n")]);
         write(&dir, "config.toml", "language = \"pl\"\n");
-        let template = "language = \"en\"\n\n[performance]\nmax-ms-per-tick = 2\n";
+        let template = "language = \"en\"\n\n[advanced]\nmax-ms-per-tick = 2\n";
         let log = prepare(&dir, &[("config.toml", template)]);
         assert_eq!(fs::read_to_string(dir.join("config.toml")).expect("a file"), "language = \"pl\"\n");
         assert!(
-            log.iter().any(|(level, line)| *level == Level::Warn && line.contains("performance.max-ms-per-tick")),
+            log.iter().any(|(level, line)| *level == Level::Warn && line.contains("advanced.max-ms-per-tick")),
             "{log:?}"
         );
         let (settings, _) = read::<Settings>("config.toml", "language = \"pl\"\n").expect("a file");
-        assert_eq!(settings.performance.max_ms_per_tick, 2);
+        assert_eq!(settings.max_ms_per_tick(), 2);
+        // The key in its place before [advanced] still applies, so the file does not lack it.
+        write(&dir, "config.toml", "[performance]\nmax-ms-per-tick = 4\n");
+        let log = prepare(&dir, &[("config.toml", template)]);
+        assert!(!log.iter().any(|(_, line)| line.contains("max-ms-per-tick")), "{log:?}");
     }
 
     #[test]

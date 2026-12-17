@@ -27,7 +27,6 @@ footer = [
 name = "%condition:badge% <style:%pumboperms_meta:namecolor|&f%>{name}</style>%condition:crown%"
 sort-by = "%pumboperms_weight%"   # higher first, then by name
 disabled-worlds = []
-clean-stale-entries = false
 
 # Another look in the nether and in the end; the first design whose condition holds wins.
 [[designs]]

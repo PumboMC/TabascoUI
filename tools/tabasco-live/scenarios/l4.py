@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live  # noqa: E402
 from mc import join, plain  # noqa: E402
 
-BROKEN = '[performance]\nmax-ms-per-tick = "fast"\n'
+BROKEN = '[advanced]\nmax-ms-per-tick = "fast"\n'
 # The number online under the earlier name of the plugin.
 OLD = '%' + 'pumbo' + 'tabasco_online%'
 
@@ -67,7 +67,7 @@ async def main():
         pos = s.mark()
         await s.cmd('ui reload')
         checks.add('ui reload names the file and the key',
-                   await s.found('config.toml: performance.max-ms-per-tick', 10, pos))
+                   await s.found('config.toml: advanced.max-ms-per-tick', 10, pos))
         checks.add('the last good set stays', read('config.last-good', 'config.toml') == shipped)
         checks.add('no packet a vanilla client rejects', not any(b.violations for b in bots))
         for b in bots:
@@ -79,7 +79,7 @@ async def main():
     # The same folder again, with the broken file in it.
     try:
         await s.start()
-        checks.add('restart names the broken key', await s.found('config.toml: performance.max-ms-per-tick', 10, 0))
+        checks.add('restart names the broken key', await s.found('config.toml: advanced.max-ms-per-tick', 10, 0))
         checks.add('restart runs on the last good set', await s.found('started with the last files that worked', 10, 0))
         checks.add('the broken file stays for its owner', read('config.toml') == BROKEN)
         open(os.path.join(data, 'config.toml'), 'w').write('language = "pl"\n')

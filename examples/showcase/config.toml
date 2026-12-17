@@ -34,6 +34,8 @@ tabasco_ping = 5000           # TabascoUI reads pings every 5 s
 [resource-pack]
 url = ""                      # where you host pack/tabasco.zip; empty = images off
 
-# ── Performance ───────────────────────────────────────────────
-[performance]
-max-ms-per-tick = 2           # work per tick; the rest waits for the next tick
+# ── Advanced ──────────────────────────────────────────────────
+# Most servers never need to change these.
+[advanced]
+max-ms-per-tick = 2           # how long TabascoUI may work in one tick, in ms (1 to 10); the rest waits
+clean-stale-entries = false   # true: after a world change, the list drops the players of the old world

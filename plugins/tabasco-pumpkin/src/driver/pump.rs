@@ -13,7 +13,7 @@ use super::state::{Shared, with};
 use super::stats::{Lap, Phase};
 use super::{apply, members, own, ping, players, source, waiting};
 
-/// Work of one run of the tick task with the default `performance.max-ms-per-tick`.
+/// Work of one run of the tick task with the default `advanced.max-ms-per-tick`.
 pub const TICK_BUDGET_US: u32 = 2_000;
 /// Work of one run from an event handler, without asking other plugins.
 pub const HANDLER_BUDGET_US: u32 = 500;
@@ -493,7 +493,7 @@ mod tests {
         let mut taken = Vec::new();
         for ms in [2, 10] {
             let state = Shared::new(State::default());
-            let config = format!("[performance]\nmax-ms-per-tick = {ms}\n");
+            let config = format!("[advanced]\nmax-ms-per-tick = {ms}\n");
             state
                 .borrow_mut()
                 .core
@@ -524,7 +524,7 @@ mod tests {
             (state, done)
         };
         let mut taken = Vec::new();
-        let tick_ms = "[performance]\nmax-ms-per-tick = 10\n";
+        let tick_ms = "[advanced]\nmax-ms-per-tick = 10\n";
         for config in [tick_ms.to_string(), format!("{tick_ms}\n[debug]\nmax-us-per-tick = 500\n")] {
             let (state, done) = configured(&config);
             assert_eq!(done, Ok(()));

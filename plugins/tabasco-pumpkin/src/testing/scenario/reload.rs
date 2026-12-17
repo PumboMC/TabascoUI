@@ -7,7 +7,7 @@ use super::Stack;
 use crate::driver::state::with;
 
 /// Texts of `config.toml`; the last one has an error.
-pub const CONFIGS: [&str; 3] = ["", "language = \"pl\"\n", "[performance]\nmax-ms-per-tick = 0\n"];
+pub const CONFIGS: [&str; 3] = ["", "language = \"pl\"\n", "[advanced]\nmax-ms-per-tick = 0\n"];
 
 impl Stack {
     pub fn reload(&mut self, which: usize) {

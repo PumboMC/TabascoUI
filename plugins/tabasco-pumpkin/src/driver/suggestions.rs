@@ -167,8 +167,9 @@ mod tests {
     #[test]
     fn at_most_one_waiting_call_per_run() {
         let mut stack = stack(CHAT_ON, MENTIONS_ON);
-        let tablist = "header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\nclean-stale-entries = true\n";
-        commit(&stack, &[("config.toml", CHAT_ON), ("chat.toml", MENTIONS_ON), ("tablist.toml", tablist)]);
+        let config = format!("{CHAT_ON}\n[advanced]\nclean-stale-entries = true\n");
+        let tablist = "header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+        commit(&stack, &[("config.toml", &config), ("chat.toml", MENTIONS_ON), ("tablist.toml", tablist)]);
         stack.host.join("Alfa");
         let beta = stack.host.join("Beta");
         let gamma = stack.host.join("Gamma");

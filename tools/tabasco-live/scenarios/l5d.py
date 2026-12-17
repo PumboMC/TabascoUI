@@ -1,4 +1,4 @@
-# L5d: stale entries. With `clean-stale-entries = true` the entries of the old
+# L5d: stale entries. With `advanced.clean-stale-entries = true` the entries of the old
 # world leave the list of a traveller about 3 s after the world change, also
 # the one of a player who left the server meanwhile; a traveller whose client
 # stops reading holds the plugin, and that stall is measured; with the shipped
@@ -6,8 +6,7 @@
 #
 #   python3 l5d.py <version> <port> [work dir]
 #
-# Pumpkin 0.2.1 often hangs a teleport into the nether; L5D_WORLD=minecraft:the_end
-# runs the check with the end.
+# L5D_WORLD=minecraft:the_end runs the check with the end.
 import asyncio, glob, os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,7 +15,8 @@ from mc import join, now  # noqa: E402
 from stall import StallBot  # noqa: E402
 
 OTHER = os.environ.get('L5D_WORLD', 'minecraft:the_nether')
-TABLIST = 'header = ["L5d"]\nfooter = []\nname = "{{name}}"\nsort-by = ""\nclean-stale-entries = {clean}\n'
+TABLIST = 'header = ["L5d"]\nfooter = []\nname = "{name}"\nsort-by = ""\n'
+CONFIG = '[advanced]\nclean-stale-entries = {clean}\n'
 
 
 def removed(bot, uuid, since):
@@ -37,7 +37,8 @@ async def main():
         bots = await join(port, 'TbAlfa', 'TbBeta', 'TbGamma')
         alfa, beta, gamma = bots
         data = os.path.dirname(glob.glob(os.path.join(s.dir, '**', 'config.last-good'), recursive=True)[0])
-        open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.format(clean='true'))
+        open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST)
+        open(os.path.join(data, 'config.toml'), 'w').write(CONFIG.format(clean='true'))
         await s.cmd('ui reload')
         await s.settle()
         # TbBeta travels; TbAlfa leaves the server a second later.
@@ -77,7 +78,7 @@ async def main():
         stall.close()
         await asyncio.sleep(2)
         # The shipped file: the same stall costs nothing.
-        open(os.path.join(data, 'tablist.toml'), 'w').write(TABLIST.format(clean='false'))
+        open(os.path.join(data, 'config.toml'), 'w').write(CONFIG.format(clean='false'))
         await s.cmd('ui reload')
         stall = StallBot('TbStall2', port)
         stall.task = asyncio.ensure_future(stall.run())

@@ -14,7 +14,6 @@ footer = [
 name = "{prefix}{name}"       # {name}: the nick; {prefix}, {suffix}: rank texts from PumboPerms, empty without it
 sort-by = "%pumboperms_weight%"   # higher first, then by name; by name when nobody answers
 disabled-worlds = []          # plain list here: "the_nether", "the_end"
-clean-stale-entries = false   # read the note in the README before turning this on
 
 # A design replaces header and footer while its condition holds; the first match wins.
 # [[designs]]

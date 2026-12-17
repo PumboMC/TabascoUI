@@ -18,10 +18,15 @@ pub struct Settings {
     pub placeholders: Placeholders,
     /// Images in texts.
     pub resource_pack: ResourcePack,
-    /// How much work one tick may take.
-    pub performance: Performance,
     /// The names of the command.
     pub commands: Commands,
+    /// Settings that most servers never change.
+    pub advanced: Advanced,
+    /// `[performance]`, the place of `max-ms-per-tick` before `[advanced]`: still read, with a warning, and
+    /// neither in the shipped file nor in the schema.
+    #[schemars(skip)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub performance: Option<Performance>,
     /// Keys for testing the plugin: neither in the shipped file nor in the schema.
     #[schemars(skip)]
     #[serde(skip_serializing_if = "DebugKeys::is_empty")]
@@ -35,8 +40,9 @@ impl Default for Settings {
             features: Features::default(),
             placeholders: Placeholders::default(),
             resource_pack: ResourcePack::default(),
-            performance: Performance::default(),
             commands: Commands::default(),
+            advanced: Advanced::default(),
+            performance: None,
             debug: DebugKeys::default(),
         }
     }
@@ -157,14 +163,30 @@ pub struct ResourcePack {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, rename_all = "kebab-case")]
+pub struct Advanced {
+    /// How long TabascoUI may work in one tick, in milliseconds, from 1 to 10; the rest waits for the next tick.
+    pub max_ms_per_tick: u32,
+    /// After a world change, take the players of the old world out of the player list of the player who left
+    /// it, which the server keeps showing; with `features.tablist` on.
+    pub clean_stale_entries: bool,
+}
+
+impl Default for Advanced {
+    fn default() -> Self {
+        Advanced { max_ms_per_tick: 2, clean_stale_entries: false }
+    }
+}
+
+/// `[performance]` of a file written before `[advanced]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, rename_all = "kebab-case")]
 pub struct Performance {
-    /// Work per tick in milliseconds, from 1 to 10; the rest waits for the next tick.
     pub max_ms_per_tick: u32,
 }
 
 impl Default for Performance {
     fn default() -> Self {
-        Performance { max_ms_per_tick: 2 }
+        Performance { max_ms_per_tick: Advanced::default().max_ms_per_tick }
     }
 }
 
@@ -306,7 +328,21 @@ pub const MIN_REFRESH_MS: u32 = 50;
 impl Settings {
     /// The work of one run of the tick task, in microseconds.
     pub fn tick_budget_us(&self) -> u32 {
-        self.debug.max_us_per_tick.unwrap_or_else(|| self.performance.max_ms_per_tick.saturating_mul(1_000))
+        self.debug.max_us_per_tick.unwrap_or_else(|| self.max_ms_per_tick().saturating_mul(1_000))
+    }
+
+    /// `advanced.max-ms-per-tick`, or `performance.max-ms-per-tick` while a file still has that one.
+    pub fn max_ms_per_tick(&self) -> u32 {
+        self.performance.as_ref().map_or(self.advanced.max_ms_per_tick, |p| p.max_ms_per_tick)
+    }
+
+    /// Keys in the place they had before `[advanced]`, each with what to do; they still apply.
+    pub fn moved(&self) -> Vec<(String, String)> {
+        if self.performance.is_none() {
+            return Vec::new();
+        }
+        let message = "[performance] is [advanced] now: move max-ms-per-tick there; until then this value applies";
+        vec![("performance.max-ms-per-tick".into(), message.into())]
     }
 
     /// Values out of their range: the key and what it takes.
@@ -315,8 +351,14 @@ impl Settings {
         if !matches!(self.language.as_str(), "en" | "pl") {
             out.push(("language".into(), "en or pl".into()));
         }
-        if !(1..=10).contains(&self.performance.max_ms_per_tick) {
-            out.push(("performance.max-ms-per-tick".into(), "a number from 1 to 10".into()));
+        let budgets = [
+            ("advanced", Some(self.advanced.max_ms_per_tick)),
+            ("performance", self.performance.as_ref().map(|p| p.max_ms_per_tick)),
+        ];
+        for (table, ms) in budgets {
+            if ms.is_some_and(|ms| !(1..=10).contains(&ms)) {
+                out.push((format!("{table}.max-ms-per-tick"), "a number from 1 to 10".into()));
+            }
         }
         if self.debug.max_us_per_tick.is_some_and(|us| !(1..=10_000).contains(&us)) {
             out.push(("debug.max-us-per-tick".into(), "a number from 1 to 10000".into()));
@@ -344,8 +386,29 @@ mod tests {
         // The defaults stay the same through their own tree.
         let tree = serde_json::to_value(&defaults).expect("a tree");
         assert_eq!(serde_json::from_value::<Settings>(tree).expect("settings"), defaults);
-        let wrong = Settings { performance: Performance { max_ms_per_tick: 0 }, ..Settings::default() };
-        assert_eq!(wrong.problems().first().map(|(key, _)| key.as_str()), Some("performance.max-ms-per-tick"));
+        let wrong =
+            Settings { advanced: Advanced { max_ms_per_tick: 0, ..Advanced::default() }, ..Settings::default() };
+        assert_eq!(wrong.problems().first().map(|(key, _)| key.as_str()), Some("advanced.max-ms-per-tick"));
+    }
+
+    /// `max-ms-per-tick` under `[performance]`, where it stood before `[advanced]`, still applies, with a
+    /// warning that names the new place; under `[advanced]` it applies without one.
+    #[test]
+    fn budget_under_performance_still_applies_with_a_warning() {
+        let settings = |text: &str| {
+            let candidate = crate::config::candidate::Candidate::from_texts([("config.toml".into(), text.into())]);
+            crate::config::commit::settings(&candidate)
+        };
+        let (new, warnings) = settings("[advanced]\nmax-ms-per-tick = 4\n").expect("no error");
+        assert_eq!((new.max_ms_per_tick(), new.tick_budget_us(), warnings), (4, 4_000, Vec::new()));
+        let (old, warnings) = settings("[performance]\nmax-ms-per-tick = 5\n").expect("a warning only");
+        assert_eq!((old.max_ms_per_tick(), old.tick_budget_us()), (5, 5_000));
+        let warned: Vec<(&str, bool)> = warnings.iter().map(|w| (w.key.as_str(), w.warning)).collect();
+        assert_eq!(warned, [("performance.max-ms-per-tick", true)]);
+        assert!(warnings.iter().all(|w| w.message.contains("[advanced]")), "{warnings:?}");
+        // Out of its range there, it is an error like in its new place.
+        let refused = settings("[performance]\nmax-ms-per-tick = 0\n").expect_err("out of range");
+        assert!(refused.iter().any(|p| p.key == "performance.max-ms-per-tick" && !p.warning), "{refused:?}");
     }
 
     #[test]

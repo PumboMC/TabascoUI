@@ -261,14 +261,14 @@ mod tests {
 
     #[test]
     fn error_names_file_and_key() {
-        let problems = errors(read::<Settings>("config.toml", "[performance]\nmax-ms-per-tick = \"fast\"\n"));
+        let problems = errors(read::<Settings>("config.toml", "[advanced]\nmax-ms-per-tick = \"fast\"\n"));
         assert_eq!(problems.len(), 1, "{problems:?}");
-        assert_eq!(
-            (problems[0].file.as_str(), problems[0].key.as_str()),
-            ("config.toml", "performance.max-ms-per-tick")
-        );
+        assert_eq!((problems[0].file.as_str(), problems[0].key.as_str()), ("config.toml", "advanced.max-ms-per-tick"));
         assert_eq!(problems[0].line, None);
-        assert!(problems[0].to_string().starts_with("config.toml: performance.max-ms-per-tick: "), "{}", problems[0]);
+        assert!(problems[0].to_string().starts_with("config.toml: advanced.max-ms-per-tick: "), "{}", problems[0]);
+        // The same in the place of the key before [advanced].
+        let problems = errors(read::<Settings>("config.toml", "[performance]\nmax-ms-per-tick = \"fast\"\n"));
+        assert_eq!(problems.iter().map(|p| p.key.as_str()).collect::<Vec<_>>(), ["performance.max-ms-per-tick"]);
     }
 
     #[test]
@@ -364,9 +364,8 @@ mod tests {
     #[test]
     fn inf_and_nan_are_refused() {
         for value in ["inf", "-inf", "nan"] {
-            let problems =
-                errors(read::<Settings>("config.toml", &format!("[performance]\nmax-ms-per-tick = {value}\n")));
-            assert_eq!(problems[0].key, "performance.max-ms-per-tick", "{value}");
+            let problems = errors(read::<Settings>("config.toml", &format!("[advanced]\nmax-ms-per-tick = {value}\n")));
+            assert_eq!(problems[0].key, "advanced.max-ms-per-tick", "{value}");
             assert!(problems[0].message.contains(value.trim_start_matches('-')), "{}", problems[0].message);
         }
     }

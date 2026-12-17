@@ -1,8 +1,9 @@
 //! Stale entries in the player list (a temporary workaround): after a world
-//! change Pumpkin 0.2.x leaves the players
+//! change Pumpkin leaves the players
 //! of the old world in the list of the traveller, also after they leave the
-//! server. With `clean-stale-entries` on in `tablist.toml`, the tick task
-//! removes them through a call that waits for a client: never earlier than
+//! server. With `advanced.clean-stale-entries` on in `config.toml` (or the
+//! key of `tablist.toml` from before), the tick task
+//! removes them through a call that may wait for a client: never earlier than
 //! 3 s after the world change, timed, with a warning when it takes over
 //! 250 ms. On a Pumpkin with the fix confirmed it never runs, also with the
 //! key on. A run of the tick task makes at most one waiting call, as its last
@@ -33,10 +34,12 @@ pub struct TabForget {
     pub due_us: u64,
 }
 
-/// Whether the removals run: the key of `tablist.toml` and a Pumpkin with the bug.
+/// Whether the removals run: the player list of the plugin, the key of
+/// `[advanced]` or the one `tablist.toml` had before, and a Pumpkin with the bug.
 fn enabled(s: &State) -> bool {
-    let key = s.core.section("tablist.toml").and_then(|t| t.get("clean-stale-entries")).and_then(Value::as_bool);
-    key == Some(true) && s.workarounds.has(&STALE_ENTRIES)
+    let Some(tablist) = s.core.section("tablist.toml").filter(|t| !t.is_null()) else { return false };
+    let old = tablist.get("clean-stale-entries").and_then(Value::as_bool) == Some(true);
+    (s.core.settings().advanced.clean_stale_entries || old) && s.workarounds.has(&STALE_ENTRIES)
 }
 
 /// A player went from `from` to `to`: the players of `from` stay in its list.
@@ -88,7 +91,7 @@ async fn forget(state: &Shared, host: &mut impl Host) -> bool {
     host.log(Level::Debug, &line);
     if took > SLOW_US {
         let line = format!(
-            "TabascoUI: removing stale entries for {} took {} ms; a client that stops reading holds every plugin that long (tablist.toml: clean-stale-entries)",
+            "TabascoUI: removing stale entries for {} took {} ms; a client that stops reading holds every plugin that long (config.toml: advanced.clean-stale-entries)",
             forget.nick,
             took / 1_000
         );
@@ -109,26 +112,67 @@ mod tests {
 
     const NETHER: &str = "minecraft:the_nether";
 
-    /// The plugin with `clean-stale-entries` set as given, on Pumpkin `version`.
+    const TABLIST: &str = "header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\n";
+
+    /// The plugin with `advanced.clean-stale-entries` set as given, on Pumpkin `version`.
     fn stack(clean: bool, version: &str) -> Stack {
+        let config = format!("[advanced]\nclean-stale-entries = {clean}\n");
+        stack_of(&[("config.toml", &config), ("tablist.toml", TABLIST)], version)
+    }
+
+    /// The plugin with the files `files`, on Pumpkin `version`.
+    fn stack_of(files: &[(&str, &str)], version: &str) -> Stack {
         let mut stack = Stack::new();
         stack.host.version = version.into();
         let mut state = State::new(version);
-        let tablist = format!("header = []\nfooter = []\nname = \"\"\nsort-by = \"\"\nclean-stale-entries = {clean}\n");
-        state.core.commit(Candidate::from_texts([("tablist.toml".into(), tablist)])).expect("configured");
+        let files = files.iter().map(|(name, text)| (name.to_string(), text.to_string()));
+        state.core.commit(Candidate::from_texts(files)).expect("configured");
         *stack.state.borrow_mut() = state;
         stack
     }
 
     #[test]
     fn switch_is_off_in_the_shipped_file() {
-        let shipped = SHIPPED.iter().find(|(name, _)| *name == "tablist.toml").map(|(_, text)| *text);
+        let shipped = SHIPPED.iter().find(|(name, _)| *name == "config.toml").map(|(_, text)| *text);
         assert!(shipped.is_some_and(|t| t.contains("clean-stale-entries = false")), "{shipped:?}");
-        assert!(!tabasco_core::modules::tablist::TablistConfig::default().clean_stale_entries);
+        assert!(!tabasco_core::config::types::Settings::default().advanced.clean_stale_entries);
         let state = Shared::new(State::new("0.2.1+26.3-26.51"));
         let files = SHIPPED.iter().map(|(n, t)| (n.to_string(), t.to_string()));
         state.borrow_mut().core.commit(Candidate::from_texts(files)).expect("the shipped files");
         assert!(!enabled(&state.borrow()));
+    }
+
+    /// The key where it stood before `[advanced]`, in `tablist.toml`, still turns the removals on and warns at
+    /// every reload; in `[advanced]` it needs no warning. Without the player list of the plugin it does nothing.
+    #[test]
+    fn key_in_tablist_still_works_with_a_warning() {
+        let old = format!("{TABLIST}clean-stale-entries = true\n");
+        let mut old_stack = stack_of(&[("tablist.toml", &old)], "0.3.0+26.4-26.70");
+        assert!(enabled(&old_stack.state.borrow()));
+        let alfa = old_stack.host.join("Alfa");
+        let beta = old_stack.host.join("Beta");
+        old_stack.ticks(2);
+        old_stack.host.change_world(beta, NETHER);
+        old_stack.ticks(63);
+        assert!(!old_stack.host.client(beta).entries.contains_key(&alfa), "the stale entry is gone");
+        let mut core = State::new("0.3.0+26.4-26.70").core;
+        let summary =
+            core.commit(Candidate::from_texts([("tablist.toml".into(), old.clone())])).expect("warnings only");
+        let warned: Vec<String> = summary.warnings.iter().map(|w| format!("{}: {}", w.file, w.key)).collect();
+        assert_eq!(warned, ["tablist.toml: clean-stale-entries"]);
+        assert!(summary.warnings.iter().all(|w| w.message.contains("[advanced] of config.toml")), "{summary:?}");
+        let new = stack(true, "0.3.0+26.4-26.70");
+        assert!(enabled(&new.state.borrow()));
+        let summary = core
+            .commit(Candidate::from_texts([
+                ("config.toml".into(), "[advanced]\nclean-stale-entries = true\n".into()),
+                ("tablist.toml".into(), TABLIST.into()),
+            ]))
+            .expect("no warning");
+        assert_eq!(summary.warnings, Vec::new());
+        let off = "[features]\ntablist = false\n[advanced]\nclean-stale-entries = true\n";
+        let without_list = stack_of(&[("config.toml", off), ("tablist.toml", &old)], "0.3.0+26.4-26.70");
+        assert!(!enabled(&without_list.state.borrow()));
     }
 
     #[test]

@@ -22,7 +22,7 @@ A short look under the hood. You do not need it to use the plugin.
 
 ## Work per tick
 
-The plugin works for at most `performance.max-ms-per-tick` in a tick (2 ms by default). The rest waits in four classes, the first one first:
+The plugin works for at most `advanced.max-ms-per-tick` in a tick (2 ms by default). The rest waits in four classes, the first one first:
 
 | Class | What |
 | --- | --- |
@@ -39,7 +39,7 @@ Pumpkin 0.3.0 keeps one player list and one scoreboard per world. Three bugs sha
 
 - **Names after a world change** get lost. TabascoUI sends them again within a second.
 - **Ping** is sent only when a player joins. TabascoUI checks it every 5 seconds.
-- **Old entries** stay in the list after a world change. They stay unless `clean-stale-entries` is on.
+- **Old entries** stay in the list after a world change. They stay unless `advanced.clean-stale-entries` is on.
 
 `/ui version` lists the workarounds in use.
 

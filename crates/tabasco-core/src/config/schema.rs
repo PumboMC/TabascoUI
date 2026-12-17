@@ -120,7 +120,8 @@ mod tests {
         named.sort();
         assert_eq!(named, defaults);
         assert!(named.contains(&"placeholders.refresh".to_string()), "{named:?}");
-        assert!(named.contains(&"performance.max-ms-per-tick".to_string()), "{named:?}");
+        assert!(named.contains(&"advanced.max-ms-per-tick".to_string()), "{named:?}");
+        assert!(!named.iter().any(|key| key.starts_with("performance")), "{named:?}");
     }
 
     #[test]

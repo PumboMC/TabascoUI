@@ -60,7 +60,10 @@ pub fn settings(candidate: &Candidate) -> Result<(Settings, Vec<Problem>), Vec<P
     problems.extend(errors);
     let (_, left_out) = settings.commands.registered();
     problems.extend(
-        left_out.into_iter().map(|(key, message)| Problem { warning: true, ..error(CONFIG, key, message, None) }),
+        left_out
+            .into_iter()
+            .chain(settings.moved())
+            .map(|(key, message)| Problem { warning: true, ..error(CONFIG, key, message, None) }),
     );
     if problems.iter().any(|p| !p.warning) { Err(problems) } else { Ok((settings, problems)) }
 }
