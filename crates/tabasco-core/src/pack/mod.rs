@@ -126,7 +126,8 @@ pub fn build(images: &BTreeMap<String, Vec<u8>>, glyphs: &BTreeMap<String, char>
     if !errors.is_empty() {
         return Err(errors);
     }
-    let mcmeta = json!({ "pack": { "description": "TabascoUI images", "min_format": 88, "max_format": [97, 1] } });
+    // Format 104.0 is Minecraft 26.4.
+    let mcmeta = json!({ "pack": { "description": "TabascoUI images", "min_format": 88, "max_format": [104, 0] } });
     let font = json!({ "providers": providers });
     let mut files = vec![
         ("pack.mcmeta".to_string(), serde_json::to_vec(&mcmeta).unwrap_or_default()),
@@ -232,7 +233,7 @@ mod tests {
         );
         let json = |path: &str| serde_json::from_slice::<Value>(file(&pack, path)).expect(path);
         assert_eq!(json("pack.mcmeta")["pack"]["min_format"], json!(88));
-        assert_eq!(json("pack.mcmeta")["pack"]["max_format"], json!([97, 1]));
+        assert_eq!(json("pack.mcmeta")["pack"]["max_format"], json!([104, 0]));
         assert_eq!(
             json("assets/tabasco/font/img.json"),
             json!({ "providers": [
