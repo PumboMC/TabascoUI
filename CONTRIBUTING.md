@@ -2,6 +2,8 @@
 
 Thanks for taking the time. Bug reports, fixes, tests, translations and docs are all welcome. This page explains how to build the plugin, run the tests and send a pull request.
 
+A picture of your server goes to the [community gallery](community/README.md), which has its own short steps.
+
 Found a security problem? Don't open an issue, see [SECURITY.md](SECURITY.md).
 
 ## What you need
@@ -62,7 +64,7 @@ Changes to the shared libraries go to [PumboProx](https://github.com/PumboMC/Pum
 
 ## License of contributions
 
-TabascoUI (the core and every build) is licensed under GPL-3.0-only. By sending a pull request you agree that your contribution is licensed under GPL-3.0-only too. There is no separate contributor agreement.
+TabascoUI (the core and every build) is licensed under GPL-3.0-only. By sending a pull request you agree that your contribution is licensed under GPL-3.0-only too. There is no separate contributor agreement. Pictures in the [community gallery](community/README.md) are the exception: they stay yours, and the gallery says how they are shown.
 
 ## Questions
 

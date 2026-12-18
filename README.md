@@ -46,6 +46,7 @@
 ## Project Pages
 
 - [Screenshots](docs/screenshots.md)
+- [Community gallery](community/README.md)
 - [Features](docs/features.md)
 - [Installation](docs/installation.md)
 - [Configuration](docs/configuration.md)
