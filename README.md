@@ -24,8 +24,6 @@
 
 ## Quick start
 
- Run `/ui reload`. The player list shows the new header at once.
-
 | What you want to change | File |
 | --- | --- |
 | the header, the footer and the names of the player list | `tablist.toml` |
