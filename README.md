@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screens/showcase.jpg" alt="The showcase: the player list, the scoreboard, name tags, chat and a HUD" width="800">
+  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat" width="800">
 </p>
 
 <p align="center">
@@ -24,19 +24,7 @@
 
 ## Quick start
 
-1. Install the plugin ([the steps](docs/installation.md)) and start the server once. The files appear in `plugins/data/tabasco/`.
-2. Open `tablist.toml` and write the name of your server in place of `My server`:
-
-   ```toml
-   header = [
-     "&6&lMy server",
-     "&7Online: &f{online}",
-   ]
-   ```
-
-3. Run `/ui reload`. The player list shows the new header at once.
-
-To try a text before it goes into a file, `/ui parse <player> <text>` shows it the way that player sees it.
+ Run `/ui reload`. The player list shows the new header at once.
 
 | What you want to change | File |
 | --- | --- |
@@ -51,12 +39,6 @@ To try a text before it goes into a file, `/ui parse <player> <text>` shows it t
 | your images | `images/`, then `/ui pack` |
 | which features run, the language, the address of the image pack | `config.toml` |
 | what most servers never change | `[advanced]` in `config.toml` |
-
-## Pumpkin versions
-
-One file runs on Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4). TabascoUI answers the ping, the world, the health, the player limit and more by itself. Ranks come from [PumboPerms](https://github.com/PumboMC/PumboPerms) 1.1.0 or newer and the placeholders of other plugins from [PumpkinPIE](https://github.com/PumboMC/PumpkinPIE); both are optional.
-
-Installation: [the steps](docs/installation.md), with the lines for `pumpkin.toml`.
 
 ## Known issues
 
@@ -87,12 +69,6 @@ Installation: [the steps](docs/installation.md), with the lines for `pumpkin.tom
 ## Networks
 
 Running more than one server? [PumboProx](https://github.com/PumboMC/PumboProx) is the proxy for Pumpkin networks, with plugins in WebAssembly. TabascoUI works behind it: the same player list, name tags and chat on every server of the network.
-
-## In the game
-
-<p align="center">
-  <img src="assets/market/demo.webp" alt="TabascoUI in the game: name tags, the /ui menu, the player list and chat" width="800">
-</p>
 
 ## License
 
