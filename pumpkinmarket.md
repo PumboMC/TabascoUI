@@ -26,6 +26,10 @@ Every text takes animations, gradients, conditions and images of your own. The w
 - [Changelog](https://github.com/PumboMC/TabascoUI/blob/main/CHANGELOG.md)
 - [Bug reports](https://github.com/PumboMC/TabascoUI/issues)
 
+## Community screenshots
+
+Pictures from servers that use TabascoUI are in the [community gallery](https://github.com/PumboMC/TabascoUI/blob/main/community/README.md). Send yours in a pull request and it shows there with your name.
+
 ## In the game
 
 ![Chat with ranks, colours and mentions](https://raw.githubusercontent.com/qhashofficial/market-assets/main/tabascoui/chat.jpg)
@@ -42,9 +46,6 @@ Every text takes animations, gradients, conditions and images of your own. The w
 
 ![Images of your own in the TAB list](https://raw.githubusercontent.com/qhashofficial/market-assets/main/tabascoui/images.jpg)
 
-## Community screenshots
-
-Pictures from servers that use TabascoUI are in the [community gallery](https://github.com/PumboMC/TabascoUI/blob/main/community/README.md). Send yours in a pull request and it shows there with your name.
 
 ## License
 
