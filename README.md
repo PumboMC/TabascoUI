@@ -58,6 +58,11 @@ One file runs on Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4). TabascoUI answers th
 
 Installation: [the steps](docs/installation.md), with the lines for `pumpkin.toml`.
 
+## Known issues
+
+- **Bugs of Pumpkin 0.3.0.** After a world change Pumpkin loses the names in the player list and keeps the players of the old world there, and it sends the ping only when a player joins. TabascoUI sends the names again within a second and checks the ping every 5 seconds. The players of the old world leave the list only with `advanced.clean-stale-entries = true`. `/ui version` lists the workarounds in use.
+- **`/team empty` while a player is in another world.** The change does not reach that player, a bug of Pumpkin. After the player comes back, the next `/team empty` of that team can disconnect them. It is rare, and servers that do not use `/team` are not affected.
+
 ## Project Pages
 
 - [Screenshots](docs/screenshots.md)
