@@ -22,7 +22,7 @@ A whole configuration to copy: a player list with a logo, rank badges, nicks in 
 ## Copy it
 
 1. Keep a copy of your own files.
-2. Copy the seven `.toml` files and the `images` folder into `plugins/data/tabasco/`.
+2. Copy the seven `.toml` files and the `images` folder into `plugins/data/tabasco/`, or unpack `TabascoUI-showcase-<version>.zip` from [the release](https://github.com/PumboMC/TabascoUI/releases/latest) there.
 3. Put the address of the pack into `resource-pack.url` in `config.toml`.
 4. Start the server (or run `/ui reload`), then run `/ui pack`.
 5. Upload `pack/tabasco.zip` to the address. Set the three printed keys under `[resource_pack.java]` in `pumpkin.toml` and restart.
