@@ -2,7 +2,7 @@
 
 All notable changes to TabascoUI, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Before a release the section below gets the version and the date.
 
-## [Unreleased]
+## [0.1.0-beta] - 2026-12-18
 
 First release: the player list, name tags, the scoreboard, the action bar, chat, images, and export and import of the configuration, for Pumpkin 0.3.0 (Minecraft 26.4).
 
@@ -48,3 +48,5 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Every message of the plugin in `lang/en.toml` and `lang/pl.toml` of the data folder, the prefix of replies too (`prefix = ""` drops it). An update adds new messages at the end of the file and keeps the texts you changed.
 - `actionbar-pause` for other plugins: TabascoUI leaves the action bar of a player alone for some seconds while another plugin shows its own.
 - Under load animations drop frames instead of the tick running late, and `/ui cpu` says how many were shown. The reload warns about an animation or a moving gradient faster than 250 ms in a header, a footer, a scoreboard or an action bar, and about names and name tags that change more often than every 5 s.
+
+[0.1.0-beta]: https://github.com/PumboMC/TabascoUI/releases/tag/v0.1.0-beta
