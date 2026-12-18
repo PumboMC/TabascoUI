@@ -64,6 +64,19 @@ TabascoUI answers these itself:
 | `%tabasco_max_players%` | the most players the server takes |
 | `%tabasco_health%` | health of the player in half hearts, `20` when full; read at most once a second |
 
+Short forms for the values written most, the same values with shorter names:
+
+| Short | Long |
+| --- | --- |
+| `{online}` | `%tabasco_online%` |
+| `{ping}` | `%tabasco_ping%` |
+| `{world}` | `%tabasco_world%` |
+| `{rank}` | `%pumboperms_rank%` |
+| `{group}` | `%pumboperms_group%` |
+| `{prefix}`, `{suffix}` | `%pumboperms_prefix%`, `%pumboperms_suffix%` |
+
+A short form without an answer, such as `{rank}` without PumboPerms, shows nothing. It takes no fallback; write the long form for `%pumboperms_rank|&7Guest%`.
+
 `%pumboperms_*%` comes from PumboPerms and everything else from PumpkinPIE. The two memory placeholders need the permission `sys.info.ram`.
 
 ## config.toml
@@ -77,7 +90,7 @@ TabascoUI answers these itself:
 | `features.actionbar` | `false` | The action bar (`actionbar.toml`). |
 | `features.chat` | `true` | Chat formats (`chat.toml`). Turn it off to leave chat to the server. |
 | `placeholders.refresh-ms` | `1000` | How often values are asked again, in ms. At least 50. |
-| `placeholders.refresh` | `tabasco_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight` at `5000` | The same for single placeholders. |
+| `placeholders.refresh` | `tabasco_ping`, `pumboperms_prefix`, `pumboperms_suffix`, `pumboperms_weight`, `pumboperms_rank`, `pumboperms_group` at `5000` | The same for single placeholders. |
 | `placeholders.global` | `[]` | Placeholders with one value for all players. |
 | `placeholders.unresolved` | `"keep"` | An unanswered placeholder: `keep` shows it as written, `hide` leaves it out. |
 | `resource-pack.url` | `""` | Address of the image pack. Empty: images are off. |

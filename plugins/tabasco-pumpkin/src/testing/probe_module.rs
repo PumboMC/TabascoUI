@@ -99,12 +99,12 @@ impl Probe {
             let color = if nether { NamedColor::Red } else { NamedColor::Green };
             put.push((Object::Nametag(Tag { prefix, suffix: text("")?, color }), Scope::Target(*id)));
             put.push((Object::TabOrder(i32::from(nether)), Scope::Target(*id)));
-            let args = vec![("world".into(), (if nether { "N" } else { "O" }).into()), ("name".into(), name.clone())];
+            let args = vec![("side".into(), (if nether { "N" } else { "O" }).into()), ("name".into(), name.clone())];
             out.push(ModuleOut::Watch {
                 quiet: false,
                 slot: NAME,
                 // Values of PumpkinPIE and PumboPerms, so the random run asks for values too.
-                template: "&7[{world}] {name} %player_ping% %pumboperms_prefix%".into(),
+                template: "&7[{side}] {name} %player_ping% %pumboperms_prefix%".into(),
                 scope: Scope::Target(*id),
                 args,
                 still_below_ms: PLAY,

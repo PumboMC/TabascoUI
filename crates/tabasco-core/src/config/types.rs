@@ -136,7 +136,14 @@ pub struct Placeholders {
 impl Default for Placeholders {
     fn default() -> Self {
         // Ping and ranks change rarely; a new rank shows within 5 s.
-        let slow = ["tabasco_ping", "pumboperms_prefix", "pumboperms_suffix", "pumboperms_weight"];
+        let slow = [
+            "tabasco_ping",
+            "pumboperms_prefix",
+            "pumboperms_suffix",
+            "pumboperms_weight",
+            "pumboperms_rank",
+            "pumboperms_group",
+        ];
         Placeholders {
             refresh_ms: 1000,
             global: Vec::new(),

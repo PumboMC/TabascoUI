@@ -6,10 +6,10 @@
 
 header = [
   "&6&lMy server",
-  "&7Online: &f%tabasco_online%",
+  "&7Online: &f{online}",
 ]
 footer = [
-  "&7Ping: &f%tabasco_ping% ms",
+  "&7Ping: &f{ping} ms",
 ]
 name = "{prefix}{name}"       # {name}: the nick; {prefix}, {suffix}: rank texts from PumboPerms, empty without it
 sort-by = "%pumboperms_weight%"   # higher first, then by name; by name when nobody answers
@@ -19,4 +19,4 @@ disabled-worlds = []          # plain list here: "the_nether", "the_end"
 # [[designs]]
 # when = "slow"                 # a name from conditions.toml, or expressions: "%tabasco_ping%>=150"; empty = always
 # header = ["&cYour connection is slow"]
-# footer = ["&7Ping: &f%tabasco_ping% ms"]
+# footer = ["&7Ping: &f{ping} ms"]

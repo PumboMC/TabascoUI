@@ -30,12 +30,15 @@ chat = true                   # chat format  (chat.toml)
 refresh-ms = 1000             # how often a value is asked again
 global = []                   # placeholders with one value for all players
 unresolved = "keep"           # keep | hide: a placeholder nobody answers
+# Short forms: {online} {ping} {world} {rank} {group} {prefix} {suffix}
 
 [placeholders.refresh]        # per placeholder, in ms
 tabasco_ping = 5000
 pumboperms_prefix = 5000
 pumboperms_suffix = 5000
 pumboperms_weight = 5000
+pumboperms_rank = 5000
+pumboperms_group = 5000
 
 # ── Images ────────────────────────────────────────────────────
 [resource-pack]

@@ -13,6 +13,6 @@ title = "&6&lMy server"
 lines = [                     # up to 15; "" is an empty line
   "&7Rank: &f{prefix}",
   "",
-  "&7Online: &f%tabasco_online%",
-  "&7Ping: &f%tabasco_ping% ms",
+  "&7Online: &f{online}",
+  "&7Ping: &f{ping} ms",
 ]

@@ -38,7 +38,7 @@ enum Part {
     StyleEnd,
     /// Filled by the module; shown literally.
     Slot(String),
-    /// `{prefix}` or `{suffix}`: a value of the player that is empty without an answer.
+    /// A short slot such as `{prefix}` or `{ping}`: a value of the player that is empty without an answer.
     Soft(Placeholder),
     Animation(String),
     Condition(String),
@@ -115,7 +115,7 @@ impl Template {
         })
     }
 
-    /// The placeholders behind its `{prefix}` and `{suffix}`.
+    /// The placeholders behind its short slots, `{prefix}`, `{ping}` and the others.
     pub fn soft(&self) -> impl Iterator<Item = &Placeholder> {
         self.every().filter_map(|p| match p {
             Part::Soft(placeholder) => Some(placeholder),
@@ -200,6 +200,26 @@ mod tests {
         assert_eq!(Text::new(&template.render(&[], true, |_| None)).expect("a text").plain(), "a %x_y:1% b %z_w%");
         assert_eq!(Text::new(&template.render(&[], false, |_| None)).expect("a text").plain(), "a  b ");
         assert_eq!(template.placeholders().map(Placeholder::written).collect::<Vec<_>>(), ["%x_y:1%", "%z_w%"]);
+    }
+
+    #[test]
+    fn short_forms_stand_for_their_placeholders() {
+        let pairs = [
+            ("{online}", "%tabasco_online%"),
+            ("{ping}", "%tabasco_ping%"),
+            ("{world}", "%tabasco_world%"),
+            ("{rank}", "%pumboperms_rank%"),
+            ("{group}", "%pumboperms_group%"),
+            ("{prefix}", "%pumboperms_prefix%"),
+            ("{suffix}", "%pumboperms_suffix%"),
+        ];
+        for (short, long) in pairs {
+            let template = compile(short).expect("compiles").template;
+            assert_eq!(template.soft().map(Placeholder::written).collect::<Vec<_>>(), [long]);
+            assert_eq!(render(&format!("a {short} b"), &[], Some("7")).plain(), "a 7 b", "{short}");
+            assert_eq!(render(&format!("a {short} b"), &[], None).plain(), "a  b", "{short} without an answer");
+        }
+        assert_eq!(render("{nope}", &[], Some("7")).plain(), "{nope}", "other slots stay slots");
     }
 
     #[test]

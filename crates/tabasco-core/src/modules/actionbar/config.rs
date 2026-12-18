@@ -24,10 +24,7 @@ pub struct Bar {
 impl Default for ActionbarConfig {
     fn default() -> Self {
         ActionbarConfig {
-            bars: vec![Bar {
-                when: String::new(),
-                text: "&7Online: &f%tabasco_online%  &7Ping: &f%tabasco_ping% ms".into(),
-            }],
+            bars: vec![Bar { when: String::new(), text: "&7Online: &f{online}  &7Ping: &f{ping} ms".into() }],
         }
     }
 }

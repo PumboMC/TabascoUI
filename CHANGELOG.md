@@ -26,6 +26,7 @@ First release: the player list, name tags, the scoreboard, the action bar, chat,
 - Values straight from PumboPerms and from PumpkinPIE, each at its own interval; texts wait for their values instead of showing raw placeholders.
 - Own placeholders for the players online and in a world, the player limit, the ping, the world, the nick, the health, the time online (also in seconds), TPS, MSPT, the Pumpkin version, the uptime and the memory of the machine; other plugins get them through PumpkinPIE. The shipped header, footer and scoreboard need no other plugin.
 - `{name}` in every text: in names, name tags and chat the player the text is about, in the header, the footer, the scoreboard and the action bar the player who sees it.
+- Short forms for the values written most: `{online}`, `{ping}`, `{world}`, `{rank}` and `{group}`, next to `{name}`, `{prefix}` and `{suffix}`.
 - `%placeholder|fallback%`: a text of its own for a placeholder without a value. A meta key PumboPerms does not have for a player shows nothing instead of the raw placeholder.
 - Rank texts of PumboPerms (`{prefix}`, `{suffix}`, `%pumboperms_*%`) bring their images, color tags, decorations and gradients; clicks, hovers and other tags in them show as written.
 - `<style:%placeholder%>…</style>`: the colors, decorations and gradient of a value over the text that follows, such as a nick in the color of a meta of PumboPerms.

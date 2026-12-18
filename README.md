@@ -30,7 +30,7 @@
    ```toml
    header = [
      "&6&lMy server",
-     "&7Online: &f%tabasco_online%",
+     "&7Online: &f{online}",
    ]
    ```
 

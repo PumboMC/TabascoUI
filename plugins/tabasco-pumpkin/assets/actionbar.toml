@@ -8,7 +8,7 @@
 # screen: it goes again before the client fades it. Add more [[bars]] below.
 [[bars]]
 when = ""                     # a name from conditions.toml, or expressions: "%tabasco_ping%>=150"; empty = always
-text = "&7Online: &f%tabasco_online%  &7Ping: &f%tabasco_ping% ms"
+text = "&7Online: &f{online}  &7Ping: &f{ping} ms"
 
 # A HUD for a core shader of your resource pack. The text goes out exactly as
 # written, so the shader can find the line by a color of its own (here #fffffe):
