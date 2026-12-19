@@ -67,7 +67,7 @@ jobs:
         if: env.MARKET_API_TOKEN != '' && steps.release.outputs.version != ''
         uses: filiphsps/pumpkin-plugins/actions/publish-to-pumpkin-market@7ffc9694ba8e658df0540604691de268a1c30b64 # publish-to-pumpkin-market-v0.0.4
         with:
-          plugin-id: 225
+          plugin-id: 254
           version: ${{ steps.release.outputs.version }}
           wasm-file: ${{ steps.release.outputs.file }}
           api-token: ${{ secrets.MARKET_API_TOKEN }}
@@ -91,7 +91,7 @@ jobs:
         if: env.MARKET_API_TOKEN != ''
         uses: filiphsps/pumpkin-plugins/actions/update-pumpkin-market-listing@59e85d260977a2dd7d07da2f9a75a4e799a6e6bd # update-pumpkin-market-listing-v0.0.2
         with:
-          plugin-id: 225
+          plugin-id: 254
           description: ${{ steps.listing.outputs.text }}
           metadata-file: pumpkinmarket.json
           api-token: ${{ secrets.MARKET_API_TOKEN }}
