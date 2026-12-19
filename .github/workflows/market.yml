@@ -1,6 +1,7 @@
-# Publishes each release to the Pumpkin market and keeps the market description
-# in sync with pumpkinmarket.md. Needs the MARKET_API_TOKEN secret; without it
-# the job says so and stops, and nothing fails.
+# Publishes each release to the Pumpkin market and keeps the market listing in
+# sync: the description with pumpkinmarket.md, the commands with
+# pumpkinmarket.json. Needs the MARKET_API_TOKEN secret; without it the job
+# says so and stops, and nothing fails.
 name: market
 
 on:
@@ -8,7 +9,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: [pumpkinmarket.md]
+    paths: [pumpkinmarket.md, pumpkinmarket.json]
   workflow_dispatch:
     inputs:
       tag:
@@ -92,4 +93,5 @@ jobs:
         with:
           plugin-id: 225
           description: ${{ steps.listing.outputs.text }}
+          metadata-file: pumpkinmarket.json
           api-token: ${{ secrets.MARKET_API_TOKEN }}

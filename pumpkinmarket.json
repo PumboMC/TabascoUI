@@ -1,0 +1,92 @@
+{
+  "commands": [
+    {
+      "name": "ui",
+      "permission": "tabasco:command",
+      "description": {
+        "en-US": "Lists the commands you may use."
+      },
+      "display_order": 0
+    },
+    {
+      "name": "ui version",
+      "permission": "tabasco:command",
+      "description": {
+        "en-US": "Shows the plugin version, the Pumpkin version and the state of PumpkinPIE."
+      },
+      "display_order": 1
+    },
+    {
+      "name": "ui reload",
+      "permission": "tabasco:reload",
+      "description": {
+        "en-US": "Reads the files again. An error names the file and the key, and nothing changes."
+      },
+      "display_order": 2
+    },
+    {
+      "name": "ui parse",
+      "permission": "tabasco:parse",
+      "description": {
+        "en-US": "/ui parse <player> <text>: shows a text the way that player sees it."
+      },
+      "display_order": 3
+    },
+    {
+      "name": "ui dump",
+      "permission": "tabasco:dump",
+      "description": {
+        "en-US": "/ui dump <player>: shows what the plugin sent to the player."
+      },
+      "display_order": 4
+    },
+    {
+      "name": "ui resync",
+      "permission": "tabasco:resync",
+      "description": {
+        "en-US": "/ui resync <player>: sends the player everything again. A selector works too, like @a."
+      },
+      "display_order": 5
+    },
+    {
+      "name": "ui toggle",
+      "permission": "tabasco:toggle",
+      "description": {
+        "en-US": "/ui toggle <scoreboard|actionbar> [player]: hides or shows it, and the choice is saved. For another player: tabasco:toggle.others."
+      },
+      "display_order": 6
+    },
+    {
+      "name": "ui cpu",
+      "permission": "tabasco:cpu",
+      "description": {
+        "en-US": "Shows where the time of the plugin goes and what waits."
+      },
+      "display_order": 7
+    },
+    {
+      "name": "ui pack",
+      "permission": "tabasco:pack",
+      "description": {
+        "en-US": "Builds the resource pack from images/."
+      },
+      "display_order": 8
+    },
+    {
+      "name": "ui export",
+      "permission": "tabasco:export",
+      "description": {
+        "en-US": "Writes the whole configuration to one file in export/."
+      },
+      "display_order": 9
+    },
+    {
+      "name": "ui import",
+      "permission": "tabasco:import",
+      "description": {
+        "en-US": "/ui import <file>: loads a file of /ui export from import/. The old files go to backup/."
+      },
+      "display_order": 10
+    }
+  ]
+}
