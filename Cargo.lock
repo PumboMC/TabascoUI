@@ -435,7 +435,7 @@ dependencies = [
 [[package]]
 name = "pumbo-nbt"
 version = "0.2.5-beta"
-source = "git+https://github.com/PumboMC/PumboProx?rev=c4adc0e840f368d8a9d3490afcd1dd366d627f85#c4adc0e840f368d8a9d3490afcd1dd366d627f85"
+source = "git+https://github.com/PumboMC/PumboProx?rev=67d0601b3f23449fe4c8a17ee8577bd3584f1dc7#67d0601b3f23449fe4c8a17ee8577bd3584f1dc7"
 dependencies = [
  "thiserror",
 ]
@@ -443,7 +443,7 @@ dependencies = [
 [[package]]
 name = "pumbo-text"
 version = "0.2.5-beta"
-source = "git+https://github.com/PumboMC/PumboProx?rev=c4adc0e840f368d8a9d3490afcd1dd366d627f85#c4adc0e840f368d8a9d3490afcd1dd366d627f85"
+source = "git+https://github.com/PumboMC/PumboProx?rev=67d0601b3f23449fe4c8a17ee8577bd3584f1dc7#67d0601b3f23449fe4c8a17ee8577bd3584f1dc7"
 dependencies = [
  "pumbo-nbt",
  "serde_json",
